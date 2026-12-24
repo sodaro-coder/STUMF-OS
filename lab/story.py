@@ -87,7 +87,7 @@ def main() -> int:
             print("       ", f[:300], flush=True)
         if not ok:
             print("\n".join("       > " + ln[:300] for ln in log.splitlines()[-60:]), flush=True)
-            if a.stop_at_failure or r == "timeout" or (len(rows) > 1 and not rows[-2]["ok"]):
+            if a.stop_at_failure or r == "timeout" or any(f.startswith(("the installer finished", "it finished")) for f in fails) or (len(rows) > 1 and not rows[-2]["ok"]):
                 print("Stopped here: what follows stands on this.", flush=True)
                 break
     (out / "story.json").write_text(json.dumps(rows, indent=1))
