@@ -1,0 +1,72 @@
+[
+ {
+  "start": "01-fedora-before",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 17,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "02-install-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 16,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "03-fedora-unharmed",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 14,
+  "passed": 4,
+  "failed": []
+ },
+ {
+  "start": "04-install",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 27,
+  "passed": 8,
+  "failed": []
+ },
+ {
+  "start": "05-first-start",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 57,
+  "passed": 21,
+  "failed": []
+ },
+ {
+  "start": "06-fedora-is-default",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 14,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "07-back-in-stumfos",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 747,
+  "passed": 14,
+  "failed": [
+   "STUMF restarts a service without asking :: CompletedProcess(args=['/usr/lib/stumf-os/shims/sudo', 'systemctl', 'restart', 'chronyd'], returncode=1, stdout='', stderr='sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper\\nsudo: a password is required\\n')",
+   "STUMF changes a settings file as administrator :: CompletedProcess(args=['/usr/lib/stumf-os/shims/sudo', 'touch', '/etc/hostname-test'], returncode=1, stdout='', stderr='sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper\\nsudo: a password is required\\n')"
+  ]
+ },
+ {
+  "start": "08-system-update",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 37,
+  "passed": 3,
+  "failed": [
+   "a new system was built beside this one",
+   "the desktop's bar can say a restart is needed ::  "
+  ]
+ }
+]
