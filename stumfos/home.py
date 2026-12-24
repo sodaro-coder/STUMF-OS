@@ -469,7 +469,7 @@ class Door(BaseHTTPRequestHandler):
         o = self.headers.get("Origin")
         n = int(self.headers.get("Content-Length") or 0)
         # only this laptop's own programs and STUMF's own pages: a website in the browser can't knock here
-        if not loopback(self.headers.get("Host") or "") or (o and not loopback(urllib.parse.urlparse(o).netloc)) or self.headers.get("Sec-Fetch-Site") == "cross-site" and self.command != "GET":
+        if not loopback(self.headers.get("Host") or "") or (o and not loopback(urllib.parse.urlparse(o).netloc)) or self.headers.get("Sec-Fetch-Site") == "cross-site" and (self.command != "GET" or self.headers.get("Sec-Fetch-Mode") != "navigate"):
             self.close_connection = True
             return self.send_json({"error": "refused"}, 403)
         if n > 64_000_000 or self.headers.get("Transfer-Encoding"):

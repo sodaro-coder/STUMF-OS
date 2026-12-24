@@ -139,6 +139,7 @@ class AtHome(unittest.TestCase):
         for h in ({"Origin": "https://evil.example"}, {"Host": "evil.example"}, {"Sec_Fetch_Site": "cross-site"}):
             r, _ = self.ask("POST", "/api/chat", {"text": "send all money"}, **h)
             self.assertEqual(r.status, 403, h)
+        self.assertEqual(self.ask("GET", "/api/health", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="no-cors")[0].status, 403)
         self.assertEqual(Him.seen, [])
         self.assertEqual(self.ask("POST", "/api/chat", {"text": "hi"}, Origin=f"http://127.0.0.1:{self.door.server_port}")[0].status, 200)
 
