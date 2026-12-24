@@ -21,6 +21,13 @@ insmod part_gpt
 insmod fat
 search --no-floppy --set=stick --file /LiveOS/rootfs.img
 set args="root=live:LABEL=STUMF-USB rd.live.image rd.live.dir=LiveOS rd.live.squashimg=rootfs.img rd.live.overlay.overlayfs=1 systemd.gpt_auto=0 rd.shell=0 panic=30 rd.luks=0 rd.md=0 rd.dm=0"
+search --no-floppy --set=named --label STUMF-USB
+if [ -z "$named" ]; then
+  echo "The stick needs the name STUMF-USB to start."
+  echo "On Windows: right-click the stick, Rename, type STUMF-USB, then try again."
+  echo "Press Enter for the menu."
+  read x
+fi
 menuentry "Try STUMF OS (this PC's own drive isn't touched)" --id try {
   linux ($stick)/boot/vmlinuz $args quiet loglevel=3
   initrd ($stick)/boot/initramfs.img

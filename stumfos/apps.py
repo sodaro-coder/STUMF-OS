@@ -11,7 +11,8 @@ import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-SKIP = re.compile(r"^(labwc|foot(client|-server)|org\.freedesktop\.|xdg-|qt.*settings|lxqt-|pcmanfm-qt-desktop|cups|chromium-browser-privacy)", re.I)
+SKIP = re.compile(r"^(labwc|foot(client|-server)|org\.freedesktop\.|xdg-|qt.*settings|lxqt-|pcmanfm-qt-desktop|cups|chromium-browser-privacy|qterminal)", re.I)
+NAMES = {"foot": "Terminal", "lximage-qt": "Pictures", "featherpad": "Notes", "pcmanfm-qt": "File manager", "chromium-browser": "Chromium"}     # what they are, for programs with a name of their own
 BROWSERS = ("google-chrome", "com.google.Chrome", "chromium-browser", "org.chromium.Chromium", "brave-browser", "microsoft-edge", "org.mozilla.firefox", "firefox")
 GROUPS = (("Internet", ("Network", "WebBrowser", "Email", "Chat")), ("Create", ("Graphics", "AudioVideo", "Audio", "Video", "Photography")),
           ("Office", ("Office", "TextEditor", "Viewer")), ("Games", ("Game",)), ("Code", ("Development", "TerminalEmulator")),
@@ -43,7 +44,7 @@ def read(f: Path) -> Optional[Dict[str, Any]]:
     if t and not shutil.which(t):
         return None
     cats = [x for x in (e.get("Categories") or "").split(";") if x]
-    return {"id": f.stem, "name": e["Name"], "about": e.get("Comment") or e.get("GenericName") or "", "icon": e.get("Icon") or "", "exec": e["Exec"],
+    return {"id": f.stem, "name": NAMES.get(f.stem, e["Name"]), "about": e.get("Comment") or e.get("GenericName") or "", "icon": e.get("Icon") or "", "exec": e["Exec"],
             "terminal": e.get("Terminal", "false").lower() == "true", "hidden": e.get("NoDisplay", "false").lower() == "true" or e.get("Hidden", "false").lower() == "true",
             "wm": e.get("StartupWMClass") or "", "file": str(f), "dir": e.get("Path") or "",
             "group": next((g for g, k in GROUPS if any(x in cats for x in k)), "System"), "words": (e.get("Keywords") or "").replace(";", " ")}
