@@ -24,6 +24,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 11:55 New York: the build of 09:30 passed every start and all five sizes of PC. **The install beside Fedora passes, with every key and all data ticked off after the first start** (stories
+01 to 06). Story 07 found a real fault: a STUMF update that crashes was waited for up to 90 minutes; now it is taken back within minutes (`v3.well()`, tests/test_v3_update.py). The replace story lists
+everything rightly and then stopped at a file that was always empty: fixed (`space.Work.check`). `lab/patch.sh` puts the newest code into a finished build, to try a fix without building again.
+
 2026-12-24, 09:30 New York: the build of 09:10 passed all four starts. The replace story stopped for the same reason as the install one (no Python that opens locked keys), so both run again on the new build.
 The real STUMF passed 9 of 9 checks inside this system on an emulated PC with 2 GB (`tools/together/` in his private repository; GitHub gives that repository no more free minutes this month, so it can't run
 there). Laptops: closed on the battery it sleeps, on the charger it works on. Measured beside Fedora Workstation, Ubuntu and Mint: `docs/COMPARE.md`.

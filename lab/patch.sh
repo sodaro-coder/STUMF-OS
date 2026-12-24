@@ -1,0 +1,13 @@
+#!/bin/bash
+# The newest STUMF OS code put into a build that is there already, to try a fix in minutes. Only for tests: a real build comes from image/build.sh.
+#     lab/patch.sh STICK_FOLDER          (as root, with podman)
+set -euo pipefail
+s="$(realpath "$1")"; here="$(cd "$(dirname "$0")/.." && pwd)"
+podman run --rm --privileged -v "$here:/src:ro" -v "$s:/s" registry.fedoraproject.org/fedora:44 bash -ec '
+  dnf -y -q install erofs-utils attr >/dev/null 2>&1
+  mkdir /r; fsck.erofs --extract=/r --xattrs /s/LiveOS/rootfs.img >/dev/null
+  l=$(getfattr -n security.selinux --only-values /r/usr/lib/stumf-os/stumfos/space.py 2>/dev/null || true); echo "label: $l"
+  for d in stumfos installer; do rm -rf /r/usr/lib/stumf-os/$d/__pycache__; (cd /src/$d && find . -name "*.py") | while read -r f; do cat "/src/$d/$f" >"/r/usr/lib/stumf-os/$d/$f"; [ -z "$l" ] || setfattr -n security.selinux -v "$l" "/r/usr/lib/stumf-os/$d/$f"; done; done
+  (cd /src/image/overlay && find . -type f) | while read -r f; do [ -f "/r/$f" ] && cat "/src/image/overlay/$f" >"/r/$f" || true; done
+  rm /s/LiveOS/rootfs.img; mkfs.erofs -zlz4 -T0 --quiet /s/LiveOS/rootfs.img /r >/dev/null; ls -la /s/LiveOS'
+(cd "$s" && find . -type f ! -name SHA256SUMS ! -path ./boot/oldpc/start.img -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS)
