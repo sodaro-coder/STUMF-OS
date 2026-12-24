@@ -94,6 +94,9 @@ def layer(new: Path, src: Path) -> str:
     return (src / "VERSION").read_text().strip()
 
 
+BOX = "usr/share/stumf-os/box.cil"
+
+
 def wanted(src: Path) -> List[str]:
     return [ln.split("#")[0].strip() for ln in (src / "image/packages.txt").read_text().splitlines() if ln.split("#")[0].strip()]
 
@@ -122,6 +125,8 @@ def validate(new: Path, v3: Optional[Path] = None) -> List[str]:
     if (new / "etc/selinux/config").is_file() and not re.search(r"^SELINUX=enforcing", (new / "etc/selinux/config").read_text(), re.M):
         bad.append("Fedora's protection (SELinux) isn't switched on")
     c = ["chroot", str(new)]
+    if (new / BOX).is_file() and not re.search(r"^400\s+box\s", run(*c, "semodule", "-lfull", timeout=120).stdout, re.M):
+        bad.append("the rule for STUMF's box isn't in")
     for what, cmd in (("Python", ["python3", "-I", "-c", "import sys;sys.path.insert(0,'/usr/lib/stumf-os');import stumfos.cli,stumfos.daemon,stumfos.health"]),
                       ("the screen toolkit", ["env", "PYTHONPATH=/usr/lib/stumf-os/qt", "QT_QPA_PLATFORM=offscreen", "python3", "-c", "from PySide6.QtWidgets import QApplication;QApplication([])"]),
                       ("the window manager", ["labwc", "--version"]), ("the package list", ["rpm", "-q", "systemd", "kernel-core", "labwc", "greetd", "tailscale"]),
@@ -181,6 +186,8 @@ def build(src: Optional[Path] = None, os_commit: str = "", why: str = "", packag
                     if unsigned:
                         raise Stop("A package without a signature got in: " + unsigned[0].split()[0])
                 ver = layer(new, src) if src else read_json("/usr/lib/stumf-os/deployment.json", {}).get("stumf_os", "")
+                if (new / BOX).is_file():                    # the box for admin jobs needs its two lines in every new system (docs/SECURITY.md)
+                    must("chroot", new, "semodule", "-n", "-X", "400", "-i", f"/{BOX}", timeout=600, why="The rule for STUMF's box couldn't be put in")
                 first_files(new)
                 kv = max((p.name for p in (new / "usr/lib/modules").iterdir() if (p / "initramfs.img").is_file()), key=lambda n: [int(x) for x in re.findall(r"\d+", n)])
                 write_json(new / "usr/lib/stumf-os/deployment.json", {"version": v, "stumf_os": ver, "commit": os_commit or read_json("/usr/lib/stumf-os/deployment.json", {}).get("commit", ""),
