@@ -6,6 +6,7 @@ wait_for 'pgrep -u stumf labwc' 90 && ok "the desktop session started" || bad "t
 t "no failed services" '[ -z "$(systemctl --failed --no-legend --plain)" ]'
 t "the admin helper answers" 'stumf-os status --json | grep -q "\"ok\": true"'
 t "more than half of the memory may hold new files" '[ $(df --output=size -k / | tail -1) -gt $(awk "/MemTotal/{print int(\$2/2)}" /proc/meminfo) ]'
+t "a closed laptop sleeps only on its battery" 'systemd-analyze cat-config systemd/logind.conf | grep -q "^HandleLidSwitchExternalPower=ignore"'
 t "SELinux is enforcing" '[ "$(getenforce)" = Enforcing ]'
 t "the network service runs" 'nmcli -t -f STATE general | grep -q connected'
 t "the internet is reachable" 'curl -fsS -m 20 -o /dev/null https://fedoraproject.org'

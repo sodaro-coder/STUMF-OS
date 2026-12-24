@@ -30,7 +30,7 @@ Not measured yet.
 | Screen reader, large text | Large text in, reader one step | In |
 | Chinese, Japanese and other input methods, other languages | One step | In |
 | Disk encryption set up at the install | Out: STUMF OS shares the owner's existing drive, and encrypting it would mean erasing it | In |
-| Sleep | Out: STUMF works around the clock | In |
+| Sleep | In: a closed laptop on its battery sleeps. On mains power the PC stays awake, because STUMF works around the clock | In |
 | An installer for any drive layout | Out: it goes beside a Fedora on btrfs, or instead of everything on that PC | In |
 | An assistant that sees the screen when asked, runs the PC, talks and works by himself | In | No |
 
