@@ -28,7 +28,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .common import INSTALL, Stop, read_json, run, settings, write_text
 
-NAME = "STUMF OS laptop"
+NAME, LAPTOP = "STUMF OS laptop", "stumf-os-laptop"
 AGENT = "Mozilla/5.0 (X11; Linux x86_64) STUMF-OS"
 DOOR, HELPER, END = "stumf-home.service", "stumf-home-helper.service", "stumf-home-end.service"
 OLDER = "The STUMF on your PC at home is older and doesn't have this part yet. It comes with STUMF OS."
@@ -93,7 +93,7 @@ def pcs(t: Dict[str, Any]) -> List[Dict[str, Any]]:
     for x in (t.get("Peer") or {}).values():
         ip = next((i for i in x.get("TailscaleIPs") or [] if ":" not in i), "")
         dns = str(x.get("DNSName") or "").rstrip(".")
-        if ip and dns and str(x.get("OS") or "").lower() not in ("ios", "android", "tvos"):
+        if ip and dns and str(x.get("OS") or "").lower() not in ("ios", "android", "tvos") and not dns.startswith(LAPTOP):
             out.append({"name": dns.split(".")[0], "dns": dns, "ip": ip, "online": bool(x.get("Online"))})
     return sorted(out, key=lambda x: (not x["online"], x["name"]))
 
@@ -135,20 +135,39 @@ def talk(at: Dict[str, Any], path: str, body: Any = None, cookie: str = "", time
 
 
 def is_stumf(at: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Him, on this PC of the tailnet, or None and why in at["why"]."""
     try:
-        d, _ = talk(at, "/api/ping", timeout=8)
-    except (OSError, http.client.HTTPException):
+        d, _ = talk(at, "/api/ping", timeout=9)
+    except ssl.SSLCertVerificationError:
+        at["why"] = "its certificate is for another PC"
         return None
-    return {**at, "version": str(d.get("version") or "")} if d.get("ok") is True and "version" in d else None
+    except TimeoutError:
+        at["why"] = "it took too long"
+        return None
+    except (OSError, http.client.HTTPException) as e:
+        at["why"] = "nothing answers there" if isinstance(e, ConnectionRefusedError) else f"{type(e).__name__}: {e}"[:120]
+        return None
+    if d.get("ok") is True and "version" in d:
+        return {**at, "version": str(d.get("version") or "")}
+    at["why"] = "something else answers there"
+    return None
 
 
-def look(t: Dict[str, Any]) -> List[Dict[str, Any]]:
+def look(L: List[Dict[str, Any]], tries: int = 3) -> List[Dict[str, Any]]:
+    """The first word between two computers of a tailnet can take a while: one that took too long is asked again."""
     from concurrent.futures import ThreadPoolExecutor
-    L = [x for x in pcs(t) if x["online"]][:24]
-    if not L:
-        return []
-    with ThreadPoolExecutor(12) as p:
-        return [x for x in p.map(is_stumf, L) if x]
+    found: List[Dict[str, Any]] = []
+    left = [x for x in L if x["online"]][:24]
+    for n in range(tries):
+        if not left:
+            break
+        with ThreadPoolExecutor(12) as p:
+            found += [x for x in p.map(is_stumf, left) if x]
+        if found:
+            break
+        left = [x for x in left if "too long" in x.get("why", "") or n == 0]
+        time.sleep(1.5 if n + 1 < tries and left else 0)
+    return found
 
 
 # ---- the talk with the window (home_ui.Home) ------------------------------------------------------------------------------------------------------------
@@ -171,7 +190,7 @@ def sign_in() -> Dict[str, Any]:
         return t
     run("sudo", "stumf-os", "home", "ready", timeout=60)
     own = str(settings()["tailscale_server"])
-    p = subprocess.Popen(["sudo", "tailscale", "up", "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", "--hostname=stumf-os-laptop", *([f"--login-server={own}"] if own else [])],
+    p = subprocess.Popen(["sudo", "tailscale", "up", "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", f"--hostname={LAPTOP}", *([f"--login-server={own}"] if own else [])],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace")
     said: List[str] = []
     threading.Thread(target=lambda: [said.append(x.rstrip("\n")) for x in p.stdout or ()], daemon=True).start()
@@ -220,12 +239,12 @@ def window() -> int:
         at = None
         while at is None:
             tell(k="busy", t="Looking for your STUMF", s="On every PC of your Tailscale that is on.")
-            L = look(t)
+            seen = pcs(t)
+            L = look(seen)
             if len(L) == 1:
                 at = L[0]
                 break
-            seen = pcs(t)
-            tell(k="ask", kind="which", found=L, on=[x["name"] for x in seen if x["online"]], off=[x["name"] for x in seen if not x["online"]])
+            tell(k="ask", kind="which", found=L, on=[f"{x['name']} ({x['why']})" if x.get("why") else x["name"] for x in seen if x["online"]], off=[x["name"] for x in seen if not x["online"]])
             a = heard()
             at = next((x for x in L if x["dns"] == a), None)
             t = tail()
@@ -561,6 +580,11 @@ def main(a: List[str] = ()) -> int:
         return window()
     if do == "serve":
         return serve()
+    if do == "look":
+        L = pcs(tail())
+        for x in look(L) or [x for x in L]:
+            print(x["name"], x["ip"], "STUMF " + x["version"] if x.get("version") else x.get("why") or "off")
+        return 0
     if do == "ready":
         return ready()
     if do == "leave":

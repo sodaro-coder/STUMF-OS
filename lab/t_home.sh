@@ -14,7 +14,7 @@ wait_for 'url | grep -q register' 60 && ok "the sign-in address is there" || bad
 sleep 4; say "@@shot home1"; sleep 3; t "Tailscale keeps its keys in memory" 'pgrep -af tailscaled | grep -q state=mem:'
 curl -fsS "$H/register/$(url)" >/dev/null
 wait_for 'tailscale status --json | grep -q "\"BackendState\": \"Running\""' 30 && ok "the laptop is in the tailnet" || bad "the laptop is in the tailnet"
-wait_for "curl -fsS $H/seen | grep -q api/ping" 40 && ok "STUMF was found there by himself" || bad "STUMF was found there by himself"; tailscale status | tee -a $L
+wait_for "curl -fsS $H/seen | grep -q api/ping" 40 && ok "STUMF was found there by himself" || bad "STUMF was found there by himself"; tailscale status | grep -v "^#\|^$" | tee -a $L; as stumf-os home look | tee -a $L; curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://beelink.home.test/api/ping 2>&1 | tee -a $L
 sleep 3; say "@@type 2468"; sleep 2; say "@@shot home2"; sleep 2; say "@@keys ret"
 wait_for "curl -fsS $H/seen | grep -q auth/poll" 30 && ok "the passcode went to him, and the laptop waits for the phone" || bad "the passcode went to him, and the laptop waits for the phone"
 sleep 2; say "@@shot home3"; sleep 3; curl -fsS $H/yes
