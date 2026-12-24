@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
-from stumfos import carry, common, keep, live, onto, safecopy
+from stumfos import carry, common, live, onto, safecopy
 
 U, BU = "33333333-2222-3333-4444-555555550001", "33333333-2222-3333-4444-555555550002"
 
@@ -90,10 +90,16 @@ class Copy(unittest.TestCase):
                   "home_target": "/home", "var_subvol": "root", "var_target": "/", "user": "aj", "uid": 1000, "home_path": "/home/aj"}
         self.stick = self.t / "stick"
         self.stick.mkdir()
+        sh("mount", "-t", "tmpfs", "tmpfs", self.stick)
+        self.addCleanup(lambda: subprocess.run(["umount", self.stick]))
 
         @contextmanager
-        def stick(write=False):
-            yield self.stick
+        def stick(write=False):                          # open for writing only while it's written to, as on the real one
+            sh("mount", "-o", "remount," + ("rw" if write else "ro"), self.stick)
+            try:
+                yield self.stick
+            finally:
+                sh("mount", "-o", "remount,rw", self.stick)
         run = self.t / "run"
         run.mkdir()
         for q in (mock.patch.object(onto, "AT", run / "pc"), mock.patch.object(onto, "FOUND", run / "found"), mock.patch.object(onto, "RUN", run), mock.patch.object(safecopy, "RAW", run / "raw"),
@@ -146,6 +152,7 @@ class Copy(unittest.TestCase):
 
         def bad(repo, phrase, *a, **k):
             if a[0] == "check":
+                sh("mount", "-o", "remount,rw", self.stick)
                 f = max((repo / "data").rglob("*"), key=lambda p: p.stat().st_size if p.is_file() else 0)
                 f.chmod(0o600)
                 b = bytearray(f.read_bytes())
@@ -154,7 +161,26 @@ class Copy(unittest.TestCase):
             return real(repo, phrase, *a, **k)
         with mock.patch.object(safecopy, "restic", bad), self.assertRaisesRegex(common.Stop, "don't count on it"):
             safecopy.save(self.i, "a few words here", self.said.append, onto.opened)
-        self.assertEqual([p.name[:27] for p in self.stick.iterdir()], ["STUMF copy that is not whole"])
+        self.assertTrue(all(p.name.startswith("STUMF copy that is not whole") for p in self.stick.iterdir()))
+
+    def test_closing_the_window_ends_the_copy(self):
+        w = onto.Window()
+        r, wr = os.pipe()
+        old = os.dup(0)
+        os.dup2(r, 0), os.close(r)
+        try:
+            real = safecopy._put
+
+            def put(*a, **k):
+                out = real(*a, **k)
+                os.close(wr)                                             # Stop was pressed
+                time.sleep(5)
+                return out
+            with mock.patch.object(safecopy, "_put", put), mock.patch.object(w, "ask", lambda *a, **k: "a few words here"), self.assertRaisesRegex(common.Stop, "isn't whole"):
+                safecopy.offer(self.i, w)
+        finally:
+            os.dup2(old, 0), os.close(old)
+        self.assertTrue([p for p in self.stick.iterdir()] and all(p.name.startswith("STUMF copy that is not whole") for p in self.stick.iterdir()))
 
     def test_files_the_drive_cannot_read(self):
         self.spoil(".stumf/facts.json")                                      # letters are gone

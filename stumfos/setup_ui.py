@@ -416,7 +416,7 @@ class Setup(QWidget):
         if self.p.state() != QProcess.ProcessState.NotRunning and not self.ended:
             self.ended = True
             self.p.closeWriteChannel()                # no answer is a stop
-            self.p.waitForFinished(3000)
+            self.p.waitForFinished(15000)
         e.accept()
 
 

@@ -11,8 +11,11 @@ import hashlib
 import json
 import os
 import re
+import select
 import shutil
+import signal
 import subprocess
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -186,8 +189,13 @@ def code_line(c: Dict[str, Any]) -> str:
 def restic(repo: Path, phrase: str, *a: Any, cwd: Any = None, each: Optional[Callable[[Dict[str, Any]], None]] = None, timeout: float = 6 * 3600) -> Tuple[int, List[Dict[str, Any]], str]:
     """-> code, its lines, what went wrong. The passphrase goes in the program's own environment, which only the administrator can see."""
     env = {**os.environ, "RESTIC_PASSWORD": phrase, "RESTIC_PROGRESS_FPS": "1", "GOMAXPROCS": "2"}
+    a = (*a, "--no-lock") if a[0] in ("check", "ls", "restore") else a         # reading opens the stick read-only, where it would wait a quarter of an hour for a lock file
     with subprocess.Popen(["restic", "-r", str(repo), "--no-cache", "--json", *[str(x) for x in a]], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="surrogateescape", cwd=cwd, env=env) as p:
-        return _read(p, each, time.time() + timeout)
+        try:
+            return _read(p, each, time.time() + timeout)
+        except BaseException:
+            p.kill()
+            raise
 
 
 def _read(p: Any, each: Optional[Callable[[Dict[str, Any]], None]], end: float) -> Tuple[int, List[Dict[str, Any]], str]:
@@ -235,7 +243,7 @@ def listed(repo: Path, phrase: str, tag: str) -> Dict[str, int]:
 
 def _digest(repo: Path, phrase: str, rel: str, tag: str) -> str:
     h = hashlib.sha256()
-    with subprocess.Popen(["restic", "-r", str(repo), "--no-cache", "dump", "latest", "--tag", tag, "/" + rel], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    with subprocess.Popen(["restic", "-r", str(repo), "--no-cache", "--no-lock", "dump", "latest", "--tag", tag, "/" + rel], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                           env={**os.environ, "RESTIC_PASSWORD": phrase}) as p:
         assert p.stdout
         while b := p.stdout.read(1 << 20):
@@ -410,6 +418,29 @@ def main(a: List[str]) -> int:
         return 1
 
 
+@contextmanager
+def _until_closed(window: bool) -> Iterator[None]:
+    """Closing the window, or Stop in it, ends the copy too, so nothing still writes to a stick he is about to pull out."""
+    over = threading.Event()
+
+    def watch() -> None:
+        p = select.poll()
+        p.register(0, select.POLLHUP)
+        while not over.is_set():
+            if any(e & (select.POLLHUP | select.POLLERR) for _f, e in p.poll(500)):
+                if not over.is_set():
+                    os.kill(os.getpid(), signal.SIGINT)
+                return
+    if window:
+        threading.Thread(target=watch, daemon=True).start()
+    try:
+        yield
+    except KeyboardInterrupt:
+        raise Stop("Stopped. The copy isn't whole, so it's marked that way on the stick.") from None
+    finally:
+        over.set()
+
+
 def offer(i: Dict[str, Any], w: Any, back: bool = False) -> bool:
     """Ask for the passphrase, make the copy, say what came of it. False when he stopped."""
     from . import onto
@@ -419,7 +450,8 @@ def offer(i: Dict[str, Any], w: Any, back: bool = False) -> bool:
         if back:
             return False
         raise Stop("Nothing was changed.")
-    r = save(i, a, w.say, onto.opened)
+    with _until_closed(isinstance(w, onto.Window)):
+        r = save(i, a, w.say, onto.opened)
     w.say("\n" + words(r))
     w.ask("Press Enter to go on: ", "saved", words=words(r), damaged=r["damaged"], back=back)
     return True
