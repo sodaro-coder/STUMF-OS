@@ -8,11 +8,14 @@ Measured 2026-12-24, all started from their own stick image. STUMF himself is no
 
 | | STUMF OS | Fedora Workstation 44 | Ubuntu 26.04.1 | Linux Mint 27 |
 |---|---|---|---|---|
-| Seconds until the desktop is there | 7 | 30 | 73 | being measured again |
-| Memory at rest | 626 MB | 2,005 MB | 1,426 MB | 951 MB |
-| Processor at rest | 0% | 0.1% | 0.1% | 0% |
-| Programs running | 176 | 265 | 260 | 210 |
-| Download | 1.7 GB, a local AI's program included | 2.9 GB | 6.5 GB | being measured again |
+| Seconds until the desktop is there (two runs) | 7 and 12 | 30 and 38 | 73 and 63 | 33 |
+| Memory at rest | 625 MB | 1,957 MB | 1,440 MB | 940 MB |
+| Processor at rest | 0% | 0.1% | 0% | 0% |
+| Programs running | 179 | 265 | 259 | 213 |
+| Services running | 22 | 40 | 30 | 27 |
+| Download | 1.7 GB, a local AI's program included | 2.9 GB | 6.5 GB | 3.3 GB |
+
+The room each takes once installed isn't in the table: from a stick every system counts its own files differently, so those numbers couldn't be compared fairly.
 
 ## What they can do
 **In**: there after the install. **One step**: one press in Apps, or tell STUMF. **Out**: left out, with the reason.
