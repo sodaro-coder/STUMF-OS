@@ -23,6 +23,8 @@ import urllib.parse
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
+from .common import run
+
 BIG = ("Documents", "Downloads", "Desktop", "Pictures", "Videos", "Music", "Public", "Templates")
 # hidden folders that are only copies of what can be fetched or made again. Every other hidden file is a setting or a sign-in, and stays
 JUNK = (".cache", ".local/share/Trash", ".thumbnails", ".local/share/Steam", ".steam", ".wine", ".npm", ".gradle", ".m2", ".local/share/gnome-shell", ".local/share/flatpak/repo", ".local/share/baloo",
@@ -34,6 +36,7 @@ COMMON = {"index.html", "readme.md", "readme.txt", "main.py", "app.py", "style.c
 OUTSIDE = ("/opt/", "/srv/", "/usr/local/", "/root/", "/data/", "/mnt/", "/media/", "/run/media/", "/var/lib/", "/etc/")
 OS_OWN = re.compile(r"^/(var/lib/(systemd|dnf|rpm|NetworkManager|tailscale|flatpak|containers|docker|cups|bluetooth|alsa|AccountsService|gdm|colord|fwupd|PackageKit|selinux|stumf-os)|etc/(passwd|group|shadow|hosts|fstab|os-release|"
                     r"resolv\.conf|ssl|pki|localtime|hostname|machine-id|systemd/system|ssh|sudoers|fonts|yum\.repos\.d|dnf|crontab|environment|profile|bashrc|login\.defs|services|protocols|mime\.types|timezone|locale\.conf|cron))(/|$)")
+VENDOR = re.compile(r"^/opt/(google|brave\.com|microsoft|containerd|cni|rh|vivaldi|zoom|Signal|discord)(/|$)|^/usr/local/(s?bin/stumf|(s?bin|lib|lib64|share|etc|src|include|man|games|libexec)$)")     # programs with a package of their own, and STUMF's own admin helper
 CHUNK, LAP = 8 << 20, 2048
 STOP = rb"\x00-\x1f\"'<>|*?`\\"
 
@@ -68,6 +71,37 @@ def _walk(p: Path) -> Iterator[Path]:
                 yield Path(d, x)
         for f in sorted(files):
             yield Path(d, f)
+
+
+def _worth(f: Path) -> bool:
+    """Can this file of STUMF's name a place at all?"""
+    return not ("/.git/objects/" in str(f) or "/__pycache__/" in str(f) or not f.is_symlink() and f.name.endswith((".pyc", ".onnx", ".bin", ".gguf", ".mp3", ".wav", ".mp4", ".jpg", ".png", ".webp", ".woff2")))
+
+
+def bring_away(L: Iterable[Dict[str, Any]], old: Path, home: Path, as_: str, new: Path, uid: int) -> List[str]:
+    """STUMF's files outside the home folder: a copy in ~/stumf-from-fedora (once: what is there already is newer), and at the old place in
+    the new system a link to it, so every version of STUMF OS uses the same one. -> what couldn't be copied"""
+    safe, bad = home / "stumf-from-fedora", []
+    for x in L:
+        p = x["path"]
+        a, b, c = old / p.lstrip("/"), safe / p.lstrip("/"), new / p.lstrip("/")
+        if not os.path.lexists(a) or x["size"] > 20 << 30 or VENDOR.match(p):
+            continue
+        if not os.path.lexists(b):
+            b.parent.mkdir(parents=True, exist_ok=True)
+            if run("cp", "-a", "--reflink=auto", "-T", a, b).returncode:
+                bad.append(p)
+                continue
+            run("chown", "-Rh", f"{uid}:", b)
+        if p.startswith(("/opt/", "/srv/", "/usr/local/", "/data/")) and not os.path.lexists(c):
+            try:
+                c.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink(f"{as_}/stumf-from-fedora/{p.lstrip('/')}", c)
+            except OSError:                                  # the running system's own folders are sealed; it was linked when it was installed
+                pass
+    if safe.exists():
+        run("chown", f"{uid}:", safe, *[d for d in safe.rglob("*") if d.is_dir() and not d.is_symlink() and d.stat().st_uid != uid][:2000])
+    return bad
 
 
 def is_db(p: Path) -> bool:
@@ -297,9 +331,8 @@ class Keep:
         self.say("Reading STUMF's records for every place they name.")
         for p, kind in self.sources():
             for f in _walk(p):
-                if "/.git/objects/" in str(f) or "/__pycache__/" in str(f) or not f.is_symlink() and f.name.endswith((".pyc", ".onnx", ".bin", ".gguf", ".mp3", ".wav", ".mp4", ".jpg", ".png", ".webp", ".woff2")):
-                    continue
-                self.read(f, kind)
+                if _worth(f):
+                    self.read(f, kind)
         for r in self.extra:
             if r and os.path.lexists(self.home / r):
                 self.used[r] = "you added it"
@@ -310,6 +343,14 @@ class Keep:
         return {"t": int(time.time()), "took": round(time.time() - t0, 1), "home": self.as_, "own": [self._item(r, "") for r in self.always() if r not in junk],
                 "used": [self._item(r, w) for r, w in sorted(self.used.items()) if not r.startswith(".")], "unsure": [self._item(r, w) for r, w in sorted(unsure.items())],
                 "remove": [self._item(r, "") for r in remove], "outside": [{"path": p, "why": w, "size": _size(self.root / p.lstrip("/"))} for p, w in sorted(self.outside.items())], "damaged": sorted(set(self.damaged))}
+
+    def away(self) -> List[Dict[str, Any]]:
+        """Only the files outside the home folder that STUMF names: for the install, which takes them along."""
+        for p, kind in self.sources():
+            for f in _walk(p):
+                if _worth(f):
+                    self.read(f, kind)
+        return [{"path": p, "why": w, "size": _size(self.root / p.lstrip("/"))} for p, w in sorted(self.outside.items())]
 
     def _item(self, r: str, why: str) -> Dict[str, Any]:
         p = self.home / r

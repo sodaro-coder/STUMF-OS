@@ -386,24 +386,16 @@ class Work:
         os.sync()
 
     def _outside(self, L: List[Dict[str, Any]], old: Path) -> None:
-        """Files STUMF names outside the home folder: a copy in the home folder, and one at the same place when STUMF OS has nothing there."""
-        safe = Path(self.home) / "stumf-from-fedora"
-        for x in L:
-            a = old / x["path"].lstrip("/")
-            if not a.exists() or x["size"] > 20 << 30:
-                continue
-            b = safe / x["path"].lstrip("/")
-            b.parent.mkdir(parents=True, exist_ok=True)
-            must("cp", "-a", "--reflink=auto", "--remove-destination", "-T", a, b, why=f"{x['path']} couldn't be copied, so nothing was removed")
-            if x["path"].startswith(("/opt/", "/srv/", "/usr/local/", "/data/")) and boot.running() and not os.path.lexists(x["path"]) and not x["path"].startswith("/usr/"):
-                Path(x["path"]).parent.mkdir(parents=True, exist_ok=True)
-                run("cp", "-a", "--reflink=auto", a, x["path"])
-        for ln in (f"var/spool/cron/{self.i['user']}",):
-            if (old / ln).is_file():
-                (safe / "cron").mkdir(parents=True, exist_ok=True)
-                shutil.copy2(old / ln, safe / "cron" / self.i["user"])
-        if safe.exists():
-            run("chown", "-R", f"{self.i['uid']}:", safe)
+        """Files STUMF names outside the home folder come along (the install did it already; this is for what is new since)."""
+        bad = keep.bring_away(L, old, Path(self.home), self.as_, Path("/") if boot.running() else Path("/nonexistent"), self.i["uid"])
+        if bad:
+            raise Stop(f"{bad[0]} couldn't be copied, so nothing was removed.")
+        cron = old / f"var/spool/cron/{self.i['user']}"
+        if cron.is_file():
+            to = Path(self.home) / "stumf-from-fedora/cron"
+            to.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(cron, to / self.i["user"])
+            run("chown", "-R", f"{self.i['uid']}:", to)
 
     # 4
     def remove_files(self) -> None:

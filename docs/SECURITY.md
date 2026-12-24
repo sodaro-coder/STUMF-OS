@@ -19,4 +19,7 @@ Also:
 * The USB stick sets every drive of the PC to read-only in the kernel, has its own empty data, and is not signed in to Tailscale.
 * This public repository holds no keys, nothing personal and no STUMF V3 code. V3's updates come from his private repository with his own sign-in.
 
+* The box is checked by what works in it and what doesn't (`lab/box.sh`, 17 checks at every build, SELinux on). SELinux keeps every rule it had and gains two: systemd may lay a cover over the password files and over SELinux's own settings (`image/overlay/usr/share/stumf-os/box.cil`). In the box `/run` is empty, so there is no service, no session and no service manager to talk to. The security look (`stumf-os security`) tries the box on the PC itself.
+* Installing and erasing: STUMF can't start the installer from his service, can't read or press its window, and the word ERASE is typed by the owner.
+
 **What this doesn't do:** the drive isn't encrypted unless the old Fedora's already is. A program the owner installs runs with his account's rights, as on any Fedora.
