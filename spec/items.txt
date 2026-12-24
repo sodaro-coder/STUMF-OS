@@ -1,0 +1,228 @@
+# Every line of the owner's spec. ID | line. Sections: A = automatic V3 synchronization, P = the photo, B = Master Prompt 2,
+# Q = his answers to the five questions, X = what he asked for around the two prompts. Never edit the wording; states live in status.json.
+A0.1 | STUMF OS stays synchronized automatically with the latest stable STUMF V3 in sodaro-coder/STUMF.v2 (core architectural requirement)
+A1.1 | Monitor the authoritative STUMF V3 release and deployment source
+A1.2 | Detect new stable releases and relevant production updates
+A1.3 | Automatically download and deploy compatible updates
+A1.4 | Update the frontend, backend, agents, memory systems, voice systems, APIs, integrations and other STUMF components as appropriate
+A1.5 | Preserve user data, configuration, credentials, memory and existing settings
+A1.6 | No operating-system reinstallation for ordinary STUMF updates
+A2.0 | A dedicated STUMF Update Manager
+A2.1 | Detect new commits, releases and production changes
+A2.2 | Distinguish stable releases from experimental development changes
+A2.3 | Validate compatibility with the installed OS version
+A2.4 | Run automated tests before deployment
+A2.5 | Back up relevant application state before updates
+A2.6 | Deploy updates safely
+A2.7 | Verify successful startup and health checks
+A2.8 | Automatically roll back failed deployments
+A2.9 | Maintain an update history and logs
+A2.10 | Notify the user about significant changes
+A3.1 | STUMF V3 updates are independent of Fedora OS updates
+A3.2 | Application updates do not unnecessarily trigger a complete OS rebuild
+A3.3 | Fedora system updates are independently managed, tested and recoverable
+A3.4 | A STUMF update that needs a new system dependency, driver, permission or OS component goes through a separate controlled OS update
+A4.1 | When V3 changes its architecture, APIs, frontend, backend or integrations, STUMF OS identifies whether its integration layer needs updating
+A4.2 | The OS integration layer never becomes permanently outdated as V3 evolves
+A4.3 | Version compatibility checks and migration procedures
+A5.1 | Never automatically deploy arbitrary unreviewed code because a GitHub commit appeared
+A5.2 | Authenticated update sources and verified artifacts
+A5.3 | Stable release channels by default
+A5.4 | An optional experimental channel
+A5.5 | Protect secrets and user data
+A5.6 | Preserve a known-good recovery version
+A5.7 | Never perform destructive migrations without appropriate safeguards
+A5.8 | A failed update never leaves the computer unbootable or STUMF inaccessible
+A6.0 | A native STUMF Update Center
+A6.1 | Update Center shows the installed STUMF V3 version
+A6.2 | Update Center shows the latest available stable version
+A6.3 | Update Center shows the current Fedora OS version
+A6.4 | Update Center shows the update status
+A6.5 | Update Center shows the last successful synchronization
+A6.6 | Update Center shows the update history
+A6.7 | Update Center shows pending updates
+A6.8 | Update Center has automatic update settings
+A6.9 | Update Center has rollback and recovery options
+A7.1 | A self-maintaining STUMF OS that evolves alongside V3 without manual reinstallations
+P1.1 | Photo: two independent update pipelines
+P1.2 | Photo: STUMF V3 "Frequent updates": GitHub -> Validation -> Deployment -> Health checks -> Rollback
+P1.3 | Photo: Fedora OS "Controlled updates": Fedora repositories -> Image build -> Validation -> Deployment -> Rollback
+P1.4 | Photo: the two pipelines share compatibility checks but don't unnecessarily rebuild or replace each other
+B0.1 | Hardware target: Beelink U59, Intel Celeron N5095, 16 GB RAM, integrated graphics, 500 GB SSD
+B0.2 | Base OS: Fedora Linux
+B0.3 | Use GitHub, development tools, automation and execution environments proactively
+B1.0 | A persistent development and testing pipeline
+B1.1 | Inspect the repository and understand its architecture
+B1.2 | Identify incomplete implementations, bugs, regressions and missing functionality
+B1.3 | Create development branches for changes
+B1.4 | Implement fixes and improvements
+B1.5 | Run relevant tests after every meaningful change
+B1.6 | Analyze failures and diagnose their underlying causes
+B1.7 | Repair failures and rerun affected tests
+B1.8 | Review your own code before considering work complete
+B1.9 | Create documented commits and pull requests
+B1.10 | Maintain a clear record of completed and outstanding work
+B1.11 | Fix problems whenever possible instead of merely reporting them
+B2.0 | The largest practical automated test suite
+B2.1 | Application tests: frontend components
+B2.2 | Application tests: backend API
+B2.3 | Application tests: database integration
+B2.4 | Application tests: authentication and authorization
+B2.5 | Application tests: memory persistence and retrieval
+B2.6 | Application tests: agent execution
+B2.7 | Application tests: voice subsystem
+B2.8 | Application tests: browser integration
+B2.9 | Application tests: file operations
+B2.10 | Application tests: existing feature regressions
+B2.11 | OS tests: Fedora image build verification
+B2.12 | OS tests: boot and startup
+B2.13 | OS tests: service availability
+B2.14 | OS tests: browser startup
+B2.15 | OS tests: network connectivity
+B2.16 | OS tests: Tailscale integration
+B2.17 | OS tests: system permissions
+B2.18 | OS tests: update and rollback
+B2.19 | OS tests: filesystem and recovery
+B2.20 | Integration tests: STUMF V3 communicating with STUMF OS
+B2.21 | Integration tests: native services communicating with V3
+B2.22 | Integration tests: application updates without OS replacement
+B2.23 | Integration tests: OS updates without losing STUMF data
+B2.24 | Integration tests: interrupted tasks recover appropriately after reboot
+B2.25 | Integration tests: failure isolation between individual services
+B3.0 | A virtual testing laboratory (QEMU/KVM, Fedora VMs, containers, GitHub Actions, Playwright, pytest, systemd service testing, performance monitoring tools)
+B3.1 | A virtual STUMF OS test machine
+B3.2 | It tests installation images, updates, boot sequences, browser functionality, recovery mechanisms and system integrations before the physical Beelink
+B3.3 | Virtual testing is never presented as proof of physical hardware compatibility; a separate hardware validation checklist
+B4.1 | CI: test on every relevant pull request
+B4.2 | CI: test on changes to STUMF V3
+B4.3 | CI: build the STUMF OS image when OS-related files change
+B4.4 | CI: validate compatibility between V3 and the OS integration layer
+B4.5 | CI: scheduled regression tests
+B4.6 | CI: dependency and security checks
+B4.7 | CI: generate build artifacts
+B4.8 | CI: automated test reports
+B4.9 | CI: detect failed builds and notify the development workflow
+B4.10 | CI: intelligent test selection, no expensive tests on every tiny change
+B5.0 | A persistent engineering backlog and continuous improvement engine
+B5.1 | Evaluate performance bottlenecks
+B5.2 | Evaluate memory consumption
+B5.3 | Evaluate CPU utilization
+B5.4 | Evaluate boot time
+B5.5 | Evaluate service reliability
+B5.6 | Evaluate browser performance
+B5.7 | Evaluate security vulnerabilities
+B5.8 | Evaluate dependency problems
+B5.9 | Evaluate technical debt
+B5.10 | Evaluate user experience issues
+B5.11 | Evaluate missing integrations
+B5.12 | Evaluate opportunities to simplify architecture
+B5.13 | Rank improvements by impact, severity, risk and implementation effort
+B5.14 | Implement safe, high-value improvements automatically
+B5.15 | No rewrites of working components without a measurable technical reason
+B6.0 | Optimize for the Intel N5095 and 16 GB RAM
+B6.1 | Benchmark: cold boot time
+B6.2 | Benchmark: idle RAM consumption
+B6.3 | Benchmark: idle CPU utilization
+B6.4 | Benchmark: STUMF startup time
+B6.5 | Benchmark: Chrome startup time
+B6.6 | Benchmark: browser responsiveness
+B6.7 | Benchmark: background agent overhead
+B6.8 | Benchmark: voice processing overhead
+B6.9 | Benchmark: network performance
+B6.10 | Benchmark: CPU temperature and thermal throttling
+B6.11 | Realistic performance targets after baseline measurements
+B6.12 | Avoid unnecessary background processes, heavyweight dependencies, excessive polling and resource-intensive local AI models
+B6.13 | No essential functionality sacrificed for arbitrary benchmark improvements
+B7.1 | On a V3 change: detect it
+B7.2 | On a V3 change: identify affected interfaces and dependencies
+B7.3 | On a V3 change: run relevant integration tests
+B7.4 | On a V3 change: identify breaking changes
+B7.5 | On a V3 change: update the OS integration layer when necessary
+B7.6 | On a V3 change: rebuild affected components
+B7.7 | On a V3 change: verify the new version in the virtual test environment
+B7.8 | On a V3 change: publish a test report
+B7.9 | On a V3 change: deploy only after required checks pass
+B7.10 | Maintain compatibility with the latest stable V3 release; never blindly deploy every development commit
+B8.1 | If a service crashes, investigate and restart it when safe
+B8.2 | If an update fails, roll back
+B8.3 | If an API becomes unavailable, use appropriate retry and fallback mechanisms
+B8.4 | If a browser integration breaks, isolate the failure
+B8.5 | If a scheduled test fails, preserve logs and investigate
+B8.6 | If storage approaches capacity, identify safe cleanup opportunities
+B8.7 | If an agent gets stuck, detect the stalled task and recover without creating duplicate work
+B8.8 | Never repeatedly restart a permanently failing process without diagnosing it
+B9.0 | A native STUMF Engineering Center
+B9.1 | Engineering Center: current OS build
+B9.2 | Engineering Center: current STUMF V3 version
+B9.3 | Engineering Center: latest successful test run
+B9.4 | Engineering Center: overall test pass/failure status
+B9.5 | Engineering Center: build history
+B9.6 | Engineering Center: open bugs
+B9.7 | Engineering Center: active development tasks
+B9.8 | Engineering Center: failed services
+B9.9 | Engineering Center: CPU and RAM usage
+B9.10 | Engineering Center: temperature
+B9.11 | Engineering Center: pending updates
+B9.12 | Engineering Center: security audit status
+B9.13 | Engineering Center: recovery status
+B9.14 | Engineering Center: recent automated changes
+B9.15 | Engineering Center: detailed logs and explanations for failures
+B10.1 | Continuous: run CI on relevant code changes
+B10.2 | Daily: review test results, failures, dependencies and security alerts
+B10.3 | Weekly: broader regression and performance analysis
+B10.4 | On every stable STUMF V3 release: compatibility testing
+B10.5 | On every OS release: validate image builds, upgrades and rollback
+B10.6 | After significant changes: the appropriate expanded test suite
+B10.7 | Automations are configured, not merely described, where permissions and integrations permit
+B10.8 | No duplicate scheduled tasks and no unnecessary repeated builds
+B11.1 | Never erase the existing Fedora installation
+B11.2 | Never format or repartition the physical Beelink SSD without explicit approval
+B11.3 | Never overwrite existing STUMF user data
+B11.4 | Never expose credentials or secrets in GitHub
+B11.5 | Never deploy untested changes to the primary environment
+B11.6 | Never disable security protections simply to make a test pass
+B11.7 | Never report a test as passing unless it actually ran and passed
+B11.8 | Never claim physical hardware validation based solely on a virtual machine
+B11.9 | Preserve known-good builds and recovery paths
+B11.10 | Require approval for destructive operations and production migrations
+B11.11 | Separate development, testing and stable release environments
+B12.1 | Deliverable: fully documented STUMF OS development architecture
+B12.2 | Deliverable: automated testing framework
+B12.3 | Deliverable: GitHub Actions workflows
+B12.4 | Deliverable: virtual testing environment
+B12.5 | Deliverable: hardware validation suite
+B12.6 | Deliverable: automated compatibility checks for STUMF V3
+B12.7 | Deliverable: autonomous engineering backlog
+B12.8 | Deliverable: performance benchmarking system
+B12.9 | Deliverable: native engineering dashboard
+B12.10 | Deliverable: documented recovery and rollback system
+B12.11 | Deliverable: release process
+B12.12 | Deliverable: installation-ready Fedora-based STUMF OS image
+B13.1 | Done means: successful image generation
+B13.2 | Done means: successful virtual installation and boot
+B13.3 | Done means: verified STUMF V3 integration
+B13.4 | Done means: verified browser functionality
+B13.5 | Done means: verified background services
+B13.6 | Done means: passing critical automated tests
+B13.7 | Done means: successful update and rollback testing
+B13.8 | Done means: documented physical hardware testing
+B13.9 | Done means: no unresolved critical security vulnerabilities
+B13.10 | Done means: complete installation and recovery instructions
+B13.11 | Incomplete physical tests are reported honestly
+B13.12 | Exact blockers documented when a requirement can't be completed, everything else continued
+B14.1 | A persistent engineering organization: a prioritized backlog and measurable progress in every session
+B14.2 | Never fabricate progress, never conceal failures, never sacrifice stability for the appearance of progress
+Q2.1 | Goes on the drive he has, beside his other Fedora versions, picked at startup
+Q2.2 | Super light
+Q3.1 | STUMF is the desktop
+Q3.2 | Apps are built into the Holosphere and picked there, not pinned to a static desktop
+Q3.3 | STUMF is interactive on the desktop
+Q4.1 | STUMF does everything on the PC without asking, except money and passwords (destructive operations keep an approval, B11.10)
+Q5.1 | A separate public repository for the OS parts while testing, made private when finished
+X1.1 | A Linux distro with STUMF built in in every possible way, as the PC's AI assistant
+X1.2 | No feature lost, many gained
+X1.3 | Only Opus 5.6 for all of it
+X1.4 | handoff.md is updated at every push so work resumes from it at once after a limit
+Q6.1 | His change (Dec 24): one install puts STUMF OS and STUMF V3 with the native app on the PC together, starting from the old STUMF with its own commits and possibly damaged files
+Q6.2 | His change (Dec 24) to section 3: STUMF OS and STUMF V3 are updated together, as a pair tested together, in one run and one place; each part keeps its own checks and its own way back (A3.1, A3.2 still hold: a V3-only change never rebuilds the OS, a failed OS step never takes STUMF down)
+Q6.3 | Two copies of STUMF never run at once on the same data and never send the same email twice, whichever system is started

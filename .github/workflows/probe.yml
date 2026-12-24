@@ -8,9 +8,15 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v7
       - run: |
-          uname -a; nproc; free -g; df -h /; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo
-          grep btrfs /proc/filesystems || sudo modprobe btrfs && grep btrfs /proc/filesystems
-          curl -sI "https://mirrors.fedoraproject.org/metalink?repo=fedora-44&arch=x86_64" | head -1
+          sudo podman run --rm -v "$PWD:/s:ro" registry.fedoraproject.org/fedora:44 bash -c '
+          dnf -q makecache 2>&1 | tail -1
+          for p in $(sed -e "s/#.*//" /s/image/packages.txt); do n=$(dnf -q repoquery --latest-limit=1 --qf "%{name} %{version} %{installsize}\n" $p --arch=x86_64,noarch 2>/dev/null | head -1); [ -n "$n" ] && echo "$n" || echo "MISSING $p"; done | tee /tmp/l | grep MISSING
+          sort -k3 -n -r /tmp/l | head -25
+          dnf -q --setopt=install_weak_deps=False --installroot=/tmp/r --releasever=44 --use-host-config --assumeno install $(sed -e "s/#.*//" /s/image/packages.txt) 2>&1 | tail -15
+          dnf -q repoquery "labwc" "python3-pyside6" "tuigreet*" "greetd*" "gtkgreet" --qf "%{name} %{version}\n"
+          curl -sI "https://github.com/labwc" | head -1
+          '
