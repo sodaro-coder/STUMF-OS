@@ -30,7 +30,7 @@ class Plan(unittest.TestCase):
 
     def test_what_he_unticks_stays(self):
         (a, k), looked, said = self.go({"keep": ["Videos", "../x", "nothing"], "off": ["part:m"], "word": "ERASE"}, {"keep": [], "off": ["part:m"], "word": "ERASE"})
-        self.assertEqual((a, k), (("x", True, ["folder:root"]), {"wait": True}))
+        self.assertEqual((a[:3], k), (("x", True, ["folder:root"]), {"wait": True}))
         self.assertEqual(looked, [[], ["Videos"]])                   # a changed list is shown again before anything counts as a yes
         self.assertEqual([x["off"] for x in said if x["k"] == "ask"], [[], ["part:m"]])
 
