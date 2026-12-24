@@ -180,6 +180,19 @@ def unpack(pack: Path, app: Path) -> bool:
     return True
 
 
+def zone(v3: Path) -> str:
+    """The clock shows the owner's own time: a stick can't know where it is, but his STUMF names his time zone."""
+    for f in ("sodaro/util.py", "town.py", "stumf.py"):
+        try:
+            m = re.search(r"""["']((?:America|Europe|Asia|Africa|Australia|Pacific|Atlantic)/[A-Za-z_]+(?:/[A-Za-z_]+)?)["']""", (v3 / f).read_text(errors="replace"))
+        except OSError:
+            continue
+        if m and (Path("/usr/share/zoneinfo") / m[1]).is_file():
+            run("ln", "-sfn", f"../usr/share/zoneinfo/{m[1]}", "/etc/localtime")
+            return m[1]
+    return ""
+
+
 def setup() -> int:
     locked = protect_drives()
     if run("id", USER).returncode:
@@ -197,6 +210,7 @@ def setup() -> int:
     if got or unpack(Path("/usr/share/stumf-os/stumf-v3.tar.zst"), app):
             i = {"user": USER, "uid": 1000, "live": True, "v3": True, "v3_dir": str(app / "STUMF.v2")}
             write_json(INSTALL, i)
+            zone(app / "STUMF.v2")
             write_text(home / ".config/systemd/user/stumf.service", UNIT)
             w = home / ".config/systemd/user/default.target.wants"
             w.mkdir(parents=True, exist_ok=True)
