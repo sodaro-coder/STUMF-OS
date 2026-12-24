@@ -1,0 +1,76 @@
+{
+ "winner": "gemma-4-e2b",
+ "models": [
+  {
+   "id": "gemma-4-e2b",
+   "name": "Gemma 4 E2B",
+   "url": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf",
+   "bytes": 2841481184,
+   "licence": "Apache 2.0",
+   "licence_at": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf",
+   "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+   "real_bytes": 2841481184,
+   "start_s": 7.7,
+   "memory": {
+    "mb": 3064,
+    "peak_mb": 3064,
+    "own_mb": 336,
+    "cpu_s": 4074
+   },
+   "jobs": {
+    "sort": {
+     "keep": 0.9,
+     "of": 20,
+     "sure": 15,
+     "sure_right": 14,
+     "all_right": 16,
+     "valid": 1.0,
+     "passed": true
+    },
+    "tag": {
+     "keep": 0.95,
+     "of": 15,
+     "sure": 11,
+     "sure_right": 11,
+     "all_right": 14,
+     "valid": 1.0,
+     "passed": true
+    },
+    "route": {
+     "keep": 0.5,
+     "of": 20,
+     "sure": 20,
+     "sure_right": 18,
+     "all_right": 18,
+     "valid": 1.0,
+     "passed": true
+    },
+    "fields": {
+     "keep": 0.5,
+     "of": 15,
+     "sure": 14,
+     "sure_right": 12,
+     "all_right": 12,
+     "valid": 1.0,
+     "passed": true
+    },
+    "summary": {
+     "keep": null,
+     "of": 10,
+     "sure": 0,
+     "sure_right": 0,
+     "all_right": 10,
+     "valid": 1.0,
+     "passed": false
+    }
+   },
+   "passed": 4,
+   "sure_right": 55,
+   "of": 80,
+   "seconds": 1041,
+   "write_per_s": 8.5,
+   "read_per_s": 35.3,
+   "fits": true
+  }
+ ]
+}

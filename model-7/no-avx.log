@@ -1,0 +1,32 @@
+qemu: uncaught target signal 4 (Illegal instruction) - core dumped
+/home/runner/work/_temp/8a48fd4f-9a9a-47dc-9ca6-31f1a2a8f715.sh: line 6:  2284 Illegal instruction        (core dumped) qemu-x86_64 -cpu Westmere /tmp/llm/llama-server --version
+qemu: uncaught target signal 4 (Illegal instruction) - core dumped
+/home/runner/work/_temp/8a48fd4f-9a9a-47dc-9ca6-31f1a2a8f715.sh: line 6:  2292 Illegal instruction        (core dumped) qemu-x86_64 -cpu Westmere -d in_asm -D /tmp/asm /tmp/llm/llama-server --version
+----------------
+IN: 
+0x7fc1252d5c2c:  
+OBJD-T: 4883c208ebee
+
+----------------
+IN: 
+0x7fc1252d5c20:  
+OBJD-T: a80174dc
+
+----------------
+IN: 
+0x7fc1252d5c00:  
+OBJD-T: 48d1e84883c208a8017519
+
+----------------
+IN: 
+0x7fc1252d5c98:  
+OBJD-T: 4883c1084881c6f80100004839f90f822bffffff
+
+----------------
+IN: 
+0x7fc1252d5cac:  
+OBJD-T: 0fb615438401004c8b3de68001004189d24183e220c5f9efc0
+
+20:flags		: fpu vme 
+48:flags		: fpu vme 
+76:flags		: fpu vme 

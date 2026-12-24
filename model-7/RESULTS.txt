@@ -1,0 +1,13 @@
+SMALL AI TEST
+Made-up examples. Marks count only the new examples, which tuned nothing. Speed is GitHub's computer with AVX off, not the owner's PC.
+
+model               file   memory  start  read/s write/s   test                sort              tag            route           fields          summary  passed
+gemma-4-e2b       2.84GB   3064MB   7.7s    35.3     8.5  1041s      ok 14/15 of 20   ok 11/11 of 15   ok 18/20 of 20   ok 12/14 of 15     -- 0/0 of 10  4/5
+
+A cell reads: right / sure, of how many. 'ok' = that job is passed. How sure it must be, and valid JSON:
+gemma-4-e2b     sort 0.9 (100% valid, 16/20 right if every answer counted)  tag 0.95 (100% valid, 14/15 right if every answer counted)  route 0.5 (100% valid, 18/20 right if every answer counted)  fields 0.5 (100% valid, 12/15 right if every answer counted)  summary None (100% valid, 10/10 right if every answer counted)
+
+WINNER: gemma-4-e2b  sha256 8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52  2841481184 bytes
+Jobs it passed: sort, tag, route, fields
+Jobs that stay with the bigger AIs: summary
+processor without AVX: failure
