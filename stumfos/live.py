@@ -214,6 +214,7 @@ ExecStart=/usr/bin/python3 launcher.py --no-browser
 Restart=always
 RestartSec=5
 MemoryMax=80%
+CPUWeight=300
 [Install]
 WantedBy=default.target
 """

@@ -43,6 +43,12 @@ J
 sed -i -e 's/^NAME=.*/NAME="STUMF OS"/' -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"STUMF OS $(cat "$here/VERSION") (Fedora $rel)\"/" -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="stumf"/' "$root/usr/lib/os-release"
 echo 'VARIANT="STUMF OS"' >>"$root/usr/lib/os-release"
 
+# Chromium only tells what's on a page when it starts while the session's reading switch is on; the switch itself costs nothing until then
+cat >>"$root/etc/chromium/chromium.conf" <<'C'
+
+# STUMF OS: let screen readers and STUMF read pages (STUMF V3, core/a11y.py)
+busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true 2>/dev/null
+C
 chroot "$root" foot --config=/etc/xdg/foot/foot.ini --check-config || sed -i "s/colors-dark/colors/" "$root/etc/xdg/foot/foot.ini"   # the name of that part changed between versions
 step "services"
 systemd-sysusers --root="$root" >/dev/null 2>&1 || true

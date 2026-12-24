@@ -80,12 +80,13 @@ xorg-x11-server-Xwayland
 greetd
 swaylock
 swayidle
-grim
+grim                        # pictures of the screen: his screenshots, and STUMF reading a program that tells nothing (50 KB)
 slurp
-wtype
+wtype                       # STUMF types where a program has no box he can fill directly (25 KB)
 ydotool
 wl-clipboard
 wlr-randr
+at-spi2-core                # programs say what's in their windows, for a screen reader and for STUMF (1.6 MB, Chromium and GTK need it anyway)
 wlrctl
 swaybg
 brightnessctl
@@ -142,7 +143,7 @@ ripgrep
 bubblewrap
 podman
 gamemode
-tesseract
+tesseract                   # reads words in a picture here on the PC (0.1 MB and 4 MB of English)
 poppler-utils
 rclone
 restic
