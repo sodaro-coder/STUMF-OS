@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List
 
-from . import boot, keep, live, space
+from . import boot, carry, health, keep, live, space
 from .common import RUN, Stop, must, note, read_json, run, write_json, write_text
 
 AT = RUN / "pc"
@@ -181,7 +181,18 @@ def hand_over(i: Dict[str, Any], s: Dict[str, Any]) -> None:
         write_json(v / "space.json", s, 0o600)
 
 
-def install(i: Dict[str, Any], s: Dict[str, Any], say: Callable[[str], None] = print) -> None:
+def comes_along(i: Dict[str, Any], ask: Callable[[str], str] = input, say: Callable[[str], None] = print) -> Dict[str, Any]:
+    """Every key and everything else of STUMF on that PC, read before anything is changed."""
+    with opened(i, False):
+        home = AT / "home" / i["user"]
+        app = home / "stumf/STUMF.v2"
+        r = carry.before(home, app if app.exists() else None, say=say, ask=ask, root=AT)
+    if r.get("code"):
+        r["code"]["dir"] = f"{i['home_path']}/stumf/STUMF.v2"
+    return r
+
+
+def install(i: Dict[str, Any], s: Dict[str, Any], rec: Dict[str, Any], say: Callable[[str], None] = print) -> None:
     live.unlock(i["drive"])
     boot.PC.clear()
     boot.PC.update(i)
@@ -196,10 +207,14 @@ def install(i: Dict[str, Any], s: Dict[str, Any], say: Callable[[str], None] = p
 mkdir -p /run/image && mount -o ro,loop /run/stick/LiveOS/rootfs.img /run/image
 trap 'umount /run/image' EXIT
 cp -r /run/image/usr/lib/stumf-os/installer /run/image/usr/lib/stumf-os/stumfos /run/ 2>/dev/null
-python3 -I /run/installer/install.py --image /run/stick/LiveOS/rootfs.img --user {i['user']} --later
+python3 -I /run/installer/install.py --image /run/stick/LiveOS/rootfs.img --user {i['user']} --later --carried
 """, 0o700)
         if subprocess.run(["chroot", str(r), "bash", "/run/onto.sh"], stdin=subprocess.DEVNULL).returncode:
             raise Stop("STUMF OS wasn't installed. The PC starts as before, and nothing was erased." if not s.get("removed") else "STUMF OS wasn't installed. The PC starts as before; the files you confirmed are gone.")
+        with boot.disk() as d:
+            v = d.base / "var/lib/stumf-os"
+            v.mkdir(parents=True, exist_ok=True)
+            write_json(v / carry.RECORD, rec, 0o600)
         if s:
             hand_over(i, {**s, "phase": "wait"})
 
@@ -236,6 +251,7 @@ def main(_a: List[str] = ()) -> int:
     if a not in ("1", "2"):
         print("Nothing was changed.")
         return 1
+    rec = comes_along(i)
     s: Dict[str, Any] = {}
     if a == "2":
         boot.PC.clear()
@@ -244,7 +260,7 @@ def main(_a: List[str] = ()) -> int:
     elif input("Type INSTALL to go on: ").strip() != "INSTALL":
         print("Nothing was changed.")
         return 1
-    install(i, s)
+    install(i, s, rec)
     note("live", "Installed STUMF OS from the stick" + (", instead of everything" if s else ", beside Fedora") + ".", True)
     print("\nDONE. Take the stick out and restart. The first start is a test and takes a few minutes: STUMF is brought up to date in it.")
     if s:
@@ -266,5 +282,6 @@ def first() -> int:
         return 1
     write_json(INSTALL, {k: x for k, x in {**i, "v3": True}.items() if k != "v3_later"})
     note("v3", "STUMF is on the version that belongs to this STUMF OS.", True)
+    health.came_along()
     space.after_start(True)
     return 0

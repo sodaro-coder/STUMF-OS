@@ -12,6 +12,7 @@ from .common import Stop
 HELP = """stumf-os COMMAND
   status                what is installed, what is waiting, how the PC is
   update                install what is waiting now (sudo); --look only looks
+  carry                 what came along at the install, every key and file checked
   back [VERSION]        use the STUMF OS version before this one from the next start (sudo)
   v3 undo               take back the last STUMF V3 update (sudo)
   install NAME...       add a program from Fedora, with an undo point (sudo); remove NAME... takes it off
@@ -200,6 +201,16 @@ def main(argv: Any = None) -> int:
         from .pc_mcp import main as m
         return m()
 
+    def carried() -> int:
+        from . import carry
+        r = carry.state()
+        if not r:
+            print("There is no list of what came along on this PC.")
+            return 1
+        for x in r["lines"]:
+            print(f"{'[ok]' if x['ok'] else '[NOT THE SAME]'} {x['name']}: {x['text']}" + "".join(f"\n      {w}" for w in x["why"]))
+        return 0 if r["ok"] else 1
+
     def text(s: str) -> int:
         print(s)
         return 0
@@ -211,7 +222,7 @@ def main(argv: Any = None) -> int:
         "bench": simple("bench", "go", "--full" in r), "security": simple("security", "go"), "hardware": simple("hardware", "ask"), "hardware-auto": simple("hardware", "main", r), "fedora": fedora, "history": lambda: show(__import__("stumfos.common", fromlist=["x"]).history(50)),
         "space": simple("space", "main", r), "install-pc": simple("onto", "main", r), "first": simple("onto", "first"), "daemon": simple("daemon", "main"), "check-start": simple("health", "check_start"), "finish": simple("osupdate", "finish"), "finish-labels": simple("labels", "finish"), "live-setup": simple("live", "setup"), "rescue": simple("rescue", "main"), "repair-pc": simple("live", "repair", r),
         "v3-path": lambda: text(str(__import__("stumfos.v3", fromlist=["x"]).path())), "desk": desk, "eyes": lambda: text(__import__("stumfos.desk", fromlist=["x"]).eyes(r[0] if r else "toggle")), "screens": simple("desk", "screens"), "screenshot": lambda: screenshot(r), "record": lambda: record(r), "stop-stumf": lambda: stop_stumf(r), "go-stumf": lambda: go_stumf(r),
-        "mcp": mcp, "help": lambda: text(HELP),
+        "carry": carried, "mcp": mcp, "help": lambda: text(HELP),
     }
     fn = cmds.get(c)
     if fn is None:

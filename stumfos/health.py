@@ -209,8 +209,27 @@ def check_start() -> int:
             d.mark(v, last_start=int(time.time()), last_ok=r["ok"])
             if not r["ok"]:
                 note("health", "This start has a problem.", False, why)
+    if r["ok"] and not (read_json(INSTALL, {}) or {}).get("v3_later"):
+        came_along()
     space.after_start(r["ok"])
     return 0 if r["ok"] else 1
+
+
+def came_along() -> bool:
+    """After a good start: everything of STUMF that was there before the install, checked one by one. True when all of it matches (or this
+    PC has no list). Until it does, it's looked at again at every start and nothing is erased."""
+    from . import carry
+    o = owner()
+    if o is None or carry.state().get("ok"):
+        return True
+    res = carry.after(Path(o.pw_dir))
+    if res is None:
+        return True
+    n = len(res["differ"])
+    note("carry", f"Everything of STUMF came along: {res['checked']} things checked, all the same." if res["ok"] else f"{n} of STUMF's things aren't as they were before the install.", res["ok"],
+         "" if res["ok"] else "; ".join(f"{x['name']}: {x['why']}" for x in res["differ"][:12]))
+    notify("Every key and all of STUMF's data came along." if res["ok"] else f"{n} of STUMF's things aren't as they were. Nothing old was erased. See What came along.")
+    return bool(res["ok"])
 
 
 def notify(text: str) -> None:

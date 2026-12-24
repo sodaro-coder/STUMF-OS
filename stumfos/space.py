@@ -669,10 +669,16 @@ def go(say: Callable[[str], None] = print) -> Dict[str, Any]:
     return s
 
 
+def all_there() -> bool:
+    """Nothing is erased before every key and everything else of STUMF was found again after the install."""
+    from . import carry
+    return not (VAR / carry.RECORD).exists() or bool(carry.state().get("ok"))
+
+
 def after_start(ok: bool) -> None:
     """From the health check: a clean-up confirmed on the USB stick begins only after STUMF OS's first good start with STUMF answering."""
     s = read_json(STATE, {}) or {}
-    if s.get("phase") == "wait" and ok and _install().get("v3") and not _install().get("v3_later"):
+    if s.get("phase") == "wait" and ok and _install().get("v3") and not _install().get("v3_later") and all_there():
         s["phase"] = PHASES[0]
         write_json(STATE, s, 0o600)
     if s.get("phase") in PHASES:

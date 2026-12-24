@@ -6,6 +6,7 @@ mkdir -p $H/stumf-git; mv /srv/v3.git $H/stumf-git/v3.git; chown -R tester: $H/s
 u git -C $H/stumf/STUMF.v2 remote set-url origin $H/stumf-git/v3.git
 (cd $H/stumf/STUMF.v2 && echo mine >his-own-change.txt && u git add -A && u git -c user.name=x -c user.email=x@x commit -qm "his own change")
 d=$(mktemp -d); git clone -q -b stable $H/stumf-git/v3.git $d; (cd $d && echo v3 >NEW_VERSION && git add -A && git -c user.name=x -c user.email=x@x commit -qm "the released version" && git push -q origin stable); chown -R tester: $H/stumf-git
+cp /run/lab/fullstumf.py /tmp/full.py; chmod 644 /tmp/full.py; u python3 /tmp/full.py $H
 u python3 - <<'P'
 import json,sqlite3
 from pathlib import Path
@@ -17,9 +18,9 @@ for p in ("Documents/lease signed.pdf","Documents/old taxes.pdf","Documents/Lett
 c=json.loads((h/".stumf/config.json").read_text())
 c.update({"groq_api_key":"gsk_not-a-real-one","telegram_token":"not-a-real-one","lease_file":"/home/tester/Documents/lease signed.pdf","watch":"~/Projects/roof site","logo":"file:///home/tester/Desktop/logo%20final.png"})
 (h/".stumf/config.json").write_text(json.dumps(c));(h/".stumf/config.json").chmod(0o600)
-w(".stumf/secret.key","k"*32);(h/".stumf/secret.key").chmod(0o600)
+(h/".stumf/secret.key").chmod(0o600)
 w(".stumf/os/tasks.json",json.dumps({"text":"Send /home/tester/Documents/Letters/offer 12.docx to them"}))
-d=sqlite3.connect(h/".stumf/memory_v3.db");d.execute("create table facts (id integer, text text)")
+d=sqlite3.connect(h/".stumf/memory_v3.db");d.execute("create table if not exists facts (id integer, text text)")
 d.executemany("insert into facts values (?,?)",[(1,"The numbers are in ~/Downloads/sellers list.csv."),(2,"He sent Invoice 0042.pdf to the roofer")]+[(i,"fact %d"%i) for i in range(3,500)]);d.commit()
 P
 mkdir -p /opt/stumf-voice; echo voice >/opt/stumf-voice/voice.onnx; u ln -s /opt/stumf-voice/voice.onnx $H/.stumf/voice.onnx

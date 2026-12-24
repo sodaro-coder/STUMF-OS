@@ -14,7 +14,8 @@ say "@@shot before"
 printf '2\nPictures/2025/keep me.jpg\nERASE\n' | stumf-os install-pc 2>&1 | tee /run/o4 | tee -a $L
 t "it shows what stays by name" 'grep -q "Documents/lease signed.pdf" /run/o4 && grep -q "Projects/roof site/" /run/o4 && grep -q "Downloads/sellers list.csv" /run/o4'
 t "and what goes, with sizes and the room" 'grep -q "Videos/" /run/o4 && grep -q "Linux Mint 22" /run/o4 && grep -q "Fedora Linux 42" /run/o4 && grep -q "FREE ROOM" /run/o4'
-t "no key is on the screen" '! grep -q "gsk_not" /run/o4'
+t "every key and all of STUMF's data is listed first" 'grep -q "WHAT COMES ALONG" /run/o4 && grep -q "Groq key" /run/o4 && ! grep -q "CAN.T BE READ" /run/o4'
+t "no key is on the screen" '! grep -q "gsk_not\|value-of" /run/o4'
 t "it finished" 'grep -q "^DONE" /run/o4'
 mkdir -p /mnt/t; mount -o subvolid=5 $d /mnt/t
 t "the old systems are still there" 'grep -q Fedora /mnt/t/root/usr/lib/os-release && [ -d /mnt/t/root00/usr ] && blkid -L mint'

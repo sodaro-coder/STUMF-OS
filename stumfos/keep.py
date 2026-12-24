@@ -14,7 +14,9 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sqlite3
+import tempfile
 import stat
 import time
 import urllib.parse
@@ -78,7 +80,16 @@ def is_db(p: Path) -> bool:
 
 def open_db(p: Path) -> sqlite3.Connection:
     """Read-only, with nothing written beside it. A database that was in use has its newest rows in a -wal file: that needs a copy to read."""
-    c = sqlite3.connect(f"file:{urllib.parse.quote(str(p))}?mode=ro" + ("" if os.path.exists(f"{p}-wal") else "&immutable=1"), uri=True, timeout=5)
+    wal = os.path.exists(f"{p}-wal") and os.path.getsize(f"{p}-wal") > 0
+    if wal and not os.access(os.path.dirname(p) or ".", os.W_OK):          # on a drive opened only for reading: a copy, gone again when it's closed
+        with tempfile.TemporaryDirectory() as t:
+            for x in ("", "-wal"):
+                shutil.copyfile(f"{p}{x}", f"{t}/db{x}")
+            c = sqlite3.connect(f"{t}/db", timeout=5)
+            c.text_factory = bytes
+            c.execute("select count(*) from sqlite_master").fetchone()
+            return c
+    c = sqlite3.connect(f"file:{urllib.parse.quote(str(p))}?mode=ro" + ("" if wal else "&immutable=1"), uri=True, timeout=5)
     c.text_factory = bytes
     return c
 

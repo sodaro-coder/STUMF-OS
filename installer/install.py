@@ -156,7 +156,8 @@ def fstab(i: Dict[str, Any], efi: Dict[str, str]) -> str:
 
 
 class Install:
-    def __init__(self, image: Path, user: str, v3_dir: str = "", later: bool = False):
+    def __init__(self, image: Path, user: str, v3_dir: str = "", later: bool = False, anyway: bool = False, carried: bool = False):
+        self.anyway, self.carried, self.carry = anyway, carried, None                 # carried: the USB stick made and showed the list of what comes along
         self.image, self.u, self.v3, self.later = Path(image), account(user), v3_dir, later      # later: from the USB stick, where STUMF himself is brought up to date in the first start
         self.i = layout()
         self.tmp = Path(tempfile.mkdtemp(prefix="stumf-os-", dir="/run"))
@@ -195,6 +196,15 @@ class Install:
         e = self.d.env()
         if e.get("stumf_good"):
             raise Stop(f"STUMF OS {e['stumf_good']} is installed already. It updates itself. To start over, remove it first (--remove).")
+
+    def list_carried(self) -> None:
+        """Every key and everything else of STUMF, read and written down before anything is changed."""
+        from stumfos import carry
+        home = Path(self.u.pw_dir)
+        if self.carried or not (home / ".stumf").is_dir():
+            return
+        app = self.v3 or v3_folder(home)
+        self.carry = carry.before(home, Path(app) if app else None, pythons=[["chroot", str(self.src), "/usr/bin/python3"]], say=say, anyway=self.anyway, ask=input if sys.stdin.isatty() else None)
 
     def clean(self) -> None:
         """What an earlier, interrupted run left behind. Only our own folder, and only when no STUMF OS ever worked from it."""
@@ -237,6 +247,10 @@ class Install:
         home = Path(u.pw_dir)
         v3 = self.v3 or v3_folder(home)
         i.update(user=u.pw_name, uid=u.pw_uid, home_path=u.pw_dir, v3=bool(v3) and not self.later, **({"v3_later": True} if self.later and v3 else {}), v3_dir=v3, corruption_seen=self.errors, installed=int(time.time()), installed_version=self.version)
+        if self.carry:
+            from stumfos import carry
+            (var / "lib/stumf-os").mkdir(parents=True, exist_ok=True)
+            write_json(var / "lib/stumf-os" / carry.RECORD, self.carry, 0o600)
         write_json(new / "etc/stumf-os/install.json", {k: v for k, v in i.items() if k != "device"})
         for d in ("dev", "proc", "sys", "run", "home", "tmp", "boot"):
             (new / d).mkdir(exist_ok=True)
@@ -308,6 +322,7 @@ class Install:
         try:
             say("1/5 Looking at this PC's drive and startup menu.")
             self.look()
+            self.list_carried()
             say(f"2/5 Copying STUMF OS {self.version} into its own folder. Nothing of Fedora changes.")
             new = self.copy()
             say("3/5 Taking your account, Wi-Fi, printers and Tailscale along.")
@@ -367,6 +382,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--v3-dir", default="")
     ap.add_argument("--remove", action="store_true")
     ap.add_argument("--later", action="store_true", help="STUMF himself is brought up to date in STUMF OS's first start")
+    ap.add_argument("--anyway", action="store_true", help="go on although something of STUMF can't be read (it stays where it is)")
+    ap.add_argument("--carried", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--look", action="store_true", help="only say whether this PC fits")
     ap.add_argument("--yes", action="store_true")
     a = ap.parse_args(argv)
@@ -389,7 +406,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 0
         if not a.image:
             ap.error("--image is needed")
-        x = Install(Path(a.image), a.user, a.v3_dir, a.later)
+        x = Install(Path(a.image), a.user, a.v3_dir, a.later, a.anyway, a.carried)
         x.go()
         say(f"\nDONE. STUMF OS {x.version} is installed beside Fedora.")
         say("Restart to try it. The first start is a test: if anything is wrong, the PC goes back to Fedora by itself.")

@@ -6,6 +6,7 @@ cat /var/lib/stumf-os/space.json | head -c 3000 | tee -a $L; journalctl -u stumf
 for f in "Documents/lease signed.pdf" "Documents/Letters/offer 12.docx" "Downloads/sellers list.csv" "Downloads/Invoice 0042.pdf" "Desktop/logo final.png" "Projects/roof site/index.html" "Projects/roof site/a.css" "Pictures/2025/keep me.jpg" \
   .stumf/config.json .stumf/secret.key .stumf/memory_v3.db .stumf/os/tasks.json .ssh/id_ed25519 .config/gh/hosts.yml STUMF-backup.zip; do t "kept, and the same: $f" "grep -qxF './$f: OK' /run/now"; done
 for f in "Documents/old taxes.pdf" "Documents/Letters/party.docx" "Documents/photo.bin" "Downloads/setup.bin" "Desktop/funny.png" "Pictures/2025/beach.jpg" "Projects/other/readme.md" "Music/song.mp3" "Videos/holiday.mkv"; do t "gone: $f" "[ ! -e '$H/$f' ]"; done
+stumf-os carry | tee -a $L; t "every key and all of STUMF.s data came along, checked before anything was erased" 'stumf-os carry && python3 -I -c "import json;v=\"/var/lib/stumf-os/\";assert json.load(open(v+\"carry-result.json\"))[\"t\"] <= json.load(open(v+\"space.json\"))[\"ended\"]"'
 t "his keys are still his alone to read" '[ $(stat -c %a:%U /home/tester/.stumf/secret.key) = 600:tester ] && [ $(stat -c %a /home/tester/.stumf/config.json) = 600 ]'
 t "STUMF's file from the old system came along" '[ "$(cat /home/tester/.stumf/voice.onnx)" = voice ]'
 t "his own change to STUMF and the released version are both there" '[ -f /home/tester/stumf/STUMF.v2/his-own-change.txt ] && [ -f /home/tester/stumf/STUMF.v2/NEW_VERSION ]'

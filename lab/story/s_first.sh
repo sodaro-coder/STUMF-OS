@@ -17,6 +17,8 @@ t "SELinux is enforcing" '[ "$(getenforce)" = Enforcing ]'
 wait_for 'grep -q "stumf_good=f" <(stumf-os status --json; mount LABEL=fedora -o subvolid=5 /mnt 2>/dev/null; cat /mnt/root/../stumfos/state.json 2>/dev/null)' 5
 wait_for '! systemctl is-active stumf-os-check || systemctl show stumf-os-check -p ActiveState | grep -q "inactive\|failed"' 500
 stumf-os health | tee -a $L | grep -q '"ok": true' && ok "every start check passed" || bad "every start check passed"
+wait_for '[ -f /var/lib/stumf-os/carry-result.json ]' 120; stumf-os carry | tee -a $L; t "every key and all of STUMF's data came along, checked one by one" 'stumf-os carry'
+t "and no value was written down" '! grep -q "value-of" /var/lib/stumf-os/carry.json /var/lib/stumf-os/carry-result.json && [ $(stat -c %a /var/lib/stumf-os/carry.json) = 600 ]'
 journalctl -u greetd --no-pager | tail -5 | tee -a $L; say "@@type correct horse"; sleep 4; say "@@shot typed"; sleep 1; say "@@keys ret"
 wait_for 'pgrep -u tester labwc' 60 && ok "he can log in on the screen" || bad "he can log in on the screen"
 journalctl -u greetd --no-pager | tail -12 | tee -a $L; sleep 12; say "@@shot desktop"; sleep 2

@@ -25,7 +25,7 @@ F
 echo "root=UUID=$R rootflags=subvol=root ro console=tty0" >$m/etc/kernel/cmdline
 printf 'GRUB_TIMEOUT=5\nGRUB_DISTRIBUTOR="Fedora Linux"\nGRUB_DEFAULT=saved\nGRUB_DISABLE_SUBMENU=true\nGRUB_TERMINAL_OUTPUT="console"\nGRUB_CMDLINE_LINUX=""\nGRUB_ENABLE_BLSCFG=true\n' >$m/etc/default/grub
 dnf -y -q --installroot=$m --releasever=44 --use-host-config --setopt=install_weak_deps=False install fedora-release-common systemd systemd-pam systemd-udev systemd-resolved kernel-core kernel-modules-core btrfs-progs dosfstools e2fsprogs \
-  grub2-efi-x64 shim-x64 grub2-tools grubby efibootmgr dracut dracut-config-generic sudo passwd shadow-utils util-linux iproute python3 git-core NetworkManager tailscale selinux-policy-targeted policycoreutils rsync smartmontools curl dnf5 glibc-langpack-en firewalld >/tmp/old-dnf.log 2>&1 || { tail -20 /tmp/old-dnf.log; exit 1; }
+  grub2-efi-x64 shim-x64 grub2-tools grubby efibootmgr dracut dracut-config-generic sudo passwd shadow-utils util-linux iproute python3 python3-cryptography git-core NetworkManager tailscale selinux-policy-targeted policycoreutils rsync smartmontools curl dnf5 glibc-langpack-en firewalld >/tmp/old-dnf.log 2>&1 || { tail -20 /tmp/old-dnf.log; exit 1; }
 for d in dev proc sys; do mount --rbind /$d $m/$d; mount --make-rslave $m/$d; done
 kv=$(ls $m/usr/lib/modules | sort -V | tail -1)
 chroot $m dracut -f --no-hostonly --add-drivers "ahci sd_mod btrfs" --omit "plymouth" /boot/initramfs-$kv.img $kv >/dev/null 2>&1
