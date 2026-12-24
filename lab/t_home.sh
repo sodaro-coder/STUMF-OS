@@ -34,6 +34,8 @@ as stumf-os home | tee -a $L
 as stumf-os home off; sleep 3
 t "signed out: STUMF forgot the laptop, and Tailscale too" "curl -fsS $H/seen | grep -q api/devices/remove && ! tailscale status >/dev/null 2>&1 && [ ! -e /run/user/1000/stumf-home/at.json ] && [ ! -e /home/stumf/.config/stumf-node/node.json ]"
 [ -z "$v3" ] || { wait_for 'as systemctl --user is-active stumf' 20 && ok "the stick's own STUMF is back" || bad "the stick's own STUMF is back"; }
+as timeout 9 stumf-os home --window >/dev/null </dev/zero; sleep 1
+t "stopping at the sign-in leaves nothing behind" '! pgrep -af "[t]ailscale up" && ! pgrep -f "[h]ome --window"'
 # once more, and then the laptop is simply switched off
 cat >/run/again.py <<'P'
 import json,subprocess,urllib.request as u

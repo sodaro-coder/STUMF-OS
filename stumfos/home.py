@@ -216,12 +216,15 @@ def sign_in() -> Dict[str, Any]:
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace")
     said: List[str] = []
     threading.Thread(target=lambda: [said.append(x.rstrip("\n")) for x in p.stdout or ()], daemon=True).start()
-    shown = ""
+    shown, asked = "", False
     try:
         while True:
             t = tail()
             if t.get("BackendState") == "Running":
                 return t
+            if t.get("BackendState") == "NeedsMachineAuth" and not asked:      # his network only lets in computers he approves one by one
+                asked = True
+                tell(k="busy", t="Approve this laptop in Tailscale", s="Your Tailscale asks before a new computer comes in. Open its Machines page on your phone and approve stumf-os-laptop.")
             if p.poll() not in (None, 0):
                 raise Stop("Tailscale couldn't start its sign-in: " + (" ".join(x for x in said if x and "█" not in x)[-200:] or "it gave no reason") + ". Is this laptop on the internet?")
             url = str(t.get("AuthURL") or "") or next((m[0] for x in said for m in [re.search(r"https://\S+", x)] if m), "")
@@ -230,8 +233,10 @@ def sign_in() -> Dict[str, Any]:
                 tell(k="ask", kind="tail", url=url, qr=qr(said))
             time.sleep(1)
     finally:
-        if p.poll() is None:
-            p.terminate()
+        try:                                     # it ends by itself a moment after the sign-in
+            p.wait(5 if t.get("BackendState") == "Running" else .1)
+        except subprocess.TimeoutExpired:        # it runs as root, so only root can end it
+            run("sudo", "pkill", "-f", "[t]ailscale up --reset", timeout=10)
 
 
 def qr(said: List[str]) -> List[str]:
@@ -248,6 +253,7 @@ def qr(said: List[str]) -> List[str]:
 
 def window() -> int:
     """The steps, for the window: Tailscale, the PC, STUMF's passcode, his phone's yes, and the door opens."""
+    signal.signal(signal.SIGTERM, lambda *_a: sys.exit(1))      # the window was closed on the way: what was begun is put away
     try:
         if kept().get("cookie"):
             tell(k="ask", kind="on", **state())

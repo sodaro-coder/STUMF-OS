@@ -153,6 +153,15 @@ class Home(Setup):
         self.page(label(t, "good" if well else "red"), *more, None, self.row(button("Use the STUMF on the stick again", lambda: self.answer("off"), "" if well else "go"), button("Close", self.close, "go" if well else "")),
                   title=f"Your STUMF on {d.get('pc', 'your PC')}", sub="This laptop is signed in to your Tailscale until you sign it out or switch it off.")
 
+    def closeEvent(self, e: Any) -> None:
+        if self.p.state() != QProcess.ProcessState.NotRunning:         # it may be waiting for his phone: it's told to stop, and nobody waits for it
+            self.ended = True
+            self.p.closeWriteChannel()
+            if not self.p.waitForFinished(300):
+                self.p.terminate()
+                self.p.waitForFinished(3000)
+        e.accept()
+
     def over_now(self, good: bool, d: Dict[str, Any]) -> None:
         self.ended = True
         bs = [button("Close", self.close, "go")]
