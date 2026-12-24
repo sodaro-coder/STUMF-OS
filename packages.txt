@@ -1,0 +1,166 @@
+# What STUMF OS is made of. One Fedora package per line; "# why" after it. Weak dependencies are off, so everything is named here.
+# --- the system
+fedora-release-common
+fedora-repos
+systemd
+systemd-udev
+systemd-pam                 # a login gets its own session, sound and services
+systemd-resolved
+systemd-oomd-defaults       # a runaway program is stopped before the PC freezes
+kernel-core
+kernel-modules-core
+kernel-modules
+dracut
+dracut-config-generic       # an initramfs that starts on any PC, not only on the one that built it
+btrfs-progs
+e2fsprogs
+dosfstools
+zip
+unzip
+selinux-policy-targeted
+policycoreutils
+dnf5
+dnf5-plugins
+rpm
+sudo
+passwd
+shadow-utils
+util-linux
+util-linux-script
+iproute
+iputils
+procps-ng
+psmisc
+less
+nano
+tar
+zstd
+xz
+rsync
+curl
+which
+file
+findutils
+glibc-langpack-en
+tzdata
+chrony
+dbus-broker
+polkit
+firewalld
+smartmontools               # the drive's own health report
+lm_sensors                  # heat
+power-profiles-daemon
+fwupd                       # firmware news for the Update Center
+zram-generator-defaults
+kbd
+kbd-misc
+# --- network
+NetworkManager
+NetworkManager-wifi
+NetworkManager-bluetooth
+wpa_supplicant
+wireless-regdb
+openssh-clients
+tailscale
+# --- firmware for a Beelink-class PC (Intel graphics, Intel / MediaTek / Realtek / Qualcomm radio, Realtek network, Intel sound)
+linux-firmware-whence
+intel-gpu-firmware
+iwlwifi-mvm-firmware
+iwlwifi-dvm-firmware
+iwlegacy-firmware
+mt7xxx-firmware
+atheros-firmware
+realtek-firmware
+intel-audio-firmware
+alsa-sof-firmware
+microcode_ctl
+# --- screen, sound, input
+labwc                       # the window manager under the Holosphere (Wayland, a few MB)
+xorg-x11-server-Xwayland
+greetd
+swaylock
+swayidle
+grim                        # pictures of the screen: his screenshots, and STUMF reading a program that tells nothing (50 KB)
+slurp
+wtype                       # STUMF types where a program has no box he can fill directly (25 KB)
+ydotool
+wl-clipboard
+wlr-randr
+at-spi2-core                # programs say what's in their windows, for a screen reader and for STUMF (1.6 MB, Chromium and GTK need it anyway)
+wlrctl
+swaybg
+brightnessctl
+mesa-dri-drivers
+mesa-libEGL
+mesa-libgbm
+mesa-vulkan-drivers
+libva-intel-media-driver    # video in the browser on the graphics chip, not the processor
+xdg-desktop-portal
+xdg-desktop-portal-gtk
+xdg-desktop-portal-wlr
+xdg-utils
+xdg-user-dirs
+gsettings-desktop-schemas
+adwaita-icon-theme
+hicolor-icon-theme
+google-noto-sans-vf-fonts
+google-noto-color-emoji-fonts
+jetbrains-mono-fonts
+pipewire
+pipewire-alsa
+pipewire-pulseaudio
+pipewire-utils
+wireplumber
+pulseaudio-utils
+alsa-utils
+rtkit
+bluez
+libnotify
+libxkbcommon-x11
+xcb-util-cursor
+xcb-util-wm
+xcb-util-image
+xcb-util-keysyms
+xcb-util-renderutil
+# --- apps
+foot                        # terminal
+pcmanfm-qt                  # files
+featherpad                  # text
+lximage-qt                  # pictures
+chromium
+flatpak
+cups
+cups-filters
+# --- what STUMF V3 uses today on Fedora, so no feature of his is missing
+git-core
+python3
+python3-pip
+nodejs
+nodejs-npm
+ffmpeg-free
+aria2
+ripgrep
+bubblewrap
+podman
+gamemode
+tesseract                   # reads words in a picture here on the PC (0.1 MB and 4 MB of English)
+poppler-utils
+rclone
+restic
+openssl
+ShellCheck
+# --- starting from a USB stick (the live system) and the startup files it needs
+dracut-live
+shim-x64
+grub2-efi-x64
+grub2-efi-x64-modules
+grub2-tools
+grub2-tools-minimal
+efibootmgr
+exfatprogs
+erofs-utils
+fuse3
+pciutils
+usbutils
+python3-dbus
+systemd-container             # tries a new system in a container before it's used
