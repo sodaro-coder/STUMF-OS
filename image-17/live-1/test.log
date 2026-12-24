@@ -14,33 +14,73 @@ PASS SELinux is enforcing
 PASS the network service runs
 PASS the internet is reachable
 PASS tailscale's service runs and isn't signed in
-FAIL the sound service answers
+PASS the sound service answers
 PASS the firewall is on
+PASS the small AI's program starts on this processor
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+PASS the screen can be recorded
+PASS the night light runs
+PASS apps can be found on Flathub
 @@shot live-desktop
 PASS a desktop is on the screen
+PASS the plain desktop says why STUMF isn't loaded
+PASS STUMF is loaded when his zip comes later
+PASS the PC's own clock is only read
+PASS his logs can be read
 PASS the browser opens a page
 PASS a terminal opens as a window
 @@shot live-terminal
 PASS the PC's own drive /dev/sda is locked
+PASS the hardware report is written on the stick
+the stick is /dev/sdb | Ventoy: False | on the PC: []
+STUMF OS HARDWARE REPORT
+2026-12-24 13:29, version f44-20261224-1320
+This is a virtual machine (kvm). It proves nothing about a real PC.
+No problems found.
+
+OK       Computer: QEMU Standard PC (Q35 + ICH9, 2009), Westmere E56xx/L56xx/X56xx (Nehalem-C), 4 threads, 3.7 GB memory
+OK       How it started: UEFI, Secure Boot on
+OK       The system on the stick: every file is whole
+LOOK     Start time: the start isn't finished yet
+OK       Graphics: virtio-pci, with help from the graphics chip; screens: Virtual-1 1920x1080
+NOT HERE  Wi-Fi: no Wi-Fi adapter found (or it has no driver)
+OK       Network cable: in use, -1 Mbit
+OK       Internet: reachable (0.5 s)
+OK       Tailscale: its service runs. The stick isn't signed in on purpose: your phone's address belongs to the installed STUMF.
+NOT HERE  Bluetooth: no adapter found
+OK       Sound: speakers or HDMI: found; microphone: found
+NOT HERE  Camera: none found
+OK       PC's own drive: QEMU HARDDISK, 9 GB: the drive says it's healthy, read-only while the stick runs
+OK       USB stick: QEMU HARDDISK, 2 GB, reads 959 MB/s
+LOOK     PC's own drive: drive, 0 GB: the drive doesn't say how it is, read-only while the stick runs
+NOT HERE  Heat: this PC shows no temperature
+LOOK     Missing drivers: [    4.411365] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
+LOOK     Complaints from the hardware: virt/tdx: TDX not supported by the host platform
+LOOK     Sound from the speakers: not tried yet: open "Check this PC"
+LOOK     Microphone: not tried yet: open "Check this PC"
+LOOK     Screen, keyboard and touchpad: not tried yet: open "Check this PC"
+
+Memory: 847 MB in use of 3812
+
+PASS the stick is known, so nothing is ever installed on it
+PASS a PC without his STUMF isn't offered an install
+
+Checking the stick itself first.
+Your STUMF isn't on this PC, so STUMF OS isn't installed here and nothing on it is erased. You can try everything from the stick.
 Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
 Please try again later.
 Hint: Use 'systemctl list-jobs' to see active jobs
                total        used        free      shared  buff/cache   available
-Mem:            3890         652        1994          65        1543        3238
-Swap:           1944           0        1944
+Mem:            3812         838         515         191        2886        2974
+Swap:           1905           0        1905
 failed: 
-Dec 24 08:17:18 stumf systemd[917]: stumf-desktop.service: Failed with result 'exit-code'.
-Dec 24 08:17:19 stumf wireplumber[1171]: default: Failed to get percentage from UPower: org.freedesktop.DBus.Error.NameHasNoOwner
-Dec 24 08:17:19 stumf wireplumber[1171]: spa.bluez5: BlueZ system service is not available
-Dec 24 08:17:20 stumf systemd[917]: stumf-desktop.service: Failed with result 'exit-code'.
-Dec 24 08:17:21 stumf systemd[917]: stumf-desktop.service: Failed with result 'exit-code'.
-Dec 24 08:17:22 stumf systemd[917]: stumf-desktop.service: Start request repeated too quickly.
-Dec 24 08:17:22 stumf systemd[917]: stumf-desktop.service: Failed with result 'exit-code'.
-Dec 24 08:17:22 stumf systemd[917]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-Dec 24 08:17:12 stumf kernel: XFEATURE_XTILE_DATA: calculated size is 0 bytes, cpu state 8192 bytes
-Dec 24 08:17:12 stumf kernel: virt/tdx: TDX not supported by the host platform
-Dec 24 08:17:16 stumf alsactl[758]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
-Dec 24 08:17:17 stumf dbus-broker-launch[756]: Activation request for 'org.freedesktop.home1' failed.
-Dec 24 08:17:22 stumf systemd[917]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-14 checks, 1 failed
-@@done failed
+No journal files were found.
+-- No entries --
+Dec 24 13:29:01 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 13:29:05 stumf alsactl[746]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 13:29:06 stumf dbus-broker-launch[744]: Activation request for 'org.freedesktop.home1' failed.
+Dec 24 13:29:13 stumf systemd[918]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+Dec 24 13:29:40 stumf systemd[918]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+25 checks, 0 failed
+@@done ok
