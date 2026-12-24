@@ -5,12 +5,14 @@ wait_for 'systemctl is-active greetd' 90 && ok "the login service is up" || bad 
 wait_for 'pgrep -u stumf labwc' 90 && ok "the desktop session started" || bad "the desktop session started"
 t "no failed services" '[ -z "$(systemctl --failed --no-legend --plain)" ]'
 t "the admin helper answers" 'stumf-os status --json | grep -q "\"ok\": true"'
+t "more than half of the memory may hold new files" '[ $(df --output=size -k / | tail -1) -gt $(awk "/MemTotal/{print int(\$2/2)}" /proc/meminfo) ]'
 t "SELinux is enforcing" '[ "$(getenforce)" = Enforcing ]'
 t "the network service runs" 'nmcli -t -f STATE general | grep -q connected'
 t "the internet is reachable" 'curl -fsS -m 20 -o /dev/null https://fedoraproject.org'
 t "tailscale's service runs and isn't signed in" 'systemctl is-active tailscaled && ! tailscale status >/dev/null 2>&1'
 wait_for 'as wpctl status | grep -q Audio' 30 && ok "the sound service answers" || bad "the sound service answers"
 t "the firewall is on" 'systemctl is-active firewalld'
+t "locked keys can be opened here" 'python3 -I -c "from cryptography.hazmat.primitives.ciphers.aead import AESGCM"'
 t "the small AI's program starts on this processor" '/usr/libexec/stumf-os/llama-server --version 2>&1 | grep -q version'
 as env WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 HOME=/home/stumf stumf-os record; sleep 6; as env WAYLAND_DISPLAY=wayland-0 HOME=/home/stumf stumf-os record; sleep 2
 t "the screen can be recorded" 'f=$(ls /home/stumf/Videos/*.webm | head -1); [ $(stat -c %s "$f") -gt 5000 ] && ffprobe -v error -show_entries stream=codec_name "$f" | grep -q vp8'
@@ -46,8 +48,9 @@ from stumfos import live
 print("the stick is", live.stick_drive(), "| Ventoy:", live.by_ventoy(), "| on the PC:", live.pc())
 with live.stick_files() as d: print((d/"STUMF-OS-REPORT.txt").read_text())
 P
-t "the hardware report is written on the stick" 'stumf-os hardware-auto --short >/dev/null && python3 -I /run/report.py | grep -q "HARDWARE REPORT"'
-python3 -I /run/report.py | tee -a "$L"
+plain=$(python3 -I /run/report.py 2>/dev/null | grep -c "Ventoy: False")      # a stick written straight from the .iso can only be read
+[ "$plain$(findmnt -no FSTYPE /run/initramfs/live)" = 1iso9660 ] || t "the hardware report is written on the stick" 'stumf-os hardware-auto --short >/dev/null && python3 -I /run/report.py | grep -q "HARDWARE REPORT"'
+python3 -I /run/report.py 2>/dev/null | tee -a "$L"
 t "the stick is known, so nothing is ever installed on it" 'python3 -I /run/report.py | grep -q "the stick is /dev/sd"'
 printf '1\n' | stumf-os install-pc >/run/i 2>&1; t "a PC without his STUMF isn't offered an install" 'grep -q "isn.t on this PC, so STUMF OS isn.t installed here" /run/i'; tail -3 /run/i | tee -a "$L"
 systemd-analyze time | tee -a "$L"; free -m | tee -a "$L"

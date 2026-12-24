@@ -175,4 +175,5 @@ fuse3
 pciutils
 usbutils
 python3-dbus
+python3-cryptography          # opens STUMF's locked keys, so the installer can check that every one of them came along
 systemd-container             # tries a new system in a container before it's used

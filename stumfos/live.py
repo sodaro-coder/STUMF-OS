@@ -373,6 +373,8 @@ def load() -> str:
 
 def setup() -> int:
     locked = protect_drives()
+    # what is new since the start is kept in memory: a fifth of it is the usual limit, too little for his STUMF and an app on a small PC (it swaps out, squeezed)
+    run("mount", "-o", "remount,size=60%,nr_inodes=1m", "/run")
     if run("id", USER).returncode:
         must("useradd", "-m", "-u", "1000", "-G", "systemd-journal,wheel,video,audio,input,render,stumf-owner", "-s", "/bin/bash", USER, why="The stick's account couldn't be made")
         run("passwd", "-d", USER)

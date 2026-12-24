@@ -24,6 +24,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 09:10 New York: all four starts from a stick pass. The first full install story with 30 kinds of keys stopped, rightly, because no Python in reach could open locked keys
+on a Fedora without python3-cryptography: the system carries it now. The five other sizes of PC all started (down to 1.5 GB); Flathub and recording had too little room there, because only a fifth
+of the memory may hold new files on a stick: now 60%. STUMF himself inside this system on 1.5, 2 and 4 GB is tested from his private repository (`together.yml`). A failed story prints the guest's last 60 lines.
+
 2026-12-24, 08:40 New York: **`stumfos/carry.py` proves that every key and all of STUMF's data comes along.** Listed before the install (which stops when something can't be read), ticked off after the
 first good start, and nothing is erased before all of it matches (`space.all_there()`). The stories check it with `lab/fullstumf.py`. Also new: `inputs.py` (touchpad direction, three-finger tap, the two
 shortcuts; `stumf-os input`), the stick's clock beside Windows (`live.clock()`: read, never set) and `live-zone`.

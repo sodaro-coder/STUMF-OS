@@ -86,7 +86,7 @@ def main() -> int:
         for f in fails:
             print("       ", f[:300], flush=True)
         if not ok:
-            print("       last lines: " + " | ".join(log.splitlines()[-6:])[:900], flush=True)
+            print("\n".join("       > " + ln[:300] for ln in log.splitlines()[-60:]), flush=True)
             if a.stop_at_failure or r == "timeout" or (len(rows) > 1 and not rows[-2]["ok"]):
                 print("Stopped here: what follows stands on this.", flush=True)
                 break
