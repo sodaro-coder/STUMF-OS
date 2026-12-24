@@ -24,4 +24,11 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
-2026-12-24: the system's own code and the image build are written. Next: get the image to start in the test machine (`.github/workflows/image.yml`), then the installer, then the desktop in V3.
+2026-12-24, 03:10 New York: **the image starts** in the test machine from a stick, ordinary and with Secure Boot on: login, network, firewall, admin
+helper, browser, windows, the PC's own drive locked (13 of 14 checks; the 14th asked the sound service too early). STUMF's own desktop isn't in
+that picture: V3 is private, so public tests show the plain fallback desktop. Pictures and logs of every run: branch `lab`.
+* `lab/story.py` + `lab/story/*.sh`: 16 starts of one disk laid out like the owner's Fedora (`lab/oldfedora.sh`): install, power cuts, updates, broken
+  systems, going back, remove. Workflow "Install beside Fedora", after every good image. NOT PASSED YET: that is the next job.
+* A build that passes the story is published as a GitHub release (`story.yml`, job publish). V3's `tools/release.py pair` names that build in
+  `release/pair.json`, `check` tests both, `publish` moves V3's `stable` branch. The PC installs only that: `deploy/stumf_os.py` in V3.
+* `parts.yml` (by hand) puts the image on branch `img` in pieces, to run the real V3 on it where only git is reachable. Delete that branch afterwards.

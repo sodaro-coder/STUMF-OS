@@ -59,3 +59,25 @@ jobs:
       - uses: actions/download-artifact@v8
         with: {name: story, path: /tmp/r}
       - run: lab/keep.sh /tmp/r "story-${{ github.run_number }}"
+  publish:
+    name: Keep this build for the PC to install
+    needs: story
+    if: needs.story.result == 'success' && !inputs.only
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v5
+        with:
+          path: /tmp/built
+          key: image-${{ hashFiles('image/**', 'stumfos/**', 'installer/**', 'docs/STICK.txt', 'VERSION') }}
+          fail-on-cache-miss: true
+      - name: A build that passed every start
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -e; sha=$(python3 -c 'import json;print(json.load(open("/tmp/built/manifest.json"))["commit"])'); tag="v$(cat VERSION)-${sha:0:8}"
+          mkdir -p /tmp/s && (cd /tmp/s && unzip -q /tmp/built/stumf-os-usb.zip LiveOS/rootfs.img)
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$sha" --prerelease --title "STUMF OS $(cat VERSION), test build ${sha:0:8}" \
+            --notes "Built from commit $sha. It started from a stick (with and without Secure Boot), and went through installing beside a Fedora, updates, broken updates, power cuts, going back and being removed, all in a virtual machine. Not tested on a real PC."
+          gh release upload "$tag" /tmp/s/LiveOS/rootfs.img /tmp/built/stumf-os-usb.zip --clobber
+          gh release list --limit 20 --json tagName -q '.[3:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

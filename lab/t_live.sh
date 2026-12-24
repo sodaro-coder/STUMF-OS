@@ -9,7 +9,7 @@ t "SELinux is enforcing" '[ "$(getenforce)" = Enforcing ]'
 t "the network service runs" 'nmcli -t -f STATE general | grep -q connected'
 t "the internet is reachable" 'curl -fsS -m 20 -o /dev/null https://fedoraproject.org'
 t "tailscale's service runs and isn't signed in" 'systemctl is-active tailscaled && ! tailscale status >/dev/null 2>&1'
-t "sound service" 'as systemctl --user is-active pipewire wireplumber'
+wait_for 'as wpctl status | grep -q Audio' 30 && ok "the sound service answers" || bad "the sound service answers"
 t "the firewall is on" 'systemctl is-active firewalld'
 sleep 8
 say "@@shot live-desktop"; sleep 2

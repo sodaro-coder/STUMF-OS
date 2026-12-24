@@ -94,10 +94,21 @@ def installed() -> Dict[str, Any]:
     return {"here": True, "head": head, "version": m.group(1) if m else "", "when": int(when) if when.isdigit() else 0, "pair": pair.get("pair", ""), "running": isinstance(health.stumf_says(), dict)}
 
 
+def follow(branch: str) -> None:
+    """Tell V3 which branch this PC follows (his core/ospair.py), so he follows the same one when his own system isn't STUMF OS."""
+    o = health.owner()
+    if o is None:
+        return
+    f = Path(o.pw_dir) / ".stumf/os_pair.json"
+    if (read_json(f, {}) or {}).get("branch") != branch and f.parent.is_dir():       # written as the owner, so a link in his folder can't point it elsewhere
+        health.as_owner("sh", "-c", 'printf \'{"branch": "%s"}\\n\' "$1" >"$2.new" && mv -f "$2.new" "$2"', "sh", branch, str(f))
+
+
 def look() -> Dict[str, Any]:
     """One small question to GitHub. Only when a branch moved is anything downloaded."""
     st = read_json(STATE, {}) or {}
     ch = settings()["channel"]
+    follow(BRANCHES[ch])
     r = git("ls-remote", "origin", *[f"refs/heads/{b}" for b in BRANCHES.values()])
     if r.returncode:
         st.update(t=int(time.time()), error="GitHub didn't answer: " + redact(r.stderr.strip()[-200:]))
@@ -168,7 +179,7 @@ def install(force: bool = False) -> str:
                 snapshots.make("before-v3")
         if not isinstance(health.stumf_says(), dict):
             raise Stop("STUMF isn't running, so his updater can't work. Start him first, or use repair.")
-        r = api("/api/updater/apply", {"force": force}, 60)
+        r = api("/api/updater/apply", {"force": force, "by": "os"}, 60)
         if r.get("error"):
             raise Stop("STUMF's updater refused: " + str(r["error"])[:300])
         end = time.time() + 5400

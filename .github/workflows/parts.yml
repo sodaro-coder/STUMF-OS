@@ -1,0 +1,24 @@
+# Puts the built image on the branch `img` in pieces, for a test machine that can reach GitHub's git and nothing else. Run by hand, and
+# delete the branch afterwards.
+name: Hand over the image in pieces
+on:
+  workflow_dispatch: {}
+permissions: {contents: write}
+jobs:
+  parts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v5
+        with:
+          path: /tmp/built
+          key: image-${{ hashFiles('image/**', 'stumfos/**', 'installer/**', 'docs/STICK.txt', 'VERSION') }}
+          fail-on-cache-miss: true
+      - run: |
+          git config user.name sodaro-coder; git config user.email "$(git log -1 --format=%ae)"
+          git checkout -q --orphan img; git rm -rqf .
+          split -b 48M /tmp/built/stumf-os-usb.zip p-; sha256sum /tmp/built/stumf-os-usb.zip | cut -c1-64 >SHA256
+          git add SHA256; git commit -qm "The image in pieces"
+          n=0; for f in p-*; do git add "$f"; n=$((n+1)); if [ $((n % 8)) = 0 ]; then git commit -qm "$f"; git push -qf origin img; fi; done
+          git commit -qm "The last piece" || true; git push -qf origin img
