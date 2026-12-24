@@ -52,8 +52,9 @@ jobs:
           fail-on-cache-miss: true
       - env: {GH_TOKEN: "${{ github.token }}", F: "51654638377"}
         run: |
-          mkdir -p /tmp/in /tmp/lab; gh run download "$F" -n iso -D /tmp/in; sha256sum /tmp/in/STUMF-OS.iso
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools parted exfat-fuse exfatprogs ntfs-3g >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          mkdir -p /tmp/in /tmp/lab /tmp/s; gh run download "$F" -n stick -D /tmp/dl; (cd /tmp/s && unzip -q "$(find /tmp/dl -name stumf-os-usb.zip)"); rm -r /tmp/dl
+          sudo apt-get update -qq; sudo apt-get install -y -qq xorriso dosfstools zip qemu-system-x86 ovmf mtools parted exfat-fuse exfatprogs ntfs-3g >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          sudo lab/patch.sh /tmp/s; sudo chown -R "$USER" /tmp/s; image/seal.sh /tmp/s /tmp/in >/dev/null; rm -r /tmp/s /tmp/in/*.zip
           sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img; sudo chown "$USER" /tmp/v.img; zstd -dq /tmp/old.img.zst -o /tmp/old.img
           python3 lab/vm.py --stick /tmp/v.img --drive /tmp/old.img --script lab/t_copy.sh --file lab/lib.sh --out /tmp/lab --seconds 900 --mem 3686 --start-keys "25 ret,6 ret" || r=1
           grep -aE '^(PASS|FAIL|[0-9]+ checks)|safe copy' /tmp/lab/test.log || true
