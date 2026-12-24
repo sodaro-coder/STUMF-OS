@@ -9,13 +9,14 @@ import subprocess
 import tempfile
 import time
 import unittest
+import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
 from stumfos import carry, common, live, onto, safecopy
 
-U, BU = "33333333-2222-3333-4444-555555550001", "33333333-2222-3333-4444-555555550002"
+U, BU = str(uuid.uuid4()), str(uuid.uuid4())              # each run its own: two drives with one name confuse the kernel
 
 
 def sh(*c, **k):

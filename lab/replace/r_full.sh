@@ -23,6 +23,7 @@ w(".stumf/os/tasks.json",json.dumps({"text":"Send /home/tester/Documents/Letters
 d=sqlite3.connect(h/".stumf/memory_v3.db");d.execute("create table if not exists facts (id integer, text text)")
 d.executemany("insert into facts values (?,?)",[(1,"The numbers are in ~/Downloads/sellers list.csv."),(2,"He sent Invoice 0042.pdf to the roofer")]+[(i,"fact %d"%i) for i in range(3,500)]);d.commit()
 P
+u touch $H/.stumf/day.jsonl; chattr +m $H/.stumf/day.jsonl       # not compressed, so one changed byte on the drive is one changed letter
 u python3 - <<'P'
 import json
 from pathlib import Path
