@@ -1,0 +1,75 @@
+[2J[001;001H[=3h[2J[001;001H[2J[001;001H[8;042;160t[2J[001;001H[2J[001;001H[8;056;240t[2J[001;001HBdsDxe: loading Boot0002 "UEFI QEMU QEMU USB HARDDRIVE 1-0000:00:03.0-3" from PciRoot(0x0)/Pci(0x3,0x0)/USB(0x2,0x0)
+BdsDxe: starting Boot0002 "UEFI QEMU QEMU USB HARDDRIVE 1-0000:00:03.0-3" from PciRoot(0x0)/Pci(0x3,0x0)/USB(0x2,0x0)
+error: ../../grub-core/commands/bli.c:set_loader_device_part_uuid:123:unable to determine partition UUID of boot device.
+[0m[30m[40m[2J[001;001H[0m[37m[40m[002;072HGRUB version 2.12
+
+[004;002H┌────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐[005;002H│[005;159H│[006;002H│[006;159H│[007;002H│[007;159H│[008;002H│[008;159H│[009;002H│[009;159H│[010;002H│[010;159H│[011;002H│[011;159H│[012;002H│[012;159H│[013;002H│[013;159H│[014;002H│[014;159H│[015;002H│[015;159H│[016;002H│[016;159H│[017;002H│[017;159H│[018;002H│[018;159H│[019;002H│[019;159H│[020;002H│[020;159H│[021;002H│[021;159H│[022;002H│[022;159H│[023;002H│[023;159H│[024;002H│[024;159H│[025;002H│[025;159H│[026;002H│[026;159H│[027;002H│[027;159H│[028;002H│[028;159H│[029;002H│[029;159H│[030;002H│[030;159H│[031;002H│[031;159H│[032;002H│[032;159H│[033;002H│[033;159H│[034;002H│[034;159H│[035;002H│[035;159H│[036;002H└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘[037;002H[038;002H     Use the ▲ and ▼ keys to select which entry is highlighted.                                                                                          
+      Press enter to boot the selected OS, `e' to edit the commands before booting or `c' for a command-line.                                             [005;160H [0m[30m[47m[005;003H*Try STUMF OS (this PC's own drive isn't touched)                                                                                                           [0m[37m[40m[005;158H[006;003H Try STUMF OS, simple graphics                                                                                                                              [006;158H[007;003H Repair a PC (text only)                                                                                                                                    [007;158H[008;003H Restart                                                                                                                                                    [008;158H[009;003H This PC's firmware settings                                                                                                                                [009;158H[010;003H                                                                                                                                                            [010;158H[011;003H                                                                                                                                                            [011;158H[012;003H                                                                                                                                                            [012;158H[013;003H                                                                                                                                                            [013;158H[014;003H                                                                                                                                                            [014;158H[015;003H                                                                                                                                                            [015;158H[016;003H                                                                                                                                                            [016;158H[017;003H                                                                                                                                                            [017;158H[018;003H                                                                                                                                                            [018;158H[019;003H                                                                                                                                                            [019;158H[020;003H                                                                                                                                                            [020;158H[021;003H                                                                                                                                                            [021;158H[022;003H                                                                                                                                                            [022;158H[023;003H                                                                                                                                                            [023;158H[024;003H                                                                                                                                                            [024;158H[025;003H                                                                                                                                                            [025;158H[026;003H                                                                                                                                                            [026;158H[027;003H                                                                                                                                                            [027;158H[028;003H                                                                                                                                                            [028;158H[029;003H                                                                                                                                                            [029;158H[030;003H                                                                                                                                                            [030;158H[031;003H                                                                                                                                                            [031;158H[032;003H                                                                                                                                                            [032;158H[033;003H                                                                                                                                                            [033;158H[034;003H                                                                                                                                                            [034;158H[035;003H                                                                                                                                                            [035;158H[035;160H [005;158H[040;001H   The highlighted entry will be executed automatically in 5s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 4s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 3s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 2s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 1s.                                                                                                 [005;158H[040;001H   The highlighted entry will be executed automatically in 0s.                                                                                                 [005;158H[0m[30m[40m[2J[001;001H[0m[37m[40m[0m[30m[40m[2J[001;001H[0m[37m[40m  Booting `Try STUMF OS (this PC's own drive isn't touched)'
+
+PASS the login service is up
+PASS the desktop session started
+FAIL no failed services ::  
+FAIL the admin helper answers ::     for where, dev, opts in ((top, i["btrfs_uuid"], "subvolid=5"), (bootp, i.get("boot_uuid") or "", "rw")):                                    ~^^^^^^^^^^^^^^ KeyError: 'btrfs_uuid' 
+PASS SELinux is enforcing
+PASS the network service runs
+PASS the internet is reachable
+PASS tailscale's service runs and isn't signed in
+FAIL sound service :: Failed to connect to user scope bus via local transport: No such file or directory 
+PASS the firewall is on
+@@shot live-desktop
+FAIL a desktop is on the screen :: Failed to connect to user scope bus via local transport: No such file or directory Failed to connect to user scope bus via local transport: No such file or directory 
+PASS the browser opens a page
+FAIL a terminal opens as a window :: wlrctl: ../main.c:177: main: Assertion `state.display' failed. Aborted (core dumped) 
+@@shot live-terminal
+PASS the PC's own drive /dev/sda is locked
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+               total        used        free      shared  buff/cache   available
+Mem:            3812         513        1644          41        1919        3299
+Swap:           1905           0        1905
+failed: ldconfig.service  loaded failed failed Rebuild Dynamic Linker Cache;user@1000.service loaded failed failed User Manager for UID 1000;
+Dec 24 07:56:17 stumf systemd[891]: Trying to run as user instance, but $XDG_RUNTIME_DIR is not set.
+Dec 24 07:56:40 stumf systemd-coredump[1416]: Process 1414 (wlrctl) of user 1000 dumped core.
+                                              
+                                              Module libffi.so.8 from rpm libffi-3.5.2-2.fc44.x86_64
+                                              Module libxkbcommon.so.0 from rpm libxkbcommon-1.13.1-2.fc44.x86_64
+                                              Module libwayland-client.so.0 from rpm wayland-1.26.0-1.fc44.x86_64
+                                              Module wlrctl from rpm wlrctl-0.2.2-6.fc44.x86_64
+                                              Stack trace of thread 1414:
+                                              #0  0x00007f8720602c2c __pthread_kill_implementation (libc.so.6 + 0x74c2c)
+                                              #1  0x00007f87205a7e4e raise (libc.so.6 + 0x19e4e)
+                                              #2  0x00007f872058f7ab abort (libc.so.6 + 0x17ab)
+                                              #3  0x00007f87205907fc __libc_message_impl.cold (libc.so.6 + 0x27fc)
+                                              #4  0x00007f872059fd05 __assert_fail (libc.so.6 + 0x11d05)
+                                              #5  0x00005576721f1dda main (wlrctl + 0x1dda)
+                                              #6  0x00007f8720591681 __libc_start_call_main (libc.so.6 + 0x3681)
+                                              #7  0x00007f8720591798 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x3798)
+                                              #8  0x00005576721f1e45 _start (wlrctl + 0x1e45)
+                                              ELF object binary architecture: AMD x86-64
+Dec 24 07:56:08 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 07:56:17 stumf systemd[1]: Failed to start ldconfig.service - Rebuild Dynamic Linker Cache.
+Dec 24 07:56:17 stumf alsactl[787]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 07:56:17 stumf systemd[891]: Trying to run as user instance, but $XDG_RUNTIME_DIR is not set.
+Dec 24 07:56:17 stumf systemd[1]: Failed to start user@1000.service - User Manager for UID 1000.
+Dec 24 07:56:19 stumf greetd[1136]: PAM unable to dlopen(/usr/lib64/security/pam_systemd.so): /usr/lib64/security/pam_systemd.so: cannot open shared object file: No such file or directory
+Dec 24 07:56:19 stumf greetd[1136]: PAM adding faulty module: /usr/lib64/security/pam_systemd.so
+Dec 24 07:56:40 stumf systemd-coredump[1416]: Process 1414 (wlrctl) of user 1000 dumped core.
+                                              
+                                              Module libffi.so.8 from rpm libffi-3.5.2-2.fc44.x86_64
+                                              Module libxkbcommon.so.0 from rpm libxkbcommon-1.13.1-2.fc44.x86_64
+                                              Module libwayland-client.so.0 from rpm wayland-1.26.0-1.fc44.x86_64
+                                              Module wlrctl from rpm wlrctl-0.2.2-6.fc44.x86_64
+                                              Stack trace of thread 1414:
+                                              #0  0x00007f8720602c2c __pthread_kill_implementation (libc.so.6 + 0x74c2c)
+                                              #1  0x00007f87205a7e4e raise (libc.so.6 + 0x19e4e)
+                                              #2  0x00007f872058f7ab abort (libc.so.6 + 0x17ab)
+                                              #3  0x00007f87205907fc __libc_message_impl.cold (libc.so.6 + 0x27fc)
+                                              #4  0x00007f872059fd05 __assert_fail (libc.so.6 + 0x11d05)
+                                              #5  0x00005576721f1dda main (wlrctl + 0x1dda)
+                                              #6  0x00007f8720591681 __libc_start_call_main (libc.so.6 + 0x3681)
+                                              #7  0x00007f8720591798 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x3798)
+                                              #8  0x00005576721f1e45 _start (wlrctl + 0x1e45)
+                                              ELF object binary architecture: AMD x86-64
+14 checks, 5 failed
+@@done failed
