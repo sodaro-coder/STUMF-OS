@@ -190,10 +190,18 @@ def job_space(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
     return out
 
 
+def job_load(uid: int, _d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
+    """On a stick only: look again for STUMF V3's zip and load him."""
+    from . import live
+    why = live.load()
+    audit(uid, "load", "", why or "loaded")
+    return {"ok": not why, "error": why}
+
+
 JOBS: Dict[str, Callable[[int, Dict[str, Any], List[int]], Dict[str, Any]]] = {
     "ping": job_ping, "status": job_status, "judge": job_judge, "run": job_run, "stop": job_stop, "go": job_go, "setting": job_setting, "back": job_back,
     "next": job_next, "space": job_space, "older": job_older, "bring": job_bring, "update": _cli("update", "--now"), "check": _cli("update", "--look"), "look": _cli("update", "--look"), "update-os": _cli("update", "--now", "--os-only"),
-    "update-v3": _cli("update", "--now", "--v3-only"), "v3-undo": _cli("v3", "undo"), "snapshot": _cli("snapshot"), "bench": _cli("bench"), "audit": _cli("security"),
+    "update-v3": _cli("update", "--now", "--v3-only"), "v3-undo": _cli("v3", "undo"), "load": job_load, "snapshot": _cli("snapshot"), "bench": _cli("bench"), "audit": _cli("security"),
 }
 
 

@@ -301,7 +301,7 @@ class Work:
     def copy(self) -> None:
         files = getattr(self, "files", None) or self.needed()
         if not self.at.exists():
-            (self.d.base / "keep").mkdir(mode=0o700, exist_ok=True)
+            (self.d.base / "keep").mkdir(mode=0o700, parents=True, exist_ok=True)
             must("btrfs", "subvolume", "create", self.at, why="There's no room for the second copy, so nothing was removed")
             os.chmod(self.at, 0o700)
         real = self.d.top / self.i["home_subvol"].strip("/") / os.path.relpath(self.as_, self.i["home_target"])     # the same folder through the same mount, so blocks can be shared

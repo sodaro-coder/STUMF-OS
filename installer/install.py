@@ -98,7 +98,7 @@ def account(name: str) -> pwd.struct_passwd:
         u = pwd.getpwnam(name)
     except KeyError:
         raise Stop("Which account is yours? Add --user NAME.") from None
-    if u.pw_uid < 1000:
+    if not 1000 <= u.pw_uid < 60000 or u.pw_shell.endswith(("nologin", "false")):
         raise Stop(f"{name} is a system account. Add --user with yours.")
     return u
 

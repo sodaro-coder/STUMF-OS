@@ -20,6 +20,9 @@ t "apps can be found on Flathub" 'as sh -c "flatpak remote-add --user --if-not-e
 sleep 3
 say "@@shot live-desktop"; sleep 2
 t "a desktop is on the screen" 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service'
+t "the plain desktop says why STUMF isn't loaded" 'grep -q "zip isn.t on the stick" /run/stumf-os/live-v3.json'
+t "his logs can be read" 'as journalctl --user -b -q -n 3 | grep -q .'
+t "STUMF is loaded when his zip comes later" 'as mkdir -p /home/stumf/Downloads && as python3 -c "import zipfile;z=zipfile.ZipFile(\"/home/stumf/Downloads/STUMF.v2-MAIN-BRANCH.zip\",\"w\");[z.writestr(\"S/\"+n,\"import time;time.sleep(9999)\") for n in (\"stumf.py\",\"launcher.py\")]" && as env PYTHONPATH=/usr/lib/stumf-os python3 -c "from stumfos import daemon as d;print(d.ask(\"load\",timeout=200))" | grep -q "True" && sleep 3 && as systemctl --user is-active stumf && ls /home/stumf/stumf/STUMF.v2/launcher.py'
 t "the browser opens a page" 'as env HOME=/home/stumf timeout 90 chromium-browser --headless=new --dump-dom "data:text/html,<p id=x>hello-from-page</p>" 2>/dev/null | grep -q hello-from-page'
 t "a terminal opens as a window" 'as env WAYLAND_DISPLAY=wayland-0 stumf-os open terminal && sleep 6 && as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi foot'
 say "@@shot live-terminal"; sleep 2

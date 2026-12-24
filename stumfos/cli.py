@@ -109,7 +109,7 @@ def record(_a: List[str]) -> int:
         say("There's less than 3 GB free, so nothing is recorded.")
         return 1
     r = subprocess.run(["systemd-run", "--user", "--quiet", "--collect", f"--unit={unit}", "--description=Records the screen", "-p", "RuntimeMaxSec=7200", "-p", "KillSignal=SIGINT", "-p", "TimeoutStopSec=20",
-                        f"--setenv=WAYLAND_DISPLAY={os.environ.get('WAYLAND_DISPLAY', 'wayland-0')}", "wf-recorder", "-f", f"{d}/{time.strftime('Screen %Y-%m-%d %H.%M.%S')}.webm",
+                        f"--setenv=WAYLAND_DISPLAY={os.environ.get('WAYLAND_DISPLAY', 'wayland-0')}", "wf-recorder", "-D", "-f", f"{d}/{time.strftime('Screen %Y-%m-%d %H.%M.%S')}.webm",
                         "-c", "libvpx", "-r", "24", "-p", "deadline=realtime", "-p", "cpu-used=8", "-p", "b=3M"])
     say("Recording the screen. Ctrl and Print stops it." if r.returncode == 0 else "This screen couldn't be recorded.")
     return r.returncode

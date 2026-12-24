@@ -9,8 +9,10 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import tempfile
 import zipfile
+import zlib
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Iterator, List
@@ -18,6 +20,7 @@ from typing import Any, Dict, Iterator, List
 from .common import INSTALL, RUN, Stop, must, note, read_json, run, write_json, write_text
 
 USER = "stumf"
+WHY = RUN / "live-v3.json"                       # why STUMF himself isn't loaded, for the plain desktop
 STICK = Path("/run/initramfs/live")              # where the startup files left the stick mounted, read-only
 
 
@@ -161,23 +164,105 @@ def protect_drives() -> List[str]:
     return done
 
 
-def unpack(pack: Path, app: Path) -> bool:
-    """STUMF V3 out of a zip or a tar into `app`/STUMF.v2. False when it isn't him."""
+def _room(app: Path, need: int, name: str) -> None:
+    free = shutil.disk_usage(app).free
+    if free < need + 50_000_000:
+        raise Stop(f"{name} needs {need // 1_000_000} MB unpacked, and there is room for {free // 1_000_000} MB.")
+
+
+def unpack(pack: Path, app: Path, inner: bool = False) -> None:
+    """STUMF V3 out of a zip, a tar or a plain folder into `app`/STUMF.v2, however deep he lies in it (people zip a folder in a folder).
+    Says why when it can't."""
     app.mkdir(parents=True, exist_ok=True)
-    to = app / "STUMF.v2"
-    if pack.suffix != ".zip":
-        return run("tar", "-C", app, "--no-same-owner", "-xf", pack, timeout=600).returncode == 0 and (to / "stumf.py").exists()
-    try:
-        with zipfile.ZipFile(pack) as z:
-            top = {n.split("/")[0] for n in z.namelist()}
-            if len(top) != 1 or f"{next(iter(top))}/stumf.py" not in z.namelist() or f"{next(iter(top))}/launcher.py" not in z.namelist():
-                return False
-            with tempfile.TemporaryDirectory(dir=app) as t:
-                z.extractall(t)                       # zipfile keeps every name inside the folder it's given
-                (Path(t) / next(iter(top))).rename(to)
-    except (OSError, zipfile.BadZipFile, RuntimeError):
+    to, n = app / "STUMF.v2", pack.name
+    with tempfile.TemporaryDirectory(dir=app) as t:
+        if pack.is_dir():
+            _room(app, sum(f.stat().st_size for f in pack.rglob("*") if f.is_file()), n)
+            shutil.copytree(pack, Path(t) / "x", symlinks=True)
+            got = Path(t) / "x"
+        elif pack.suffix.lower() != ".zip":
+            if run("tar", "-C", t, "--no-same-owner", "-xf", pack, timeout=600).returncode or not (Path(t) / "STUMF.v2/stumf.py").exists():
+                raise Stop(f"{n} isn't STUMF V3, or it's damaged.")
+            got = Path(t) / "STUMF.v2"
+        else:
+            try:
+                with zipfile.ZipFile(pack) as z:
+                    names = set(z.namelist())
+                    if any(x.endswith("stumfos/live.py") for x in names):
+                        raise Stop(f"{n} is STUMF OS's own code. STUMF himself is the other one: STUMF.v2.")
+                    tops = sorted((x[:-len("stumf.py")] for x in names if (x == "stumf.py" or x.endswith("/stumf.py")) and x[:-len("stumf.py")] + "launcher.py" in names), key=lambda x: (x.count("/"), x))
+                    if not tops:
+                        more = [x for x in names if x.lower().endswith(".zip") and "stumf" in x.lower()]
+                        if inner or not more:
+                            raise Stop(f"{n} is a zip, but STUMF V3 isn't in it.")
+                        unpack(Path(z.extract(sorted(more)[0], t)), app, True)
+                        return
+                    take = [x for x in z.infolist() if x.filename.startswith(tops[0])]
+                    _room(app, sum(x.file_size for x in take), n)
+                    z.extractall(Path(t) / "x", take)              # zipfile keeps every name inside the folder it's given
+                    got = Path(t) / "x" / tops[0]
+            except (zipfile.BadZipFile, zlib.error, EOFError):
+                raise Stop(f"{n} is damaged or didn't copy completely. Download it and copy it again.") from None
+            except (OSError, RuntimeError, NotImplementedError, ValueError) as e:
+                raise Stop(f"{n} can't be unpacked: {getattr(e, 'strerror', None) or e}.") from None
+        if to.exists():
+            shutil.rmtree(to)
+        shutil.move(str(got), to)
+
+
+def packs(at: Path) -> List[Path]:
+    """Everything under `at` that may be STUMF V3, the likeliest first: zips and his unzipped folder, at the top or up to two folders down."""
+    out: List[Path] = []
+
+    def look(d: Path, deep: int) -> None:
+        try:
+            inside = sorted(d.iterdir())
+        except OSError:
+            return
+        if (d / "stumf.py").is_file() and (d / "launcher.py").is_file():
+            out.append(d)
+            return
+        out.extend(x for x in inside if x.is_file() and not x.name.startswith("._") and (x.suffix.lower() == ".zip" or (x.name.startswith("stumf-v3") and x.name.endswith(".tar.zst"))))
+        for x in inside if deep else []:
+            if x.is_dir() and not x.is_symlink() and not x.name.startswith((".", "$", "System Volume")):
+                look(x, deep - 1)
+    look(at, 2)
+    return sorted(out, key=lambda x: (0 if "stumf" in x.name.lower() else 1, len(x.parts), x.name))
+
+
+def bring(app: Path) -> str:
+    """Puts STUMF V3 in place from the stick, or from what was downloaded in this session. '' when he's there, else the reason in plain words."""
+    whys: List[str] = []
+
+    def one(at: Path) -> bool:
+        for p in packs(at)[:12]:
+            try:
+                unpack(p, app)
+                return True
+            except Stop as e:
+                if "stumf" in p.name.lower() or len(whys) < 2:
+                    whys.append(str(e))
         return False
-    return True
+    seen = ""
+    try:
+        with stick_files() as at:
+            if one(at):
+                return ""
+            seen = ", ".join(sorted(x.name for x in at.iterdir() if not x.name.startswith((".", "$", "System Volume")))[:8])
+    except (Stop, OSError) as e:
+        whys.append(f"The stick's own files can't be read ({e}).")
+    if one(app.parent / "Downloads"):
+        return ""
+    pre = Path("/usr/share/stumf-os/stumf-v3.tar.zst")
+    if pre.is_file():
+        try:
+            unpack(pre, app)
+            return ""
+        except Stop as e:
+            whys.append(str(e))
+    if whys:
+        return " ".join(whys[:2])
+    return "STUMF V3's zip isn't on the stick." + (f" On it: {seen}." if seen else "")
 
 
 def zone(v3: Path) -> str:
@@ -193,29 +278,58 @@ def zone(v3: Path) -> str:
     return ""
 
 
+def place(home: Path) -> str:
+    app = home / "stumf"
+    try:
+        why = bring(app)
+    except OSError as e:
+        why = f"STUMF V3 couldn't be put in place: {e.strerror or e}."
+    write_json(WHY, {"why": why})
+    if why:
+        note("live", "STUMF V3 isn't loaded.", False, why)
+        return why
+    write_json(INSTALL, {"user": USER, "uid": 1000, "live": True, "v3": True, "v3_dir": str(app / "STUMF.v2")})
+    zone(app / "STUMF.v2")
+    write_text(home / ".config/systemd/user/stumf.service", UNIT)
+    w = home / ".config/systemd/user/default.target.wants"
+    w.mkdir(parents=True, exist_ok=True)
+    if not (w / "stumf.service").is_symlink():
+        (w / "stumf.service").symlink_to("../stumf.service")
+    return ""
+
+
+def load() -> str:
+    """The plain desktop's "Load STUMF" button: looks again, for a zip that was put there or downloaded since the start."""
+    from . import health
+    if not is_live():
+        raise Stop("This is only for STUMF OS running from a USB stick.")
+    home = Path("/home") / USER
+    if (read_json(INSTALL, {}) or {}).get("v3"):
+        return ""
+    why = place(home)
+    if not why:
+        for x in (home / "stumf", home / ".config"):
+            run("chown", "-R", f"{USER}:{USER}", x)
+            run("restorecon", "-RF", x)
+        health.as_owner("systemctl", "--user", "daemon-reload")
+        health.as_owner("systemctl", "--user", "--no-block", "start", "stumf")
+        health.as_owner("systemctl", "--user", "reset-failed", "stumf-desktop.service")
+        health.as_owner("systemctl", "--user", "--no-block", "start", "stumf-desktop.service")
+    return why
+
+
 def setup() -> int:
     locked = protect_drives()
     if run("id", USER).returncode:
-        must("useradd", "-m", "-u", "1000", "-G", "wheel,video,audio,input,render,stumf-owner", "-s", "/bin/bash", USER, why="The stick's account couldn't be made")
+        must("useradd", "-m", "-u", "1000", "-G", "systemd-journal,wheel,video,audio,input,render,stumf-owner", "-s", "/bin/bash", USER, why="The stick's account couldn't be made")
         run("passwd", "-d", USER)
+    # logs stay in memory: the stick's layer for changes can't be watched, so nobody could read them there
+    write_text("/run/systemd/journald.conf.d/stick.conf", "[Journal]\nStorage=volatile\nRuntimeMaxUse=32M\n")
+    run("systemctl", "--no-block", "restart", "systemd-journald")
     home = Path("/home") / USER
     write_json(INSTALL, {"user": USER, "uid": 1000, "live": True, "v3": False})
     # STUMF himself may be on the stick, beside the system: the zip that GitHub's own Download button makes, copied over as it is
-    app = home / "stumf"
-    try:
-        with stick_files() as at:
-            got = any(unpack(p, app) for p in [*sorted(at.glob("*.zip")), *sorted(at.glob("stumf-v3*.tar.zst"))])
-    except (Stop, OSError) as e:
-        got = bool(note("live", "STUMF's own files on the stick can't be read.", False, str(e))) and False
-    if got or unpack(Path("/usr/share/stumf-os/stumf-v3.tar.zst"), app):
-            i = {"user": USER, "uid": 1000, "live": True, "v3": True, "v3_dir": str(app / "STUMF.v2")}
-            write_json(INSTALL, i)
-            zone(app / "STUMF.v2")
-            write_text(home / ".config/systemd/user/stumf.service", UNIT)
-            w = home / ".config/systemd/user/default.target.wants"
-            w.mkdir(parents=True, exist_ok=True)
-            if not (w / "stumf.service").is_symlink():
-                (w / "stumf.service").symlink_to("../stumf.service")
+    place(home)
     run("chown", "-R", f"{USER}:{USER}", home)
     run("restorecon", "-RF", home)
     write_text("/etc/greetd/config.toml", f'[terminal]\nvt = 1\n[default_session]\ncommand = "/usr/lib/stumf-os/session/greeter"\nuser = "greetd"\n'
