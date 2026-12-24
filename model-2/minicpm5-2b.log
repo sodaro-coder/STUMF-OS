@@ -1,0 +1,161 @@
+systemd-run --user --quiet --collect --unit=stumf-small-ai --description=STUMF's small AI on this PC -p MemoryMax=4096M -p MemorySwapMax=0 -p CPUQuota=400% -p CPUWeight=idle -p IOWeight=10 -p Nice=19 -p OOMPolicy=stop -p OOMScoreAdjust=900 -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX -p LimitCORE=0 -p RuntimeMaxSec=3600 -p TimeoutStopSec=4 -p UMask=0077 -p StandardOutput=null /tmp/llm/llama-server --model /tmp/model.gguf --host /run/user/1001/stumf-small-ai/ai.sock --ctx-size 3072 --parallel 1 --threads 4 --threads-batch 4 --batch-size 256 --ubatch-size 64 --cache-ram 128 --ctx-checkpoints 4 --reasoning off --no-ui --offline --no-warmup --log-verbosity 1 --n-gpu-layers 0
+sort 0 ok  1.00 56.18 
+sort 1 BAD 0.89 12.24 'promo' 
+sort 2 ok  1.00 13.11 
+sort 3 ok  1.00 13.72 
+sort 4 ok  1.00 12.88 
+sort 5 ok  0.96 11.55 
+sort 6 ok  0.99 14.0 
+sort 7 BAD 0.54 12.85 'seller' 
+sort 8 BAD 0.65 13.09 'promo' 
+sort 9 ok  1.00 11.72 
+sort 10 ok  0.82 11.92 
+sort 11 ok  1.00 13.55 
+sort 12 ok  0.98 13.98 
+sort 13 BAD 0.82 14.25 'seller' 
+sort 14 ok  0.93 11.78 
+sort 15 BAD 0.80 12.38 'bill' 
+sort 16 ok  1.00 12.61 
+sort 17 ok  1.00 14.63 
+sort 18 ok  1.00 12.89 
+sort 19 BAD 0.88 13.23 'alert' 
+sort 20 ok  1.00 13.49 
+sort 21 BAD 0.75 9.88 'personal' 
+sort 22 ok  0.65 11.68 
+sort 23 ok  1.00 11.49 
+sort 24 ok  0.67 13.76 
+sort 25 BAD 0.47 14.25 'promo' 
+sort 26 BAD 0.61 11.36 'seller' 
+sort 27 ok  1.00 13.06 
+sort 28 ok  0.94 12.66 
+sort 29 ok  0.99 12.27 
+sort 30 ok  1.00 13.21 
+sort 31 ok  1.00 11.7 
+sort 32 BAD 0.52 13.97 'promo' 
+sort 33 ok  0.99 12.64 
+sort 34 ok  0.51 13.32 
+sort 35 ok  0.96 14.44 
+sort 36 ok  1.00 13.53 
+sort 37 BAD 0.57 12.21 'promo' 
+sort 38 ok  1.00 13.28 
+sort 39 ok  0.55 12.8 
+tag 0 ok  0.56 46.72 
+tag 1 ok  1.00 10.33 
+tag 2 ok  1.00 11.23 
+tag 3 ok  1.00 11.22 
+tag 4 BAD 0.34 8.79 'good' 
+tag 5 ok  0.97 10.12 
+tag 6 ok  1.00 9.01 
+tag 7 ok  1.00 10.79 
+tag 8 ok  1.00 9.24 
+tag 9 BAD 0.98 8.57 'old' 
+tag 10 BAD 0.79 10.33 'none' 
+tag 11 ok  0.97 10.8 
+tag 12 ok  1.00 10.34 
+tag 13 BAD 0.62 10.12 'none' 
+tag 14 ok  1.00 9.45 
+tag 15 ok  1.00 9.49 
+tag 16 ok  0.47 9.69 
+tag 17 ok  1.00 11.24 
+tag 18 BAD 0.56 8.56 'broken' 
+tag 19 ok  1.00 8.98 
+tag 20 ok  1.00 10.32 
+tag 21 BAD 0.65 9.88 'old' 
+tag 22 ok  1.00 7.9 
+tag 23 BAD 0.59 7.71 'none' 
+tag 24 ok  0.55 11.66 
+tag 25 ok  0.91 10.34 
+tag 26 ok  1.00 9.22 
+tag 27 ok  1.00 9.19 
+tag 28 BAD 1.00 8.99 'broken' 
+tag 29 ok  0.99 9.44 
+route 0 ok  0.94 56.69 
+route 1 BAD 0.57 8.0 'qa' 
+route 2 ok  0.96 9.33 
+route 3 ok  0.99 7.95 
+route 4 ok  0.92 8.63 
+route 5 BAD 0.47 8.61 'research' 
+route 6 BAD 0.79 7.72 'qa' 
+route 7 ok  0.98 7.31 
+route 8 BAD 0.49 7.97 'qa' 
+route 9 ok  0.85 7.93 
+route 10 ok  0.88 6.61 
+route 11 ok  0.97 7.73 
+route 12 ok  0.82 7.49 
+route 13 ok  0.73 7.7 
+route 14 ok  0.93 7.05 
+route 15 BAD 0.57 7.5 'research' 
+route 16 ok  0.79 7.94 
+route 17 BAD 0.81 7.94 'research' 
+route 18 ok  0.97 6.87 
+route 19 ok  0.85 6.83 
+route 20 ok  0.90 6.83 
+route 21 BAD 0.79 7.94 'engineering' 
+route 22 BAD 0.92 8.16 'qa' 
+route 23 BAD 0.56 6.83 'memory' 
+route 24 ok  0.97 7.7 
+route 25 ok  0.99 7.94 
+route 26 ok  0.96 7.96 
+route 27 ok  0.94 7.28 
+route 28 BAD 0.72 7.51 'engineering' 
+route 29 ok  0.92 7.7 
+route 30 ok  0.58 8.69 
+route 31 BAD 0.81 7.28 'qa' 
+route 32 BAD 0.52 7.31 'research' 
+route 33 ok  0.98 7.1 
+route 34 BAD 0.33 9.33 'research' 
+route 35 ok  0.59 9.35 
+route 36 BAD 0.55 7.07 'research' 
+route 37 BAD 0.44 8.41 'business' 
+route 38 BAD 0.79 6.86 'business' 
+route 39 BAD 0.45 7.52 'research' 
+fields 0 BAD 0.50 40.5 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 1 BAD 0.50 29.33 {'company': None, 'amount': '$142.67', 'due': 'January 9'} 
+fields 2 ok  0.97 35.02 
+fields 3 ok  0.96 16.74 
+fields 4 BAD 0.00 18.22 {'company': 'null', 'amount': '$18.00', 'due': 'January 2'} the text doesn't say this: company
+fields 5 BAD 0.74 15.85 {'business': None, 'city': None, 'phone': None, 'wants': 'a page with our prices. No monthly fees.'} 
+fields 6 ok  0.86 20.42 
+fields 7 BAD 0.50 13.82 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 8 BAD 0.50 16.16 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+fields 9 ok  0.67 19.86 
+fields 10 BAD 0.50 12.23 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 11 BAD 0.66 20.78 {'business': None, 'city': None, 'phone': None, 'wants': "The class times on the demo are wrong, that's the main thing I 
+fields 12 BAD 0.59 21.04 {'address': '203 West Elm Street', 'price': None, 'when': 'end of the month', 'phone': '555-0108'} 
+fields 13 BAD 0.50 14.5 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 14 BAD 0.50 15.02 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+fields 15 ok  0.50 13.48 
+fields 16 BAD 0.50 12.5 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 17 BAD 0.00 17.79 {'business': 'null', 'city': 'null', 'phone': 'null', 'wants': 'null'} the text doesn't say this: business, city, phone, wants
+fields 18 BAD 0.50 15.11 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 19 BAD 0.50 15.35 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 20 ok  0.89 18.07 
+fields 21 BAD 0.00 22.08 {'address': "the property's street address", 'price': None, 'when': None, 'phone': '555-0154'} the text doesn't say this: address
+fields 22 BAD 0.50 13.12 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 23 BAD 0.50 13.76 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+fields 24 BAD 0.50 15.54 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 25 BAD 0.50 14.7 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 26 ok  0.60 20.2 
+fields 27 BAD 0.50 14.34 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 28 BAD 0.50 12.88 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 29 ok  0.43 21.67 
+summary 0 ok  0.91 34.17 
+summary 1 BAD 0.68 18.26 'The inspector found the roof over the garage leaking.' 
+summary 2 BAD 0.60 19.15 'The user wants to delay going live until new menu prices are sent.' 
+summary 3 ok  0.96 25.76 
+summary 4 ok  0.79 17.89 
+summary 5 ok  0.80 20.86 
+summary 6 BAD 0.82 16.68 'Exam moved from Tuesday to Thursday, same room and time, bring calculator.' 
+summary 7 BAD 0.66 20.29 'The text discusses discussing house prices for three kids, with a mention of 285 and 310 as potential prices.' 
+summary 8 BAD 0.88 18.41 "The phone number's last digit should be 4." 
+summary 9 BAD 0.75 16.78 'We turned off an access token in config.js two days ago.' 
+summary 10 ok  0.79 22.26 
+summary 11 ok  0.70 17.36 
+summary 12 BAD 0.80 21.85 'Hosting plan renews for another year at $96, card charged on Feb 3 if nothing done, cancel before that date.' 
+summary 13 ok  0.85 20.47 
+summary 14 ok  0.75 20.13 
+summary 15 ok  0.82 23.16 
+summary 16 ok  0.63 19.75 
+summary 17 ok  0.88 17.45 
+summary 18 BAD 0.79 20.17 'The town approved a sign with specific width and lighting rules, available for pickup from January 12 at no cost.' 
+summary 19 ok  0.73 19.21 

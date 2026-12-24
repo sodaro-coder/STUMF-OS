@@ -1,0 +1,118 @@
+systemd-run --user --quiet --collect --unit=stumf-small-ai --description=STUMF's small AI on this PC -p MemoryMax=4096M -p MemorySwapMax=0 -p CPUQuota=400% -p CPUWeight=idle -p IOWeight=10 -p Nice=19 -p OOMPolicy=stop -p OOMScoreAdjust=900 -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX -p LimitCORE=0 -p RuntimeMaxSec=3600 -p TimeoutStopSec=4 -p UMask=0077 -p StandardOutput=null /tmp/llm/llama-server --model /tmp/model.gguf --host /run/user/1001/stumf-small-ai/ai.sock --ctx-size 3072 --parallel 1 --threads 4 --threads-batch 4 --batch-size 256 --ubatch-size 64 --cache-ram 128 --ctx-checkpoints 4 --reasoning off --no-ui --offline --no-warmup --log-verbosity 1 --n-gpu-layers 0
+sort 0 ok  1.00 91.89 
+sort 1 ok  1.00 19.04 
+sort 2 ok  1.00 21.25 
+sort 3 ok  1.00 23.39 
+sort 4 ok  1.00 20.47 
+sort 5 ok  1.00 18.64 
+sort 6 ok  1.00 22.32 
+sort 7 ok  1.00 20.44 
+sort 8 ok  0.99 20.47 
+sort 9 ok  1.00 19.02 
+sort 10 ok  0.97 19.75 
+sort 11 ok  1.00 21.89 
+sort 12 BAD 0.52 22.31 'personal' 
+sort 13 ok  0.66 22.62 
+sort 14 ok  1.00 19.01 
+sort 15 ok  0.87 20.17 
+sort 16 ok  1.00 20.44 
+sort 17 ok  0.95 23.48 
+sort 18 ok  1.00 20.43 
+sort 19 ok  1.00 21.22 
+sort 20 ok  1.00 21.97 
+sort 21 BAD 1.00 16.08 'personal' 
+sort 22 ok  1.00 20.13 
+sort 23 ok  1.00 18.7 
+sort 24 ok  0.99 21.2 
+sort 25 ok  0.99 23.04 
+sort 26 ok  1.00 17.93 
+sort 27 ok  1.00 21.2 
+sort 28 BAD 0.77 20.84 'personal' 
+sort 29 ok  1.00 19.39 
+sort 30 ok  1.00 21.25 
+sort 31 ok  1.00 18.31 
+sort 32 ok  0.82 22.34 
+sort 33 ok  1.00 20.81 
+sort 34 ok  1.00 21.54 
+sort 35 ok  1.00 23.44 
+sort 36 ok  1.00 20.81 
+sort 37 BAD 1.00 19.35 'personal' 
+sort 38 ok  1.00 22.35 
+sort 39 ok  1.00 20.84 
+tag 0 ok  0.80 76.51 
+tag 1 ok  1.00 16.07 
+tag 2 ok  1.00 17.48 
+tag 3 ok  1.00 17.89 
+tag 4 ok  0.94 13.53 
+tag 5 ok  0.95 16.05 
+tag 6 ok  1.00 14.25 
+tag 7 ok  1.00 17.12 
+tag 8 ok  1.00 14.66 
+tag 9 BAD 1.00 13.48 'old' 
+tag 10 ok  0.98 16.39 
+tag 11 ok  0.98 17.09 
+tag 12 ok  1.00 16.14 
+tag 13 ok  0.93 15.98 
+tag 14 ok  1.00 14.96 
+tag 15 ok  1.00 14.93 
+tag 16 ok  0.84 14.98 
+tag 17 ok  0.87 18.23 
+tag 18 ok  0.85 13.51 
+tag 19 ok  1.00 14.58 
+tag 20 ok  1.00 16.38 
+tag 21 ok  0.94 15.66 
+tag 22 ok  1.00 12.41 
+tag 23 BAD 0.33 12.05 'none' 
+tag 24 ok  0.74 18.67 
+tag 25 ok  1.00 16.78 
+tag 26 ok  1.00 14.9 
+tag 27 ok  1.00 14.55 
+tag 28 BAD 0.60 14.31 'broken' 
+tag 29 ok  1.00 15.28 
+route 0 BAD 1.00 95.63 'business' 
+route 1 ok  0.94 12.54 
+route 2 BAD 0.85 14.74 'automation' 
+route 3 ok  1.00 12.54 
+route 4 ok  1.00 13.61 
+route 5 ok  1.00 13.68 
+route 6 BAD 0.92 12.17 'memory' 
+route 7 ok  1.00 13.59 
+route 8 ok  0.99 12.53 
+route 9 BAD 1.00 12.5 'business' 
+route 10 ok  0.99 10.34 
+route 11 ok  1.00 14.34 
+route 12 ok  0.99 13.95 
+route 13 ok  1.00 14.36 
+route 14 ok  0.67 11.05 
+route 15 ok  0.97 11.87 
+route 16 ok  1.00 12.55 
+route 17 ok  1.00 12.53 
+route 18 ok  0.76 10.71 
+route 19 BAD 0.98 10.68 'business' 
+route 20 ok  1.00 10.73 
+route 21 ok  0.99 11.76 
+route 22 ok  1.00 15.08 
+route 23 ok  1.00 10.7 
+route 24 ok  0.50 12.14 
+route 25 ok  0.99 12.95 
+route 26 ok  1.00 12.56 
+route 27 BAD 0.93 11.44 'systems' 
+route 28 ok  1.00 11.75 
+route 29 BAD 0.50 12.17 'data' 
+route 30 BAD 0.74 15.95 'systems' 
+route 31 ok  1.00 11.4 
+route 32 BAD 0.30 11.42 'business' 
+route 33 ok  1.00 11.03 
+route 34 ok  0.99 17.06 
+route 35 ok  0.72 16.96 
+route 36 BAD 0.88 11.07 'automation' 
+route 37 BAD 1.00 13.25 'business' 
+route 38 ok  0.99 10.73 
+route 39 ok  0.84 14.0 
+fields 0 BAD 0.84 68.85 {'address': None, 'price': '310,000', 'when': None, 'phone': None} 
+fields 1 ok  1.00 52.41 
+fields 2 ok  0.82 61.0 
+fields 3 BAD 0.88 27.8 {'address': None, 'price': None, 'when': None, 'phone': '555-0162'} 
+fields 4 BAD 0.56 29.32 {'company': 'Harborhost', 'amount': '18.00', 'due': None} 
+fields 5 ok  0.85 31.09 
+fields 6 ok  1.00 33.53 

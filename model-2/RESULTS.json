@@ -1,0 +1,147 @@
+{
+ "winner": "gemma-4-e2b",
+ "models": [
+  {
+   "id": "gemma-4-e2b",
+   "name": "Gemma 4 E2B",
+   "url": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf",
+   "bytes": 2841481184,
+   "licence": "Apache 2.0",
+   "licence_at": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf",
+   "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+   "real_bytes": 2841481184,
+   "start_s": 1.2,
+   "memory": {
+    "mb": 314,
+    "peak_mb": 314,
+    "own_mb": 307,
+    "cpu_s": 2746
+   },
+   "jobs": {
+    "sort": {
+     "keep": 0.5,
+     "of": 20,
+     "sure": 18,
+     "sure_right": 16,
+     "all_right": 16,
+     "valid": 1.0,
+     "passed": false
+    },
+    "tag": {
+     "keep": 0.6,
+     "of": 15,
+     "sure": 2,
+     "sure_right": 2,
+     "all_right": 13,
+     "valid": 1.0,
+     "passed": false
+    },
+    "route": {
+     "keep": 0.5,
+     "of": 20,
+     "sure": 20,
+     "sure_right": 19,
+     "all_right": 19,
+     "valid": 1.0,
+     "passed": true
+    },
+    "fields": {
+     "keep": 0.5,
+     "of": 15,
+     "sure": 14,
+     "sure_right": 13,
+     "all_right": 14,
+     "valid": 1.0,
+     "passed": true
+    },
+    "summary": {
+     "keep": 0.5,
+     "of": 10,
+     "sure": 10,
+     "sure_right": 8,
+     "all_right": 8,
+     "valid": 1.0,
+     "passed": false
+    }
+   },
+   "passed": 2,
+   "sure_right": 32,
+   "of": 80,
+   "seconds": 691,
+   "write_per_s": 8.1,
+   "read_per_s": 37.9,
+   "fits": true
+  },
+  {
+   "id": "minicpm5-2b",
+   "name": "MiniCPM5 2B",
+   "url": "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_K_M.gguf",
+   "bytes": 1561318368,
+   "licence": "Apache 2.0",
+   "licence_at": "https://huggingface.co/openbmb/MiniCPM5-2B",
+   "sha256": "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd",
+   "real_bytes": 1561318368,
+   "start_s": 1.2,
+   "memory": {
+    "mb": 320,
+    "peak_mb": 320,
+    "own_mb": 315,
+    "cpu_s": 8777
+   },
+   "jobs": {
+    "sort": {
+     "keep": 0.7,
+     "of": 20,
+     "sure": 16,
+     "sure_right": 11,
+     "all_right": 12,
+     "valid": 1.0,
+     "passed": false
+    },
+    "tag": {
+     "keep": null,
+     "of": 15,
+     "sure": 0,
+     "sure_right": 0,
+     "all_right": 11,
+     "valid": 1.0,
+     "passed": false
+    },
+    "route": {
+     "keep": 0.95,
+     "of": 20,
+     "sure": 5,
+     "sure_right": 5,
+     "all_right": 11,
+     "valid": 1.0,
+     "passed": false
+    },
+    "fields": {
+     "keep": 0.6,
+     "of": 15,
+     "sure": 4,
+     "sure_right": 2,
+     "all_right": 4,
+     "valid": 1.0,
+     "passed": false
+    },
+    "summary": {
+     "keep": 0.9,
+     "of": 10,
+     "sure": 1,
+     "sure_right": 1,
+     "all_right": 7,
+     "valid": 1.0,
+     "passed": false
+    }
+   },
+   "passed": 0,
+   "sure_right": 0,
+   "of": 80,
+   "seconds": 2206,
+   "write_per_s": 3.6,
+   "read_per_s": 4.5,
+   "fits": true
+  }
+ ]
+}
