@@ -25,7 +25,7 @@ jobs:
       - if: steps.same.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/llm
-          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 /src/image/llm.sh /out plain
+          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out docker.io/library/ubuntu:24.04 /src/image/llm.sh /out plain
       - uses: actions/upload-artifact@v7
         with: {name: llm-plain, path: /tmp/llm, retention-days: 14}
   graphics:

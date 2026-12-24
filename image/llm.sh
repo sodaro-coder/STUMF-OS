@@ -2,6 +2,8 @@
 # Builds llama.cpp's server for processors without AVX (the Intel N5095 has SSE4.2 and nothing newer), from one pinned commit.
 #     image/llm.sh OUT_DIR [vulkan]
 # Fedora 44's own package (b6153, August 2025) is older than every model we test, so it can't open them; that's why it's built here.
+# The plain one is built on Ubuntu 24.04: linked with Fedora 44's own static C library it used an AVX instruction before it had looked at
+# the processor (2026-12-24, found by the test "It runs on a processor without AVX"), and would have died on the owner's PC.
 # The result is one file that needs no library, so the same file runs on STUMF OS, on an older Fedora and on the test machine.
 # "vulkan" builds the second file for the built-in graphics: a try, never the normal one, and it does need the system's libraries.
 set -euo pipefail
@@ -13,6 +15,8 @@ if ! command -v cmake >/dev/null && command -v dnf >/dev/null; then
   more="glibc-static libstdc++-static"; [ "$kind" = vulkan ] && more="vulkan-headers vulkan-loader-devel glslc spirv-headers-devel"
   # shellcheck disable=SC2086
   dnf -y -q install git-core cmake ninja-build gcc-c++ binutils findutils $more >/dev/null
+elif ! command -v cmake >/dev/null; then
+  apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git ca-certificates cmake ninja-build g++ binutils >/dev/null 2>&1
 fi
 src="$(mktemp -d)"; trap 'rm -rf "$src"' EXIT
 git -C "$src" init -q && git -C "$src" fetch -q --depth 1 https://github.com/ggml-org/llama.cpp "$commit" && git -C "$src" checkout -q FETCH_HEAD
