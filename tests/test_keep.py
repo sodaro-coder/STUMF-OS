@@ -1,4 +1,7 @@
 """What STUMF uses is found wherever his records name it, and only what nothing names can be removed."""
+import random
+import re
+import time
 import gzip
 import json
 import os
@@ -134,6 +137,78 @@ class Away(unittest.TestCase):
             (home / "stumf-from-fedora/srv/list.csv").write_text("newer")               # a second time changes nothing he has by now
             keep.bring_away(L, old, home, "/home/aj", new, os.getuid())
             self.assertEqual((home / "stumf-from-fedora/srv/list.csv").read_text(), "newer")
+
+
+class RealData(unittest.TestCase):
+    """What a rehearsal with the real STUMF found."""
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.h = Path(self.t.name) / "home"
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def w(self, p, b=b"x"):
+        f = self.h / p
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_bytes(b)
+
+    def look(self):
+        return keep.Keep(self.h, "/home/aj", Path(self.t.name) / "old").look()
+
+    def test_a_stray_place_never_means_the_whole_drive(self):
+        self.w(".stumf/a.bin2", b"\x00~//\x00 ~/// /home/aj// \x00")
+        self.w("Documents/a.pdf")
+        d = self.look()
+        self.assertEqual(d["used"], [])
+        self.assertEqual([x["path"] for x in d["remove"]], ["Documents"])
+
+    def test_two_slashes_still_name_a_file(self):
+        self.w(".stumf/a.json", b'"~//Documents/a b.pdf"')
+        self.w("Documents/a b.pdf")
+        self.assertEqual([x["path"] for x in self.look()["used"]], ["Documents/a b.pdf"])
+
+    def test_his_code_saying_downloads_keeps_no_whole_folder_but_his_data_does(self):
+        self.w("stumf/STUMF.v2/x.py", b'open("~/Downloads"); open("~/Downloads/kept.csv")')
+        self.w("Downloads/kept.csv")
+        self.w("Downloads/other.bin")
+        self.assertEqual([x["path"] for x in self.look()["used"]], ["Downloads/kept.csv"])
+        self.w(".stumf/config.json", b'{"watch": "~/Downloads"}')
+        self.assertIn("Downloads", [x["path"] for x in self.look()["used"]])
+
+    def test_names_are_found_as_before_only_faster(self):
+        slow = re.compile(rb"(?i)[^" + keep.STOP + rb"]{1,160}?\.(?:pdf|md)(?![a-z0-9])")
+        r = random.Random(4)
+        words = [b"a", b"offer 12.pdf", b".pdf", b"see the file x.md", b"\n", b'"', b" ", b"/", b"A.PDF", b"q" * 170, b".pdfx", b"x.md.pdf", b"(", b"."]
+        self.w("Documents/zzzzzz.pdf")
+        for _ in range(400):
+            blob = b"".join(r.choice(words) for _ in range(r.randrange(1, 14)))
+            k = keep.Keep(self.h, "/home/aj")
+            got = []
+
+            class Names(dict):
+                def __contains__(self, w):
+                    got.append(w)
+                    return True
+
+                def __getitem__(self, w):
+                    return []
+
+                def __bool__(self):
+                    return True
+            k._by_name = Names()
+            k._named = re.compile(rb"(?i)\.(?:pdf|md)(?![a-z0-9])")
+            k.scan(blob, "x", "data")
+            self.assertEqual(got, [m.group(0).lower() for m in slow.finditer(blob)], blob)
+
+    def test_a_big_record_is_read_quickly(self):
+        self.w("Documents/Letters/offer 12.docx")
+        self.w(".stumf/big.jsonl", b"a long line of ordinary words that names nothing at all, again and again, " * 60000 + b" offer 12.docx")
+        t = time.time()
+        self.assertEqual([x["path"] for x in self.look()["unsure"]], ["Documents/Letters/offer 12.docx"])
+        self.assertLess(time.time() - t, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

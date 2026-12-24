@@ -76,7 +76,7 @@ def _walk(p: Path) -> Iterator[Path]:
 
 def _worth(f: Path) -> bool:
     """Can this file of STUMF's name a place at all?"""
-    return not ("/.git/objects/" in str(f) or "/__pycache__/" in str(f) or not f.is_symlink() and f.name.endswith((".pyc", ".onnx", ".bin", ".gguf", ".mp3", ".wav", ".mp4", ".jpg", ".png", ".webp", ".woff2")))
+    return not ("/.git/objects/" in str(f) or "/objects/pack/" in str(f) or "/__pycache__/" in str(f) or not f.is_symlink() and f.name.endswith((".pyc", ".onnx", ".bin", ".gguf", ".mp3", ".wav", ".mp4", ".jpg", ".png", ".webp", ".woff2")))
 
 
 def bring_away(L: Iterable[Dict[str, Any]], old: Path, home: Path, as_: str, new: Path, uid: int) -> List[str]:
@@ -141,6 +141,7 @@ class Keep:
         self.damaged: List[str] = []
         self._seen: Dict[bytes, None] = {}
         self._by_name: Dict[bytes, List[str]] = {}
+        self._stop = re.compile(rb"[" + STOP + rb"]")
         h = re.escape(self.as_.encode())
         self._path = re.compile(rb"(?:file://)?(?:" + h + rb"|/var" + h + rb"|~|\$HOME|\$\{HOME\}|%h)/([^" + STOP + rb"]{1,400})")
         self._out = re.compile(rb"(?<![\w/.~-])(?:" + b"|".join(re.escape(x.encode()) for x in OUTSIDE) + rb")[^" + STOP + rb"\s,;:)\]}]{1,300}")
@@ -189,12 +190,12 @@ class Keep:
     # ---- finding places in his records -------------------------------------------------------------------------------------------------------
     def _exists(self, raw: bytes) -> str:
         """The longest beginning of `raw` that is really there. Names may hold spaces, so it's shortened word by word from the end."""
-        t = raw.decode("utf-8", "surrogateescape").rstrip()
+        t = raw.decode("utf-8", "surrogateescape").rstrip().lstrip("/")       # "~//" is still the home folder, never the drive's own /
         while t:
             q = t.rstrip(" ,;:.)]}!") if not os.path.lexists(self.home / t) else t
             for c in dict.fromkeys((t, q, urllib.parse.unquote(q))):
                 c = os.path.normpath(c)
-                if c not in (".", "") and not c.startswith("..") and "\0" not in c and os.path.lexists(self.home / c):
+                if c not in (".", "") and not c.startswith(("..", "/")) and "\0" not in c and os.path.lexists(self.home / c):
                     return c
             m = re.search(r"[\s,;:)\]}(\[{=&#@]+[^\s,;:)\]}(\[{=&#@]*$", t)
             if not m:
@@ -226,7 +227,7 @@ class Keep:
             blob = blob.replace(b"\\/", b"/")
         if b"\\u" in blob:
             blob = re.sub(rb"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)).encode("utf-8", "replace"), blob)
-        strong = kind != "log"
+        strong = kind not in ("log", "code")      # his code may say "~/Downloads" for where a new file goes: that doesn't make everything in there his
         for m in self._path.finditer(blob):
             raw = m.group(1)
             k = raw + (b"\1" if strong else b"\0")
@@ -242,8 +243,15 @@ class Keep:
                 self._seen[k] = None
                 self._away(m.group(0).decode("utf-8", "surrogateescape").rstrip("."), why)
         if kind in ("data", "log") and self._by_name:
-            for m in self._named.finditer(blob):
-                w = m.group(0).lower()
+            end = 0
+            for m in self._named.finditer(blob):     # from the ending back to where the name can begin: many times faster than looking for a name at every letter
+                b = max(end, m.start() - 160)
+                line = blob[b:m.start()]
+                cut = max((x.end() for x in self._stop.finditer(line)), default=0)
+                if cut == len(line):
+                    continue
+                end = m.end()
+                w = blob[b + cut:end].lower()
                 i = 0
                 while True:                          # "see the file My invoice 3.pdf" -> "My invoice 3.pdf"
                     if w[i:] in self._by_name:
@@ -328,7 +336,7 @@ class Keep:
             if len(b) >= 6 and "." in b and b not in COMMON:
                 self._by_name.setdefault(b.encode("utf-8", "surrogateescape"), []).append(r)
         ext = sorted({k.rsplit(b".", 1)[1] for k in self._by_name if re.fullmatch(rb"[a-z0-9]{1,8}", k.rsplit(b".", 1)[1])}, key=len, reverse=True)
-        self._named = re.compile(rb"(?i)[^" + STOP + rb"]{1,160}?\.(?:" + (b"|".join(ext) or b"\0") + rb")(?![a-z0-9])")
+        self._named = re.compile(rb"(?i)\.(?:" + (b"|".join(ext) or b"\0") + rb")(?![a-z0-9])")
         self.say("Reading STUMF's records for every place they name.")
         for p, kind in self.sources():
             for f in _walk(p):

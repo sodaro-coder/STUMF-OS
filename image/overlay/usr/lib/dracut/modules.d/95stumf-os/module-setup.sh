@@ -4,11 +4,13 @@
 check() { return 0; }
 depends() { echo base dmsquash-live; }
 install() {
-    inst_multiple sync sleep sha256sum dd blkid mount umount rmdir
+    inst_multiple true sync sleep sha256sum dd blkid mount umount rmdir
     inst_multiple -o setfont
     # big letters for that screen. Unpacked, because setfont looks for the unpacking library only when it runs
     f="$dracutsysrootdir/usr/lib/kbd/consolefonts/latarcyrheb-sun32.psfu.gz"
     [ ! -e "$f" ] || gzip -dc "$f" >"$initdir/lib/stumf-os-big.psfu"
+    # Fedora's step asks for a module named after the file system it was told, "auto": harmless, but it says FATAL on the screen
+    mkdir -p "$initdir/etc/modprobe.d"; echo "install auto /bin/true" >"$initdir/etc/modprobe.d/stumf-os-auto.conf"
     inst_hook pre-pivot 99 "$moddir/whole.sh"
     # Fedora's own step for a stick runs after ours, under another name
     mv "$initdir/sbin/dmsquash-live-root" "$initdir/sbin/dmsquash-live-root.fedora"
