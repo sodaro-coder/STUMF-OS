@@ -79,6 +79,7 @@ mkdir -p "$out/boot-files"; cp "$root"/boot/efi/EFI/fedora/{shimx64.efi,mmx64.ef
 rm -rf "$root"/boot/* "$root"/var/cache/* "$root"/var/log/dnf* "$root"/var/lib/dnf "$root"/tmp/* "$root"/usr/share/{doc,info,gtk-doc}/* "$root"/var/lib/systemd/random-seed
 find "$root/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name 'locale.alias' -exec rm -rf {} + 2>/dev/null || true
 step "security labels"
+chroot "$root" semodule -n -X 400 -i /usr/share/stumf-os/box.cil
 chroot "$root" setfiles -F -e /proc -e /sys -e /dev /etc/selinux/targeted/contexts/files/file_contexts / >"$out/setfiles.log" 2>&1 || { tail "$out/setfiles.log"; exit 1; }
 trap - EXIT; for d in dev proc sys; do umount -R -l "$root/$d"; done
 

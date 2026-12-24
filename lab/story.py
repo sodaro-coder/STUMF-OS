@@ -65,7 +65,7 @@ def main() -> int:
         if a.only and not any(name.startswith(o) for o in a.only.split(",")):
             continue
         t = time.time()
-        m = vm.VM([a.disk], out / name, mem=x.get("mem", 4096), script=(x.get("env", "") + "\n" + (HERE / ("replace" if a.replace else "story") / script).read_text()), files=[HERE / "lib.sh", HERE / "story" / "slib.sh", HERE / "fullstumf.py"], secure=a.secure,
+        m = vm.VM([a.disk], out / name, mem=x.get("mem", 4096), script=(x.get("env", "") + "\n" + (HERE / ("replace" if a.replace else "story") / script).read_text()), files=[HERE / "box.sh", HERE / "lib.sh", HERE / "story" / "slib.sh", HERE / "fullstumf.py"], secure=a.secure,
                   stick=a.stick if x.get("stick") else None, stick_first=x.get("stick_first", False), vars_file=vf, size=x.get("size", "1280x800"))
         try:
             r = m.run(x.get("seconds", 900))

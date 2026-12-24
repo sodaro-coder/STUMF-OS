@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 from . import contract, health
-from .common import INSTALL, VAR, Stop, note, only_one, read_json, redact, run, settings, write_json
+from .common import INSTALL, VAR, Stop, note, only_one, read_json, redact, settings, write_json
 
 STATE = VAR / "v3.json"
 BRANCHES = {"stable": "stable", "experimental": "MAIN-BRANCH"}

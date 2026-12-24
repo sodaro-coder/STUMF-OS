@@ -29,6 +29,14 @@ def looks() -> List[Dict[str, Any]]:
     free = [ln.strip() for ln in r.stdout.splitlines() if "NOPASSWD" in ln and "stumf-root" not in ln]
     live = (read_json(INSTALL, {}) or {}).get("live")
     add("sudo asks for the password", not free or bool(live), "Some commands need no password: " + "; ".join(free)[:200], "critical")
+    if o_ := health.owner():
+        from . import policy
+        from .unit import service
+        b = policy.box(o_.pw_dir)
+        w, h = service(b, ["touch", "/etc/stumf-box-test"], timeout=60), service(b, ["cat", "/etc/shadow"], timeout=60)
+        service(b, ["rm", "-f", "/etc/stumf-box-test"], timeout=60)
+        add("STUMF's box for admin jobs works", w.returncode == 0, "Jobs can't start in it: " + (w.stderr.strip()[-160:] or f"code {w.returncode}"), "medium")
+        add("The box hides the passwords", not h.stdout, "A job in it could read them.", "critical")
     ports = []
     for ln in run("ss", "-H", "-tlnp").stdout.splitlines():
         f = ln.split()

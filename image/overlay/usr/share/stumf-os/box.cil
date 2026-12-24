@@ -1,0 +1,8 @@
+; STUMF's admin jobs run in a box in which the password files are covered up and SELinux's own settings can't be changed (stumfos/policy.py).
+; systemd covers them by mounting something over them. Fedora's rules allow it that for every file but these two kinds. Nothing gains access
+; to anything here: these two lines only let systemd hide the files and lock the folder.
+(typeattributeset cil_gen_require init_t)
+(typeattributeset cil_gen_require shadow_t)
+(typeattributeset cil_gen_require selinux_config_t)
+(allow init_t shadow_t (file (mounton)))
+(allow init_t selinux_config_t (dir (mounton)))

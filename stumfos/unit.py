@@ -107,6 +107,8 @@ def service(props: Sequence[str], argv: Sequence[str], fds: Optional[Sequence[in
         over.set()
         for t in ts:
             t.join(5)
+        if code == 226 and not said:
+            said = b"The box around it couldn't be set up.\n"
         if said and code:                                             # why it couldn't start at all
             if fds is not None:
                 try:
