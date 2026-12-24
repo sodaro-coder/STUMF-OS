@@ -308,10 +308,13 @@ def running() -> str:
     return m.group(1) if m else os.environ.get("STUMFOS_RUNNING", "")
 
 
+PC: Dict[str, Any] = {}              # set only by the USB stick's repair step (live.pc): the installed system it was asked to repair
+
+
 @contextmanager
 def disk() -> Iterator[Disk]:
     """Mount what is needed, privately, and let go of it again."""
-    i = read_json(INSTALL)
+    i = PC or read_json(INSTALL)
     if not i or not i.get("btrfs_uuid"):
         raise Stop("This isn't an installed STUMF OS.")
     top, bootp = RUN / "top", RUN / "boot"

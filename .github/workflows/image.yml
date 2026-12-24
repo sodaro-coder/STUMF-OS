@@ -2,7 +2,12 @@ name: Build and start the image
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths: ["image/**", "stumfos/**", "installer/**", "lab/**", ".github/workflows/image.yml"]
+  pull_request:
+    paths: ["image/**", "stumfos/**", "installer/**", "lab/**"]
+  schedule:
+    - cron: "23 7 * * 0"        # every Sunday: Fedora's newest packages, then the whole install story
 permissions:
   contents: read
 concurrency:
@@ -21,7 +26,7 @@ jobs:
           path: /tmp/built
           key: image-${{ hashFiles('image/**', 'stumfos/**', 'installer/**', 'docs/STICK.txt', 'VERSION') }}
       - name: Build inside Fedora
-        if: steps.same.outputs.cache-hit != 'true'
+        if: steps.same.outputs.cache-hit != 'true' || github.event_name == 'schedule'
         run: |
           sudo mkdir -p /work && sudo chmod 777 /work
           sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work registry.fedoraproject.org/fedora:44 bash -ec '

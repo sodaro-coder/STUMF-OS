@@ -18,6 +18,8 @@ t "the browser opens a page" 'as env HOME=/home/stumf timeout 90 chromium-browse
 t "a terminal opens as a window" 'as env WAYLAND_DISPLAY=wayland-0 stumf-os open terminal && sleep 6 && as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi foot'
 say "@@shot live-terminal"; sleep 2
 for d in $(lsblk -dnpo NAME,TYPE,TRAN | awk '$2=="disk" && $3!="usb" && $1!~/zram|loop|vda/ {print $1}'); do t "the PC's own drive $d is locked" "[ \$(blockdev --getro $d) = 1 ]"; done
+t "the hardware report is written on the stick" 'stumf-os hardware-auto --short >/dev/null && grep -q "HARDWARE REPORT" /run/initramfs/live/STUMF-OS-REPORT.txt'
+cat /run/initramfs/live/STUMF-OS-REPORT.txt | tee -a "$L"
 systemd-analyze time | tee -a "$L"; free -m | tee -a "$L"
 say "failed: $(systemctl --failed --no-legend --plain | tr '\n' ';')"
 as journalctl --user -b --no-pager -p warning | tail -25

@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .common import INSTALL, Stop, must, note, run, write_json, write_text
+from .common import INSTALL, RUN, Stop, must, note, read_json, run, write_json, write_text
 
 USER = "stumf"
 STICK = Path("/run/initramfs/live")              # where the startup files left the stick mounted, read-only
@@ -142,3 +142,55 @@ def unlock(path: str) -> None:
                 run("blockdev", "--setrw", x["path"])
             return
     raise Stop(f"There is no drive {path}.")
+
+
+def pc() -> List[Dict[str, Any]]:
+    """STUMF OS on the drives of the PC the stick is in. Only looks: every drive is still read-only."""
+    from . import boot
+    out, mine, at = [], stick_drive(), RUN / "look"
+    at.mkdir(parents=True, exist_ok=True)
+    for d in drives():
+        for x in _names(d) if d["path"] != mine else []:
+            if x.get("fstype") != "btrfs" or run("mount", "-o", "ro,subvolid=5,rescue=nologreplay", x["path"], at).returncode:
+                continue
+            try:
+                top = boot.Disk(at, at, x.get("uuid") or "")
+                i = next((i for i in (read_json(top.path(v) / "etc/stumf-os/install.json") for v in reversed(top.systems())) if i and i.get("btrfs_uuid") == x.get("uuid")), None)
+                if i:
+                    out.append({**i, "drive": d["path"], "model": (d.get("model") or "").strip(), "systems": top.systems()})
+            finally:
+                run("umount", at)
+    return out
+
+
+def repair(a: List[str] = ()) -> int:
+    """From the stick: put STUMF OS back on the PC's startup menu, or make an earlier version the one that starts. Asks first, then unlocks
+    that one drive."""
+    from . import boot
+    if not is_live():
+        raise Stop("This is for the USB stick. On the installed system use the startup menu's repair mode.")
+    found = pc()
+    if not found:
+        raise Stop("There's no STUMF OS on this PC's own drive, or the drive can't be read.")
+    i = found[0]
+    good = [v for v in reversed(i["systems"])]
+    print(f"STUMF OS is on {i['model'] or i['drive']}: " + ", ".join(good))
+    print("This writes three small files in Fedora's startup folder. Fedora, STUMF and your files aren't changed.")
+    v = input("Version to start (Enter: the last one that worked): ").strip()
+    if input("Type YES to do it: ").strip() != "YES":
+        print("Nothing was changed.")
+        return 1
+    unlock(i["drive"])
+    boot.PC.clear()
+    boot.PC.update(i)
+    with boot.disk() as d:
+        e, st = d.env(), d.state()["systems"]
+        worked = [x for x in d.systems() if (st.get(x) or {}).get("state") == "good"]
+        v = v or (e.get("stumf_good", "") if e.get("stumf_good") in d.systems() else "") or (worked[-1] if worked else "")
+        if v not in d.systems():
+            raise Stop(f"{v or 'A version that worked'} isn't on the drive.")
+        d.go_back(v)
+        d.add_line()
+    note("repair", f"The startup menu starts STUMF OS {v} again.", True)
+    print(f"Done. Take the stick out and restart: STUMF OS {v} is on the startup menu.")
+    return 0

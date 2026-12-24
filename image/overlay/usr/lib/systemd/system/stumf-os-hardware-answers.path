@@ -1,0 +1,6 @@
+[Unit]
+Description=Put the owner's answers about sound and screen into the hardware report
+[Path]
+PathChanged=/run/stumf-os-hardware/answers.json
+[Install]
+WantedBy=multi-user.target

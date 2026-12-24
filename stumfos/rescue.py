@@ -8,7 +8,7 @@ import sys
 import time
 from typing import Callable, List, Tuple
 
-from . import boot, health, v3
+from . import boot, hardware, health, live, v3
 from .common import INSTALL, Stop, history, read_json, run
 
 
@@ -53,6 +53,9 @@ def menu() -> List[Tuple[str, Callable[[], object]]]:
             print(("  ok    " if c["ok"] else "  BAD   ") + c["name"] + ("  " + c["why"] if c["why"] else ""))
         for e in history(8):
             print("  ", time.strftime("%b %d %H:%M", time.localtime(e["t"])), e["title"])
+    if live.is_live():
+        return [("Put STUMF OS back on this PC's startup menu, or start an earlier version", live.repair), ("Check this PC's hardware and write the report on the stick", hardware.main),
+                ("A command line", lambda: subprocess.call(["runuser", "-l", live.USER])), ("Restart", lambda: run("systemctl", "reboot")), ("Shut down", lambda: run("systemctl", "poweroff"))]
     return [("Go back to an earlier STUMF OS", pick_system), ("Take back the last STUMF V3 update", lambda: print("Back to", v3.undo()[:8])), ("Check this system", check),
             ("Restart into the old Fedora", fedora), ("A command line", lambda: subprocess.call(["runuser", "-l", (read_json(INSTALL, {}) or {}).get("user", "root")])),
             ("Restart", lambda: run("systemctl", "reboot")), ("Shut down", lambda: run("systemctl", "poweroff"))]

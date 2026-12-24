@@ -1,0 +1,7 @@
+[Unit]
+Description=Check the PC's hardware once, two minutes after the USB stick has started
+ConditionKernelCommandLine=rd.live.image
+[Timer]
+OnBootSec=2min
+[Install]
+WantedBy=timers.target

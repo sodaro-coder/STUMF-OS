@@ -1,0 +1,30 @@
+name: Quick checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "11 9 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    name: Unit tests, scripts and secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}
+      - run: python3 -m unittest discover -s tests
+      - name: Every script reads well
+        run: |
+          python3 -m compileall -q stumfos installer lab
+          { find image lab -name '*.sh'; grep -rlE '^#!/(usr/)?bin/(env )?(ba)?sh' image/overlay; } | sort -u | xargs shellcheck -S error -s bash
+      - name: Python mistakes that a scanner can find
+        run: pipx run bandit==1.9.4 -q -r stumfos installer -lll -iii
+      - name: No key and nothing private in the whole history
+        run: |
+          if git log -p --all --no-textconv -- . ':!.github/workflows/checks.yml' ':!lab' | grep -nE '^\+.*(gh[pousr]_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{30}|gsk_[A-Za-z0-9]{30}|sk-[A-Za-z0-9-]{24}|AIza[0-9A-Za-z_-]{30}|BEGIN [A-Z ]*PRIVATE KEY|tskey-[a-z]+-[A-Za-z0-9]+)'; then exit 1; fi

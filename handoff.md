@@ -31,6 +31,10 @@ that picture: V3 is private, so public tests show the plain fallback desktop. Pi
   systems, going back, remove. Workflow "Install beside Fedora", after every good image. NOT PASSED YET: that is the next job.
   First run (2026-12-24): the power cut and "Fedora is unharmed" passed; the installer stopped itself because the old Fedora's kernel refuses labels of
   programs it never had. Now those files are listed and labelled on the new system's first start by its own rules (`stumfos/labels.py`).
+* The stick checks the PC's hardware two minutes after it starts and saves `STUMF-OS-REPORT.txt` on itself (`stumfos/hardware.py`; the app "Check this PC"
+  adds sound, microphone and screen). It can also put a lost startup menu back (`stumf-os repair-pc`, in its repair menu). Both NOT PROVEN YET on a real PC.
+* `checks.yml`: unit tests, scripts, scanner and a key search on every push and daily. `image.yml` also runs every Sunday with Fedora's newest packages.
+* Docs: `docs/ARCHITECTURE.md` (and why not bootc), `docs/SECURITY.md`, `docs/RECOVERY.md`.
 * A stick with STUMF himself on it: copy the zip of GitHub's Download button for V3 beside the system's files (`live.unpack`). Never publish that zip.
 * A build that passes the story is published as a GitHub release (`story.yml`, job publish). V3's `tools/release.py pair` names that build in
   `release/pair.json`, `check` tests both, `publish` moves V3's `stable` branch. The PC installs only that: `deploy/stumf_os.py` in V3.

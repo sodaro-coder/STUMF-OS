@@ -8,23 +8,24 @@ on:
     types: [completed]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: story
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   story:
     name: Install, update, break, go back, remove
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache/restore@v5
-        id: img
-        with:
-          path: /tmp/built
-          key: image-${{ hashFiles('image/**', 'stumfos/**', 'installer/**', 'docs/STICK.txt', 'VERSION') }}
-          fail-on-cache-miss: true
+      - name: The build to test
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.event.workflow_run.id }}"}
+        run: |
+          run="${RUN:-$(gh run list -w image.yml -b main -s success --limit 1 --json databaseId -q '.[0].databaseId')}"
+          gh run download "$run" -n stick -n build-info -D /tmp/dl
+          mkdir -p /tmp/built; find /tmp/dl -type f -exec mv -t /tmp/built {} +; ls -la /tmp/built
       - name: Tools
         run: sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools btrfs-progs >/dev/null 2>&1; sudo chmod 666 /dev/kvm; sudo modprobe btrfs
       - uses: actions/cache@v5
@@ -64,14 +65,15 @@ jobs:
     needs: story
     if: needs.story.result == 'success' && !inputs.only
     runs-on: ubuntu-latest
-    permissions: {contents: write}
+    permissions: {contents: write, actions: read}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache/restore@v5
-        with:
-          path: /tmp/built
-          key: image-${{ hashFiles('image/**', 'stumfos/**', 'installer/**', 'docs/STICK.txt', 'VERSION') }}
-          fail-on-cache-miss: true
+      - name: The build to test
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.event.workflow_run.id }}"}
+        run: |
+          run="${RUN:-$(gh run list -w image.yml -b main -s success --limit 1 --json databaseId -q '.[0].databaseId')}"
+          gh run download "$run" -n stick -n build-info -D /tmp/dl
+          mkdir -p /tmp/built; find /tmp/dl -type f -exec mv -t /tmp/built {} +; ls -la /tmp/built
       - name: A build that passed every start
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |

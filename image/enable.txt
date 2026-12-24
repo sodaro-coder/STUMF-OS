@@ -19,3 +19,5 @@ stumf-os-snapshot.timer
 stumf-ydotoold.service
 stumf-os-finish.service
 stumf-os-live.service
+stumf-os-hardware.timer
+stumf-os-hardware-answers.path

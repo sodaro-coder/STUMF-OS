@@ -31,8 +31,11 @@ STORY = [
     ("12-broken-system-goes-back", "s_wentback.sh", {"env": "WANT=stumfos", "seconds": 1200}),
     ("13-sick-system-goes-back", "s_wentback2.sh", {"env": "WANT=stumfos", "seconds": 1500}),
     ("14-go-back-by-hand", "s_goback.sh", {"env": "WANT=stumfos"}),
-    ("15-remove", "s_remove.sh", {}),
-    ("16-fedora-as-before", "s_as_before.sh", {}),
+    ("15-menu-lost", "s_menu_lost.sh", {}),
+    ("16-stick-repairs", "s_stick.sh", {"stick": True, "stick_first": True}),
+    ("17-back-after-the-stick", "s_after_stick.sh", {"env": "WANT=stumfos"}),
+    ("18-remove", "s_remove.sh", {}),
+    ("19-fedora-as-before", "s_as_before.sh", {}),
 ]
 
 
@@ -53,7 +56,7 @@ def main() -> int:
             continue
         t = time.time()
         m = vm.VM([a.disk], out / name, mem=x.get("mem", 4096), script=(x.get("env", "") + "\n" + (HERE / "story" / script).read_text()), files=[HERE / "lib.sh", HERE / "story" / "slib.sh"], secure=a.secure,
-                  stick=a.stick if x.get("stick") else None, stick_first=False, vars_file=vf, size=x.get("size", "1280x800"))
+                  stick=a.stick if x.get("stick") else None, stick_first=x.get("stick_first", False), vars_file=vf, size=x.get("size", "1280x800"))
         try:
             r = m.run(x.get("seconds", 900))
             if r not in ("cut", "off"):
