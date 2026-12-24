@@ -27,4 +27,4 @@ jobs:
           P
             done
           done
-          lab/keep.sh /tmp/r "laptop-menu-${{ github.run_number }}"
+          cp lab/keep.sh /tmp/keep.sh; git checkout -q .; bash /tmp/keep.sh /tmp/r "laptop-menu-${{ github.run_number }}"
