@@ -1,6 +1,6 @@
 name: The owner's STUMF on the stick
 on: {push: {branches: [ask]}}
-permissions: {contents: read, actions: read}
+permissions: {contents: write, actions: read}
 jobs:
   home:
     if: "contains(github.event.head_commit.message, 'athome')"
@@ -17,9 +17,18 @@ jobs:
           new=(); [ "$F" != 51604457241 ] || for f in stumfos/{home,home_ui,setup_ui,apps,cli,common}.py image/overlay/usr/lib/systemd/user/stumf-home*.service image/overlay/usr/share/applications/stumf-home.desktop; do new+=(--file "$f"); done
           python3 lab/vm.py --stick /tmp/v.img --script lab/t_home.sh --file lab/lib.sh "${new[@]}" --out /tmp/lab --seconds 700 --mem 3686 --start-keys "25 ret,6 ret" || r=1
           sed 's/^/=+= /' /tmp/lab/test.log | tail -120
-          sleep 2; echo "=+= at home:"; sudo sed 's/^/=+= /' /tmp/net/home.log; tail -5 /tmp/net/side.log
+          sleep 2; echo "=+= at home:"; sudo sed 's/^/=+= /' /tmp/net/home.log; tail -5 /tmp/net/side.log; sudo tail -25 /tmp/net/bee/log | cut -c1-220 | sed 's/^/=+= bee /'
           sudo grep -A99 "helper gone\|laptop gone" /tmp/net/home.log | tail -3
           exit ${r:-0}
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: "laptop-home", path: /tmp/lab}
+  keep:
+    needs: [home]
+    if: always() && needs.home.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {pattern: "laptop-*", path: /tmp/r}
+      - run: lab/keep.sh /tmp/r "home-${{ github.run_number }}"
