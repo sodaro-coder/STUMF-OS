@@ -5,8 +5,12 @@ Erasing takes the word ERASE typed here by the owner. STUMF can neither see nor 
 from __future__ import annotations
 
 import json
+import os
 import sys
 from typing import Any, Callable, Dict, List, Optional
+
+sys.path.append("/usr/lib/stumf-os/qt")                       # the screen toolkit STUMF OS carries (image/build.sh)
+os.environ.setdefault("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 
 from PySide6.QtCore import QProcess, Qt
 from PySide6.QtGui import QFont
