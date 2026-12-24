@@ -1,0 +1,8 @@
+[Unit]
+Description=Sign out of the owner's STUMF when this laptop is switched off
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/bin/stumf-os home leave
+TimeoutStopSec=12

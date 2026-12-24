@@ -1,0 +1,13 @@
+# STUMF's own helper for the owner's other computers, given by his STUMF. It can open things and look here, and can never become root
+[Unit]
+Description=Lets the owner's STUMF use this laptop when he asks
+PartOf=stumf-home.service
+After=stumf-home.service
+StartLimitIntervalSec=0
+[Service]
+ExecStart=/usr/bin/python3 %t/stumf-home/stumf_node.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+MemoryMax=512M
+Slice=session.slice

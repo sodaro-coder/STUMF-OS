@@ -30,12 +30,18 @@ jobs:
         with:
           path: /tmp/llm
           key: llm-plain-${{ hashFiles('image/llm.sh') }}
+      - uses: actions/cache@v5
+        if: steps.same.outputs.cache-hit != 'true' || github.event_name == 'schedule'
+        with:
+          path: /tmp/drab
+          key: drabscan-${{ hashFiles('image/drabscan.sh') }}
       - name: Build inside Fedora
         if: steps.same.outputs.cache-hit != 'true' || github.event_name == 'schedule'
         run: |
           sudo mkdir -p /work && sudo chmod 777 /work
           mkdir -p /tmp/llm; [ -x /tmp/llm/llama-server ] || podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 /src/image/llm.sh /out plain
-          sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work -v /tmp/llm:/llm -e LLM=/llm registry.fedoraproject.org/fedora:44 bash -ec '
+          mkdir -p /tmp/drab; [ -x /tmp/drab/drabscan-window ] || podman run --rm -v "$PWD:/src:ro" -v /tmp/drab:/out registry.fedoraproject.org/fedora:44 /src/image/drabscan.sh /out
+          sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work -v /tmp/llm:/llm -e LLM=/llm -v /tmp/drab:/drab -e DRAB=/drab registry.fedoraproject.org/fedora:44 bash -ec '
             dnf -y -q install python3-pip git-core erofs-utils zip xorriso grub2-pc-modules grub2-tools-minimal grub2-tools mtools dosfstools policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
             git config --global --add safe.directory /src
             /src/image/build.sh /work/out && /src/image/pack.sh /work/out'

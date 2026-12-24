@@ -62,6 +62,13 @@ printf '1\n' | stumf-os install-pc >/run/i 2>&1; t "a PC without his STUMF isn't
 . /run/lab/box.sh
 as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-install-pc; sleep 15
 t "the installer opens as a window" "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -q stumf-install-pc"; say "@@shot installer"; sleep 3; pkill -f '[s]tumf-os setup'
+t "DrabScan reads a folder and finds a file in it" 'as sh -c "mkdir -p ~/Videos/trip; head -c 3000000 /dev/zero >~/Videos/trip/beach.mp4; drabscan scan ~ && drabscan find beach" | grep -q trip/beach.mp4'
+as env WAYLAND_DISPLAY=wayland-0 stumf-os open io.github.drabsnarg.drabscan; sleep 12
+t "DrabScan opens as a window" "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi drabscan"; say "@@shot drabscan"; sleep 3; pkill -x drabscan-window
+as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-home
+wait_for 'tailscale status --json | grep -q "AuthURL.*https://login.tailscale.com/"' 60 && ok "Tailscale gives this laptop its sign-in, on the owner's button" || bad "Tailscale gives this laptop its sign-in, on the owner's button"
+sleep 5; t "the way to his STUMF opens as a window" "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -q stumf-home"; say "@@shot connect"; sleep 3; pkill -f '[s]tumf-os setup'; pkill -f '[s]tumf-os home'; sleep 3
+t "Tailscale keeps its keys in memory on the stick" 'pgrep -af tailscaled | grep -q state=mem: && systemctl is-active tailscaled'
 systemd-analyze time | tee -a "$L"; free -m | tee -a "$L"
 say "failed: $(systemctl --failed --no-legend --plain | tr '\n' ';')"
 as journalctl --user -b --no-pager -p warning | tail -25

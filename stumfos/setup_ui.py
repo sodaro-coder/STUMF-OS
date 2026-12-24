@@ -447,8 +447,13 @@ def scroll(w: QWidget) -> QScrollArea:
 def main(a: List[str]) -> int:
     app = QApplication(sys.argv[:1])
     copy = a[:1] == ["copy"]
-    app.setDesktopFileName("stumf-safe-copy" if copy else "stumf-install-pc")
+    app.setDesktopFileName("stumf-safe-copy" if copy else "stumf-home" if a[:1] == ["home"] else "stumf-install-pc")
     app.setFont(QFont("Noto Sans"))
+    if a[:1] == ["home"]:                                      # as the owner himself, not as root
+        from .home_ui import TITLE as HOME, Home
+        h = Home(["/usr/bin/stumf-os", "home", "--window"], HOME)
+        h.show()
+        return app.exec()
     w = Setup(["/usr/bin/sudo", "stumf-os", "safe-copy" if copy else "install-pc", "--window"] if copy or not a else a, COPY if copy else TITLE)           # the stick's account has no password
     w.show()
     return app.exec()

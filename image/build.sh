@@ -30,6 +30,12 @@ llm="${LLM:-$out/llm}"; "$here/image/llm.sh" "$llm" >"$out/llm.log" 2>&1 || { ta
 install -D -m 0755 "$llm/llama-server" "$root/usr/libexec/stumf-os/llama-server"
 install -D -m 0644 "$llm/LICENSE.llama.cpp" "$root/usr/share/licenses/stumf-os/LICENSE.llama.cpp"
 
+step "DrabScan: what fills a drive, as a ring, and files by name (MIT)"
+drab="${DRAB:-$out/drab}"; "$here/image/drabscan.sh" "$drab" >"$out/drabscan.log" 2>&1 || { tail -30 "$out/drabscan.log"; exit 1; }
+install -m 0755 "$drab/drabscan" "$drab/drabscan-window" "$root/usr/bin/"
+install -m 0644 "$drab/LICENSE.drabscan" "$drab/LICENSES.parts.gz" "$root/usr/share/licenses/stumf-os/"
+for s in 32 128 256; do install -D -m 0644 "$drab/icons/$s.png" "$root/usr/share/icons/hicolor/${s}x${s}/apps/io.github.drabsnarg.drabscan.png"; done
+
 step "STUMF OS"
 # everything belongs to the system, not to whoever checked this out, and Fedora's folders keep their own owner and rights
 tar -C "$here/image/overlay" --owner=0 --group=0 -cf - . | tar -C "$root" --no-overwrite-dir -xpf -

@@ -24,6 +24,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 16:00 New York: both stories pass again with the copy button and a damaged file nobody can mend. New: `home.py` + `home_ui.py` ("Connect to my STUMF" on the stick: Tailscale by QR code, his passcode, the yes on his phone, then a door on
+127.0.0.1 hands everything on to his STUMF at home; `stumf-home*.service`), tested here on a real tailnet (headscale + the image's own tailscaled) against a STUMF from before V3. Pages that one lacks say so. `lab/t_home.sh` does the same inside a started stick.
+DrabScan (`image/drabscan.sh`) is built in; V3 has it as the tool `drabscan` (core/drabscan.py). The `try` release must not change until the owner has downloaded it.
+
 2026-12-24, 14:50 New York: beside (19 of 19) and replace (6 of 6) passed on main's own build and `v0.1.0-2e47ad93` was published by itself. New since: `safecopy.py` (a locked copy of STUMF from the PC onto the stick, read
 back; `stumf-os safe-copy`, window `stumf-os setup copy`) and files the drive can't read (`onto.comes_along`, `keep.put_copy`): named, a whole version looked for past btrfs's own check and in his backups, put in place
 only on his button. Tested on a real btrfs with spoiled bytes (`tests/disk_copy.py`, 5 tests) and in the replace story. git dies with "Bus error" on such a spot, which is what the owner's PC showed.
