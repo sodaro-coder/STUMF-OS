@@ -31,6 +31,10 @@ If a laptop with Secure Boot shows a blue screen the first time ("Verification f
 
 Pick **Try STUMF OS**. The first start from a stick takes a minute or two. If the screen stays black, start again and pick **simple graphics**.
 
+## Save a copy of STUMF from a PC that has him
+On that PC, started from the stick: **Apps**, **Save a copy of STUMF**. Pick a passphrase and write it down. Everything of STUMF is copied from the PC's own drive onto the stick, locked, and read back; the PC isn't changed.
+Files the drive can't read are named. The copy opens on any computer with the free program restic; how is in the folder's READ ME.
+
 ## 4. What to try
 1. Connect to Wi-Fi (the sign at the top right).
 2. Open **Apps**, **Check this PC**. It plays two notes, listens to your microphone and warms the processor up for a minute.

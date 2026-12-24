@@ -37,6 +37,7 @@ OUTSIDE = ("/opt/", "/srv/", "/usr/local/", "/root/", "/data/", "/mnt/", "/media
 OS_OWN = re.compile(r"^/(var/lib/(systemd|dnf|rpm|NetworkManager|tailscale|flatpak|containers|docker|cups|bluetooth|alsa|AccountsService|gdm|colord|fwupd|PackageKit|selinux|stumf-os)|etc/(passwd|group|shadow|hosts|fstab|os-release|"
                     r"resolv\.conf|ssl|pki|localtime|hostname|machine-id|systemd/system|ssh|sudoers|fonts|yum\.repos\.d|dnf|crontab|environment|profile|bashrc|login\.defs|services|protocols|mime\.types|timezone|locale\.conf|cron))(/|$)")
 VENDOR = re.compile(r"^/opt/(google|brave\.com|microsoft|containerd|cni|rh|vivaldi|zoom|Signal|discord)(/|$)|^/usr/local/(s?bin/stumf|(s?bin|lib|lib64|share|etc|src|include|man|games|libexec)$)")     # programs with a package of their own, and STUMF's own admin helper
+ASIDE = re.compile(r"\.damaged(-wal|-shm|-journal)?$")          # what put_copy sets aside
 CHUNK, LAP = 8 << 20, 2048
 STOP = rb"\x00-\x1f\"'<>|*?`\\"
 
@@ -428,6 +429,13 @@ def opens(p: Path) -> str:
                     pass
         return ""
     except sqlite3.Error as e:
+        try:                                     # the drive's fault, or the database's own?
+            with open(p, "rb") as f:
+                while f.read(1 << 20):
+                    pass
+        except OSError as x:
+            if x.errno == 5:
+                return "the drive can't read it"
         return f"its database doesn't open ({type(e).__name__})"
     except ValueError:
         return "its text is broken"
@@ -475,3 +483,20 @@ def good_copy(home: Path, rel: str, more: Iterable[Path] = ()) -> Optional[Path]
         if (best is None or t > best[0]) and f != home / rel and not opens(f):
             best = (t, f)
     return best[1] if best else None
+
+
+def put_copy(src: Path, p: Path, uid: int) -> None:
+    """A whole copy in the place of a damaged file. The damaged one stays beside it, and for a database so do the unfinished rows that belong to it."""
+    st = p.lstat() if os.path.lexists(p) else None
+    new = p.with_name(p.name + ".whole")
+    shutil.copyfile(src, new)
+    os.chmod(new, stat.S_IMODE(st.st_mode) if st and stat.S_ISREG(st.st_mode) else 0o600)
+    os.chown(new, uid, -1)
+    with open(new, "rb") as f:
+        os.fsync(f.fileno())
+    for x in ("-wal", "-shm", "-journal"):
+        if os.path.exists(f"{p}{x}"):
+            os.replace(f"{p}{x}", f"{p}.damaged{x}")
+    if st:
+        os.replace(p, p.with_name(p.name + ".damaged"))
+    os.replace(new, p)

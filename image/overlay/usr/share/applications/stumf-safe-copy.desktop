@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Save a copy of STUMF
+Comment=A locked copy of STUMF from this PC onto the stick: his data, every key, and every change that is only here
+Exec=stumf-os setup copy
+Icon=drive-removable-media-usb
+Terminal=false
+StartupWMClass=stumf-safe-copy
+Categories=System;
+Keywords=backup;copy;rescue;save;

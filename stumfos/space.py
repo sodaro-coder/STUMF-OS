@@ -274,6 +274,8 @@ class Work:
         out: Dict[str, None] = {}
         for r in L:
             for p in keep._walk(self.home / r):
+                if keep.ASIDE.search(p.name):
+                    continue
                 try:
                     if p.is_symlink() or stat.S_ISREG(p.lstat().st_mode):
                         out[str(p.relative_to(self.home))] = None
@@ -641,9 +643,7 @@ def mend(paths: List[str]) -> List[str]:
             p = home / r
             if not inside(home, p) or c is None or not keep.opens(p):
                 continue
-            os.replace(p, p.with_name(p.name + ".damaged"))
-            shutil.copy2(c, p)
-            os.chown(p, i["uid"], -1)
+            keep.put_copy(c, p, i["uid"])
             done.append(r)
     return done
 
