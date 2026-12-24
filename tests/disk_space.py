@@ -152,6 +152,26 @@ class Space(unittest.TestCase):
         self.assertEqual(sh("blkid", "-p", "-s", "LABEL", "-o", "value", self.loop + "p5").strip(), "stuff")
         self.assertIn("TYPE=btrfs", sh("blkid", "-p", "-o", "export", self.loop + "p4"))
 
+    def test_what_he_does_not_tick_still_starts(self):
+        def entry(d):
+            e = d.grub.parent / "loader/entries"
+            (e / "a-main.conf").write_text("options root=UUID=x ro rootflags=subvol=root rhgb\n")
+            (e / "b-other.conf").write_text("options root=UUID=x ro rootflags=subvol=root00 rhgb\n")
+        self.drive(entry)
+        see = lambda d: ((d.grub / "grub.cfg").read_text() == space.OWN, sorted(x.name for x in (d.grub.parent / "loader/entries").iterdir()), (d.grub.parent / "vmlinuz-6.1").exists(),  # noqa: E731
+                         bool(json.loads((d.path(V) / "etc/stumf-os/install.json").read_text()).get("only")), "tailscale" in (d.path(V) / "etc/fstab").read_text(), sorted(x.name for x in d.top.iterdir()))
+
+        def tick(*names):
+            lk = space.look()
+            space.confirm(lk["id"], False, [x["id"] for x in lk["systems"] if x["name"] in names or x.get("path") in names])
+            self.assertEqual(space.go(lambda t: None)["phase"], "done")
+            return self.drive(see)
+        old = self.drive(see)
+        self.assertEqual(tick("varx"), (*old[:5], [x for x in old[5] if x != "varx"]))              # only an empty part: everything still starts as before
+        own, entries, kernel, only, ts, _ = tick("root")                                          # his Fedora goes, another system stays
+        self.assertEqual((own, entries, kernel, only, ts), (False, ["b-other.conf", "x-6.1.conf"], True, True, False))
+        self.assertEqual(self.drive(lambda d: d.env()["stumf_default"]), "1")
+
     def test_the_power_goes_at_every_phase(self):
         before = self.tree()
         self.yes()

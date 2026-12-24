@@ -34,6 +34,7 @@ LOOK = VAR / "space-look.json"          # what the owner was shown
 LISTS = VAR / "space"                   # the exact files, one list per confirmation
 STARTS, HOURS = 3, 24                   # STUMF OS has to have proven itself on this PC before the buttons work
 ESP, BIOS, MSR, WINRE = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "21686148-6449-6e6f-744e-656564454649", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "de94bba4-06d1-4d40-a16a-bfd50179d6ac"
+CLOSED = ("crypto_LUKS", "LVM2_member", "BitLocker", "zfs_member", "linux_raid_member")     # may hold a system that can't be seen from outside
 PHASES = ("check", "copy", "stand", "files", "copies", "systems", "parts", "startup", "proof")
 SAY = {"check": "Reading and opening everything STUMF needs.", "copy": "Making a second copy of it and comparing the two.", "stand": "Making STUMF OS stand on its own.",
        "files": "Removing the files STUMF doesn't use.", "copies": "Removing old copies of the home folder.", "systems": "Removing the other systems.", "parts": "Adding their room to STUMF OS.",
@@ -332,9 +333,21 @@ class Work:
         write_json(self.sums, {"files": sums, "counts": keep.counts(self.home)}, 0o600)
         os.sync()
 
+    def main_goes(self) -> bool:
+        """Is the Fedora that STUMF OS was installed beside among what he ticked?"""
+        r = (self.i.get("root_subvol") or "").strip("/")
+        return bool(r) and any(x["id"] == "folder:" + r for x in self.s["systems"])
+
+    def staying(self) -> bool:
+        """Does another system stay on this drive? Then the startup menu that lists it stays too."""
+        go = {x["id"] for x in self.s["systems"]}
+        return any(x["id"] not in go and (x["kind"] == "system" or x.get("fs") in CLOSED) for x in folders(self.d.top, self.i) + parts(self.i)[0])
+
     # 3
     def stand(self) -> None:
         """STUMF OS needs nothing of the old Fedora any more: Tailscale's name, his files outside the home folder, the startup menu."""
+        if not self.main_goes():
+            return
         old, var = old_root(self.d.top, self.i), self.d.base / "var"
         ts = self.i.get("tailscale")
         src = self.d.top / (self.i.get("var_subvol") or "").strip("/") / ts if ts else None
@@ -365,7 +378,11 @@ class Work:
                 x = read_json(f, {}) or {}
                 x.pop("tailscale", None)
                 write_json(f, {**x, "only": True})
-        own_menu(self.d)
+        if self.staying():
+            self.d.set_env(default="1", next="")
+            self.d.write_menu()
+        else:
+            own_menu(self.d)
         os.sync()
 
     def _outside(self, L: List[Dict[str, Any]], old: Path) -> None:
@@ -474,6 +491,10 @@ class Work:
             return
         g = self.d.grub
         root = g.parent
+        gone = [f"subvol={x['path'].strip('/')}" for x in self.s["systems"] if x["id"].startswith("folder:")]
+        for p in (root / "loader/entries").glob("*.conf"):
+            if any(re.search(re.escape(g_) + r"(?![\w/.-])", p.read_text(errors="replace")) for g_ in gone):
+                p.unlink()                      # a removed system isn't offered any more, the ones that stay are
         if not _others(self.d, self.i):
             for p in [*(root / "loader/entries").glob("*.conf"), *root.glob("vmlinuz-*"), *root.glob("initramfs-*"), *root.glob("System.map-*"), *root.glob("config-*"), *root.glob(".vmlinuz-*")]:
                 p.unlink(missing_ok=True)
