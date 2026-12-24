@@ -7,24 +7,19 @@ jobs:
   probe:
     if: contains(github.event.head_commit.message, 'probe')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v5
+        with:
+          path: /tmp/old.img.zst
+          key: oldfedora-${{ hashFiles('lab/oldfedora.sh', 'lab/standin/**') }}
+          fail-on-cache-miss: true
       - run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf swtpm mtools parted exfat-fuse exfatprogs ntfs-3g >/dev/null 2>&1; sudo chmod 666 /dev/kvm
-          mkdir -p /tmp/r
-          for t in try-3 try; do
-            curl -fsSL -o /tmp/S.iso https://github.com/${{ github.repository }}/releases/download/$t/STUMF-OS.iso
-            sudo lab/ventoy.sh /tmp/S.iso /tmp/v.img; sudo chown "$USER" /tmp/v.img
-            for low in 2G 1800M 1600M; do
-              sed -i "s/max-ram-below-4g=[0-9A-Z]*/max-ram-below-4g=$low/" lab/vm.py
-              python3 - $t-$low <<'P' || true
-          import sys, time; sys.path.insert(0, 'lab'); import vm; from pathlib import Path
-          out = Path('/tmp/r/live-' + sys.argv[1]); v = vm.VM([], out, mem=4096, stick='/tmp/v.img', laptop=True, net=False, size='1280x800')
-          time.sleep(18); v.keys('ret'); time.sleep(3); v.keys('ret')
-          for n in range(12): time.sleep(6); v.picture(f'{n:02d}')
-          v.p.kill()
-          P
-            done
-          done
-          cp lab/keep.sh /tmp/keep.sh; git checkout -q .; bash /tmp/keep.sh /tmp/r "laptop-menu-${{ github.run_number }}"
+          ls -la /tmp/old.img.zst
+          git config user.name sodaro-coder; git config user.email "$(git log -1 --format=%ae)"
+          git checkout -q --orphan oldpc; git rm -rqf .
+          split -b 48M /tmp/old.img.zst p-; sha256sum /tmp/old.img.zst | cut -c1-64 >SHA256
+          git add SHA256; git commit -qm "The made-up old PC of the install tests, in pieces"
+          n=0; for f in p-*; do git add "$f"; n=$((n+1)); if [ $((n % 8)) = 0 ]; then git commit -qm "$f"; git push -q origin oldpc; fi; done
+          git commit -qm "The last piece" || true; git push -q origin oldpc
