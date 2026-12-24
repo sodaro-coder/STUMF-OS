@@ -141,7 +141,8 @@ class VM:
         """Follow the guest script. It can ask for a picture (@@shot name), keys (@@keys meta_l), typing (@@type text), a click (@@click x y) and says @@done."""
         end, seen, ok = time.time() + seconds, 0, None
         while time.time() < end:
-            L = self.log().splitlines()
+            t = self.log()
+            L = t[:t.rfind("\n") + 1].splitlines()              # a line still being written waits for its end
             for ln in L[seen:]:
                 m = re.match(r"@@(\w+) ?(.*)", ln.strip())
                 if not m:

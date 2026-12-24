@@ -1,0 +1,49 @@
+# The same measurements on STUMF OS and on three well-known systems, each in the same virtual machine. By hand, now and then.
+name: Beside other systems
+on:
+  workflow_dispatch: {}
+permissions: {contents: read, actions: read}
+jobs:
+  measure:
+    name: ${{ matrix.id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: stumf-os, dir: "", pick: ""}
+          - {id: fedora-workstation, dir: "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Workstation/x86_64/iso/", pick: "Fedora-Workstation-Live-[^\"<>]*x86_64[^\"<>]*[.]iso"}
+          - {id: ubuntu-desktop, dir: "https://releases.ubuntu.com/26.04/", pick: "ubuntu-26.04[^\"<>]*-desktop-amd64[.]iso"}
+          - {id: linux-mint, dir: "https://mirrors.kernel.org/linuxmint/stable/", pick: "linuxmint-[^\"<>]*-cinnamon-64bit[.]iso"}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The image
+        env: {GH_TOKEN: "${{ github.token }}", DIR: "${{ matrix.dir }}", PICK: "${{ matrix.pick }}"}
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/hostedtoolcache/CodeQL; mkdir -p /tmp/i; cd /tmp/i
+          if [ -z "$DIR" ]; then
+            run="$(gh run list -R "$GITHUB_REPOSITORY" -w image.yml -b main -s success --limit 1 --json databaseId -q '.[0].databaseId')"
+            gh run download -R "$GITHUB_REPOSITORY" "$run" -n iso -D . ; f=$(find . -name '*.iso' | head -1)
+          else
+            case "$DIR" in *linuxmint*) DIR="$DIR$(curl -fsSL "$DIR" | grep -oE 'href="[0-9.]+/"' | grep -oE '[0-9.]+' | sort -V | tail -1)/" ;; esac
+            n=$(curl -fsSL "$DIR" | grep -oE "$PICK" | sort -uV | tail -1); echo "$DIR$n"; curl -fsSL --retry 5 -o "$n" "$DIR$n"; f="$n"
+          fi
+          mv "$f" /tmp/it.iso; ls -la /tmp/it.iso
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          python3 lab/compare.py ${{ matrix.id }} /tmp/it.iso /tmp/out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "beside-${{ matrix.id }}", path: /tmp/out, retention-days: 30}
+  results:
+    name: Keep the numbers
+    needs: measure
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {pattern: "beside-*", path: /tmp/r}
+      - run: lab/keep.sh /tmp/r "beside-${{ github.run_number }}"
