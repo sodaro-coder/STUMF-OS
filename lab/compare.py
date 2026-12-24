@@ -14,7 +14,7 @@ from pathlib import Path
 import vm
 
 SCRIPT = r'''
-L=/run/cmp.log; say() { echo "$*" >/dev/ttyS1; }
+say() { echo "$*" >/dev/ttyS1; }; say ""
 for i in $(seq 240); do pgrep -x "gnome-shell|cinnamon|labwc" >/dev/null && break; sleep 1; done
 say "UP $(cut -d' ' -f1 /proc/uptime)"; sleep 180
 a=($(head -1 /proc/stat)); sleep 30; b=($(head -1 /proc/stat))
