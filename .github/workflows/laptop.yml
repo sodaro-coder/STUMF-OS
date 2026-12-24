@@ -1,0 +1,48 @@
+name: The owner's laptop, one file
+on: {push: {branches: [ask]}}
+permissions: {contents: write, actions: read}
+jobs:
+  start:
+    name: ${{ matrix.f }}, ${{ matrix.d }}${{ matrix.args }}
+    if: "contains(github.event.head_commit.message, 'laptop')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        f: ["try", "51600293750"]
+        d: ["whole", "cut", "hole"]
+        args: ["", " --secure"]
+        exclude:
+          - {f: "try", d: "cut", args: " --secure"}
+          - {f: "try", d: "hole", args: " --secure"}
+          - {f: "51600293750", d: "cut", args: " --secure"}
+          - {f: "51600293750", d: "hole", args: " --secure"}
+    steps:
+      - uses: actions/checkout@v7
+      - env: {GH_TOKEN: "${{ github.token }}", F: "${{ matrix.f }}", D: "${{ matrix.d }}", A: "${{ matrix.args }}"}
+        run: |
+          mkdir -p /tmp/in /tmp/lab
+          if [ "$F" = try ]; then gh release download try -p STUMF-OS.iso -D /tmp/in; else gh run download "$F" -n iso -D /tmp/in; fi
+          ls -l /tmp/in; sha256sum /tmp/in/STUMF-OS.iso
+          [ "$D" = cut ] && truncate -s 700M /tmp/in/STUMF-OS.iso
+          if [ "$D" = hole ]; then n=$(stat -c %s /tmp/in/STUMF-OS.iso); truncate -s 700M /tmp/in/STUMF-OS.iso; truncate -s "$n" /tmp/in/STUMF-OS.iso; fi
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools parted exfat-fuse exfatprogs ntfs-3g >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img; sudo chown "$USER" /tmp/v.img
+          truncate -s 8G /tmp/pc.img; printf 'label: gpt\nsize=100M,type=U\ntype=L\n' | sfdisk -q /tmp/pc.img
+          k="25 ret,6 ret"; [ -n "$A" ] && k="20 ret,3 ret,3 down,1 ret,3 ret,3 down,1 down,1 down,1 ret,3 down,1 ret,3 down,1 ret,3 ret,30 ret,6 ret,8"
+          [ "$D" = whole ] || k="$k,14,3,3,3,4"          # pictures of what a broken copy says, before the PC restarts by itself
+          s=240; [ "$D" = whole ] || s=20
+          python3 lab/vm.py --stick /tmp/v.img --drive /tmp/pc.img --script lab/t_seen.sh --out /tmp/lab --seconds $s --mem 3686 $A --start-keys "$k" || true
+          tail -c 3000 /tmp/lab/console.log | tr -d '\000\033' | tail -20; grep "=+=" /tmp/lab/test.log || echo "=+= it never got up"
+      - uses: actions/upload-artifact@v7
+        with: {name: "laptop-${{ strategy.job-index }}", path: /tmp/lab}
+  keep:
+    needs: start
+    if: always() && needs.start.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {pattern: "laptop-*", path: /tmp/r}
+      - run: lab/keep.sh /tmp/r "laptop-${{ github.run_number }}"
