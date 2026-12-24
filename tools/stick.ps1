@@ -47,7 +47,7 @@
   foreach ($n in 1, 2, 3) {
     # a damaged copy keeps its place under another name, so the next one lands on another part of the stick
     foreach ($f in @(Get-ChildItem -LiteralPath $stick -Recurse -File -Filter *.iso -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'STUMF*' })) {
-      Rename-Item -LiteralPath $f.FullName -NewName ("{0}.{1:HHmmss}.old" -f $f.Name, (Get-Date))
+      Rename-Item -LiteralPath $f.FullName -NewName ("{0}.{1:HHmmssfff}.old" -f $f.Name, (Get-Date))
     }
     if ((Get-Volume -DriveLetter $stick[0]).SizeRemaining -lt (Get-Item -LiteralPath $here).Length + 50MB) { Say "The stick is full. Delete the files on $stick that end in .old, then run this again." Yellow; return }
     robocopy $dl $stick $name /J /R:1 /W:1 /NJH /NJS /NDL | Out-Host
