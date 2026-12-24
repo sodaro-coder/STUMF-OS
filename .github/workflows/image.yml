@@ -85,7 +85,7 @@ jobs:
           python3 -c "import sys;sys.path.insert(0,'lab');from pathlib import Path;import vm;vm.stick_image(Path('/tmp/stick'),Path('/tmp/stick.img'))"
           truncate -s 8G /tmp/pc.img; printf 'label: gpt\nsize=100M,type=U\ntype=L\n' | sfdisk -q /tmp/pc.img
           sha256sum /tmp/pc.img | tee /tmp/before
-          python3 lab/vm.py --stick /tmp/stick.img --drive /tmp/pc.img --script lab/t_live.sh --file lab/lib.sh --out /tmp/lab --seconds 900 ${{ matrix.args }} || r=$?
+          python3 lab/vm.py --stick /tmp/stick.img --drive /tmp/pc.img --script lab/t_live.sh --file lab/lib.sh --file lab/box.sh --out /tmp/lab --seconds 900 ${{ matrix.args }} || r=$?
           grep -E '^(PASS|FAIL|[0-9]+ checks)' /tmp/lab/test.log || true
           sha256sum -c /tmp/before
           exit ${r:-0}
@@ -117,7 +117,7 @@ jobs:
           sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img; sudo chown "$USER" /tmp/v.img; rm /tmp/in/STUMF-OS.iso
           truncate -s 8G /tmp/pc.img; printf 'label: gpt\nsize=100M,type=U\ntype=L\n' | sfdisk -q /tmp/pc.img
           l=$(sudo losetup -fP --show /tmp/pc.img); sudo mkfs.ntfs -f -q "${l}p2"; sudo losetup -d "$l"      # Windows is on it, so its clock is in local time
-          python3 lab/vm.py --clock-behind 5 --stick /tmp/v.img --drive /tmp/pc.img --script lab/t_live.sh --file lab/lib.sh --out /tmp/lab --seconds 900 --mem 4096 ${{ matrix.args }} --start-keys "${{ matrix.keys }}" || r=$?
+          python3 lab/vm.py --clock-behind 5 --stick /tmp/v.img --drive /tmp/pc.img --script lab/t_live.sh --file lab/lib.sh --file lab/box.sh --out /tmp/lab --seconds 900 --mem 4096 ${{ matrix.args }} --start-keys "${{ matrix.keys }}" || r=$?
           grep -E '^(PASS|FAIL|[0-9]+ checks)' /tmp/lab/test.log || true
           sudo lab/ventoy_after.sh /tmp/v.img /tmp/lab || r=1
           exit ${r:-0}
