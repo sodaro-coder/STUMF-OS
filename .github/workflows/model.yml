@@ -61,8 +61,9 @@ jobs:
           mkdir -p /tmp/r; exec > >(tee /tmp/r/no-avx.log) 2>&1
           chmod +x /tmp/llm/llama-server
           curl -fsSL --retry 5 -o /tmp/tiny.gguf https://huggingface.co/ggml-org/tiny-llamas/resolve/main/stories15M-q4_0.gguf
-          cpu=$(qemu-x86_64 -cpu help | grep -oiE 'snowridge|denverton' | sort -r | head -1); echo "imitated processor: $cpu"
-          qemu-x86_64 -cpu "$cpu,-avx,-avx2" /tmp/llm/llama-server --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup >/tmp/log 2>&1 &
+          # Westmere: the newest Intel family without AVX that this imitation knows completely
+          qemu-x86_64 -cpu Westmere /tmp/llm/llama-server --version || { qemu-x86_64 -cpu Westmere -d in_asm -D /tmp/asm /tmp/llm/llama-server --version; tail -12 /tmp/asm; exit 1; }
+          qemu-x86_64 -cpu Westmere /tmp/llm/llama-server --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup >/tmp/log 2>&1 &
           for i in $(seq 100); do curl -fs --unix-socket /tmp/ai.sock http://x/health && break; sleep 2; done
           curl -sS -m 400 --unix-socket /tmp/ai.sock http://x/completion -d '{"prompt": "Once upon a time", "n_predict": 12, "temperature": 0}' >/tmp/answer || true
           head -c 300 /tmp/answer; echo; tail -25 /tmp/log | cut -c1-300
@@ -77,7 +78,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: {id: [qwen3.5-2b, minicpm5-2b, granite-4.2-3b, gemma-4-e2b]}
+      matrix: {id: "${{ fromJSON(github.event_name == 'workflow_dispatch' && '[\"qwen3.5-2b\", \"minicpm5-2b\", \"granite-4.2-3b\", \"gemma-4-e2b\"]' || '[\"gemma-4-e2b\"]') }}"}   # all four by hand; the one we use after every change
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
