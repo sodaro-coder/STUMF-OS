@@ -49,7 +49,7 @@ def raw_home(i: Dict[str, Any]) -> Iterator[Path]:
     for _ in range(20):
         r = run("mount", "-o", f"ro,subvol={i['home_subvol']},rescue=nologreplay,rescue=ignoredatacsums", f"UUID={i['btrfs_uuid']}", RAW)
         if not r.returncode:
-            if "ignoredatacsums" in run("findmnt", "-n", "-o", "OPTIONS,FS-OPTIONS", RAW).stdout:
+            if any(f" {RAW} " in x and "ignoredatacsums" in x for x in Path("/proc/self/mountinfo").read_text().splitlines()):
                 break
             run("umount", RAW)
         # the kernel still has the drive open the ordinary way, and a second look gets the same rules as the first
