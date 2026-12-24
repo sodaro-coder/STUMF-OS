@@ -23,7 +23,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
-from .common import INSTALL, RUN, Stop, must, read_json, run, write_json, write_text
+from .common import INSTALL, RUN, Stop, drop, must, read_json, run, write_json, write_text
 
 TRIES = 2
 ENV_SIZE = 1024
@@ -241,8 +241,7 @@ class Disk:
             raise Stop(f"System {v} is in use, so it stays.")
         p = self.path(v)
         if p.exists():
-            run("btrfs", "property", "set", "-ts", p, "ro", "false")
-            must("btrfs", "subvolume", "delete", p, why=f"The old system {v} couldn't be removed")
+            drop(p, f"The old system {v} couldn't be removed")
         (self.base / "boot" / f"{v}.cfg").unlink(missing_ok=True)
         s = self.state()
         s["systems"].pop(v, None)

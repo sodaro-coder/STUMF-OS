@@ -26,7 +26,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Tuple
 
-from . import boot, keep
+from . import boot, common, keep
 from .common import INSTALL, RUN, VAR, Stop, must, note, only_one, read_json, run, write_json, write_text
 
 STATE = VAR / "space.json"              # where go() is
@@ -453,9 +453,6 @@ class Work:
                 raise Stop(f"{n} belongs to STUMF OS, so it stays.")
             if (self.d.top / n).exists():
                 self.say(f"Removing {x['name']}.")
-                nested = [ln.split(" path ", 1)[1] for ln in run("btrfs", "subvolume", "list", self.d.top).stdout.splitlines() if " path " in ln]
-                for y in sorted((y for y in nested if y.startswith(n + "/")), key=len, reverse=True):
-                    drop(self.d.top / y)
                 drop(self.d.top / n)
 
     # 7
@@ -552,8 +549,7 @@ def _same(now: Path, copy: Path, was: str) -> bool:
 
 
 def drop(p: Path) -> None:
-    run("btrfs", "property", "set", "-ts", p, "ro", "false")
-    must("btrfs", "subvolume", "delete", p, why=f"{p.name} couldn't be removed")
+    common.drop(p, f"{p.name} couldn't be removed")
 
 
 @contextmanager

@@ -24,6 +24,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 13:55 New York: **beside Fedora every part of the story works for the first time**: installed, updated, power cut, a system that can't start, a sick one, going back, a lost startup menu repaired from the
+stick, and "Fedora is exactly as it was" after taking it off. 15 of 19 starts were clean; the four others: two faults of the tests (they followed STUMF's update source, which comes along now; `back` without a name)
+and one real one, taking it off stopped at a folder systemd had made in /var (`common.drop` takes inner ones too). Replace passed twice. Next: both on the build of main, then the release appears.
+
 2026-12-24, 13:30 New York: **the replace story passes, 6 of 6 starts** (branch `ask`, run 51640731400): installed from the stick over a full PC, power cut while the old systems were being removed, went on by itself, every
 kept file, key and count compared, nothing else left on the drive. What it had held back over: STUMF's files outside the home folder (a voice in /opt); they come along at the install now (`keep.bring_away`).
 Beside: 01 to 10 pass. 11 cut the power too late (the test), 12 found that a system without its first program stops at a bare prompt: `95stumf-os/whole.sh` in the startup files restarts the PC instead. Running again.
