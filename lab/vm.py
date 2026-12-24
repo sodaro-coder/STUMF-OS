@@ -34,7 +34,7 @@ WantedBy=multi-user.target
 
 
 class VM:
-    def __init__(self, drives, out: Path, mem=4096, cpus=4, script="", files=(), secure=False, net=True, size="1920x1080", cmdline_serial=True, stick=None, vars_file=None, stick_first=True, bios=False, rtc=""):
+    def __init__(self, drives, out: Path, mem=4096, cpus=4, script="", files=(), secure=False, net=True, size="1920x1080", cmdline_serial=True, stick=None, vars_file=None, stick_first=True, bios=False, rtc="", laptop=False):
         self.out = Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
         self.tmp = Path(tempfile.mkdtemp(prefix="stumf-vm-"))
@@ -73,6 +73,14 @@ class VM:
             a += ["-drive", f"if=virtio,format=raw,file={img},readonly=on",
                   "-smbios", "type=11,value=io.systemd.credential.binary:systemd.extra-unit.lab-test.service=" + base64.b64encode(UNIT.encode()).decode(),
                   "-smbios", "type=11,value=io.systemd.credential.binary:systemd.unit-dropin.multi-user.target=" + base64.b64encode(b"[Unit]\nWants=lab-test.service\n").decode()]
+        if laptop:      # like a small laptop with 4 GB: a security chip (GRUB then reads every file it opens into memory whole), and only 2 GB of the memory below 4 GB
+            a[a.index("-machine") + 1] += ",max-ram-below-4g=2G"
+            self.chip = subprocess.Popen(["swtpm", "socket", "--tpm2", "--tpmstate", f"dir={self.tmp}", "--ctrl", f"type=unixio,path={self.tmp}/chip", "--terminate"])
+            for _ in range(50):
+                if (self.tmp / "chip").exists():
+                    break
+                time.sleep(.1)
+            a += ["-chardev", f"socket,id=chip,path={self.tmp}/chip", "-tpmdev", "emulator,id=tpm0,chardev=chip", "-device", "tpm-crb,tpmdev=tpm0"]
         a += ["-nic", "user,model=virtio-net-pci" if net else "none"]
         self.p = subprocess.Popen(a, stdout=open(self.out / "qemu.log", "w"), stderr=subprocess.STDOUT)
         for _ in range(100):
@@ -211,10 +219,11 @@ if __name__ == "__main__":
     ap.add_argument("--size", default="1920x1080")
     ap.add_argument("--cpus", type=int, default=4)
     ap.add_argument("--bios", action="store_true", help="a PC from before UEFI")
+    ap.add_argument("--laptop", action="store_true", help="a small laptop: a security chip, and half of the memory out of the startup menu's reach")
     ap.add_argument("--clock-behind", type=float, default=0, help="hours the PC's own clock is behind UTC, as Windows leaves it")
     ap.add_argument("--start-keys", default="", help="keys for a startup menu, before the system runs: \"20 ret, 5 ret\" waits 20 s, takes a picture, presses Enter, and so on")
     x = ap.parse_args()
-    vm = VM(x.drive, Path(x.out), mem=x.mem, script=Path(x.script).read_text() if x.script else "", files=x.file, secure=x.secure, stick=x.stick, size=x.size, cpus=x.cpus, bios=x.bios, rtc=time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - x.clock_behind * 3600)) if x.clock_behind else "")
+    vm = VM(x.drive, Path(x.out), mem=x.mem, script=Path(x.script).read_text() if x.script else "", files=x.file, secure=x.secure, stick=x.stick, size=x.size, cpus=x.cpus, bios=x.bios, laptop=x.laptop, rtc=time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(time.time() - x.clock_behind * 3600)) if x.clock_behind else "")
     try:
         for i, k in enumerate(k for k in x.start_keys.split(",") if k.strip()):
             wait, *ks = k.split()

@@ -11,6 +11,12 @@ Nothing on the laptop or the PC is changed by trying it.
 
 STUMF OS looks at its own copy when it starts, and says so on the screen when it's damaged. Ventoy can check the whole file too: pick it, then **File checksum**, SHA256. The right one is under the download.
 
+"You need to load the kernel first": the line above it says why. "Can't allocate kernel" was a fault in files before December 24, 5:30 PM on PCs with a security chip and little memory: take a newer file, or pick **Boot in grub2 mode** in Ventoy. "Bad shim signature", "DOS magic is invalid" or "Can't read kernel" mean that the copy on the stick is damaged. On Windows, with the stick plugged in, this line checks the copy and puts a good one there when it has to. It erases nothing (a damaged copy only gets another name):
+
+```
+irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/stick.ps1 | iex
+```
+
 **An ordinary stick of 8 to 32 GB (everything on it is erased):**
 1. Download `stumf-os-usb.zip`, right-click it, **Extract All**, **Extract**.
 2. Plug the stick in. In **This PC**, check which letter it has and how big it is. Pick the stick, never drive C.

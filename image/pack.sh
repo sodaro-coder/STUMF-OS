@@ -20,8 +20,10 @@ insmod part_msdos
 insmod part_gpt
 insmod fat
 insmod iso9660
+# a small file, never the big one: on a PC with a security chip (TPM) this menu reads every file it opens into memory whole, and the
+# 1.6 GB of rootfs.img left a laptop with 4 GB no room for the kernel ("can't allocate kernel")
 # plain names below, without a drive in front: Ventoy reads this file to find them
-search --no-floppy --set=root --file /LiveOS/rootfs.img
+search --no-floppy --set=root --file /LiveOS/parts
 set args="root=live:LABEL=STUMF-USB rd.live.image rd.live.dir=LiveOS rd.live.squashimg=rootfs.img rd.live.overlay.overlayfs=1 systemd.gpt_auto=0 rd.shell=0 panic=30 rd.luks=0 rd.md=0 rd.dm=0"
 search --no-floppy --set=named --label STUMF-USB
 if [ -z "$named" ]; then
