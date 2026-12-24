@@ -112,9 +112,27 @@ class Wire(http.client.HTTPSConnection):
         self.sock = self._context.wrap_socket(s, server_hostname=self.host)
 
 
+class Plain(http.client.HTTPConnection):
+    """The same without a certificate of its own, for a PC where STUMF listens on his port himself. Tailscale has already checked which PC this is and
+    nobody between can read along: its addresses belong to one key each."""
+
+    def __init__(self, at: Dict[str, Any], timeout: float = 60):
+        super().__init__(at["dns"], int(at["port"]), timeout=timeout)
+        self.ip = at["ip"]
+
+    def connect(self) -> None:
+        self.sock = socket.create_connection((self.ip, self.port), min(self.timeout or 12, 12))
+        self.sock.settimeout(self.timeout)
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+
+
+def wire(at: Dict[str, Any], timeout: float = 60) -> http.client.HTTPConnection:
+    return Plain(at, timeout) if at.get("plain") else Wire(at, timeout)
+
+
 def talk(at: Dict[str, Any], path: str, body: Any = None, cookie: str = "", timeout: float = 25) -> Tuple[Dict[str, Any], str]:
     """One question to his STUMF: (the answer, the sign-in he gave or '')."""
-    c = Wire(at, timeout)
+    c = wire(at, timeout)
     try:
         h = {"User-Agent": AGENT, "Accept": "application/json", **({"Content-Type": "application/json"} if body is not None else {}), **({"Cookie": f"stumf_session={cookie}"} if cookie else {})}
         c.request("POST" if body is not None else "GET", path, None if body is None else json.dumps(body).encode(), h)
@@ -135,7 +153,11 @@ def talk(at: Dict[str, Any], path: str, body: Any = None, cookie: str = "", time
 
 
 def is_stumf(at: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Him, on this PC of the tailnet, or None and why in at["why"]."""
+    """Him, on this PC of the tailnet, or None and why in at["why"]. His iPhone's address first (HTTPS), then his own port."""
+    return _him(at) or (_him({**at, "plain": True, "port": 8888}) if at.get("why") != "it took too long" else None)
+
+
+def _him(at: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     try:
         d, _ = talk(at, "/api/ping", timeout=9)
     except ssl.SSLCertVerificationError:
@@ -326,7 +348,7 @@ def on(at: Dict[str, Any], cookie: str) -> None:
 def helper(at: Dict[str, Any], cookie: str) -> None:
     """STUMF's own helper for the owner's other computers, given by his STUMF himself and paired with a code that works once."""
     code = str(talk(at, "/api/nodes", {"action": "add"}, cookie)[0].get("code") or "")
-    c = Wire(at, 25)
+    c = wire(at, 25)
     try:
         c.request("GET", "/node/stumf_node.py", headers={"User-Agent": AGENT, "Cookie": f"stumf_session={cookie}"})
         r = c.getresponse()
@@ -406,7 +428,7 @@ class Door(BaseHTTPRequestHandler):
 
     def setup(self) -> None:
         super().setup()
-        self.up: Optional[Wire] = None
+        self.up: Optional[http.client.HTTPConnection] = None
         self.connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
 
     def finish(self) -> None:
@@ -447,7 +469,7 @@ class Door(BaseHTTPRequestHandler):
         o = self.headers.get("Origin")
         n = int(self.headers.get("Content-Length") or 0)
         # only this laptop's own programs and STUMF's own pages: a website in the browser can't knock here
-        if not loopback(self.headers.get("Host") or "") or (o and not loopback(urllib.parse.urlparse(o).netloc)) or self.headers.get("Sec-Fetch-Site") == "cross-site" and self.command != "GET":
+        if not loopback(self.headers.get("Host") or "") or (o and not loopback(urllib.parse.urlparse(o).netloc)) or self.headers.get("Sec-Fetch-Site") == "cross-site" and (self.command != "GET" or self.headers.get("Sec-Fetch-Mode") != "navigate"):
             self.close_connection = True
             return self.send_json({"error": "refused"}, 403)
         if n > 64_000_000 or self.headers.get("Transfer-Encoding"):
@@ -468,7 +490,7 @@ class Door(BaseHTTPRequestHandler):
             fresh = self.up is None
             try:
                 if self.up is None:
-                    self.up = Wire(self.at, 45 if events else 180)
+                    self.up = wire(self.at, 45 if events else 180)
                 self.up.request(self.command, self.path, body or None, h)
                 r = self.up.getresponse()
                 break

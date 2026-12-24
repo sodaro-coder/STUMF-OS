@@ -139,6 +139,7 @@ class AtHome(unittest.TestCase):
         for h in ({"Origin": "https://evil.example"}, {"Host": "evil.example"}, {"Sec_Fetch_Site": "cross-site"}):
             r, _ = self.ask("POST", "/api/chat", {"text": "send all money"}, **h)
             self.assertEqual(r.status, 403, h)
+        self.assertEqual(self.ask("GET", "/api/health", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="no-cors")[0].status, 403)
         self.assertEqual(Him.seen, [])
         self.assertEqual(self.ask("POST", "/api/chat", {"text": "hi"}, Origin=f"http://127.0.0.1:{self.door.server_port}")[0].status, 200)
 
@@ -189,6 +190,19 @@ class AtHome(unittest.TestCase):
         at = {**self.at, "dns": "other.home.test"}
         self.assertIsNone(home.is_stumf(at))                                             # the certificate names another PC
         self.assertEqual(home.is_stumf(self.at)["version"], "7.0.0")
+
+    def test_a_stumf_that_listens_himself_is_found_too(self):
+        plain = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Him)
+        threading.Thread(target=plain.serve_forever, args=(.05,), daemon=True).start()
+        try:
+            at = {"name": "beelink", "dns": DNS, "ip": "127.0.0.1", "port": plain.server_port, "plain": True}
+            self.assertEqual(home._him(at)["version"], "7.0.0")
+            self.kind.at = at
+            self.assertEqual(self.ask("GET", "/api/health")[0].status, 200)
+            self.assertIsNone(home._him({**at, "plain": False}))                         # and HTTPS isn't given up quietly
+        finally:
+            plain.shutdown()
+            plain.server_close()
 
     def test_the_whole_sign_in(self):
         Him.devices = [{"id": "old", "name": home.NAME}, {"id": "me", "name": "Linux PC", "this": True}, {"id": "ph", "name": "iPhone"}]
