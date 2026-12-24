@@ -1,0 +1,16 @@
+name: Use the next file for trying
+# The release `next` becomes `try`. Only by hand: the file under `try` never changes while somebody downloads it.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release view next >/dev/null
+          gh release delete try --yes --cleanup-tag 2>/dev/null || true
+          gh release edit next --tag try --target lab; git push -q origin :refs/tags/next 2>/dev/null || true

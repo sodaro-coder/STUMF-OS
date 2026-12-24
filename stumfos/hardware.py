@@ -222,6 +222,9 @@ def stick() -> Optional[Row]:
     if not live.is_live():
         return None
     w = live.whole()
+    if w:
+        from .health import notify
+        notify("This copy of STUMF OS is damaged. Download STUMF-OS.iso again and copy it to the stick.")
     return "The system on the stick", "bad" if w else "ok", (w or "every file is whole") + (", started through Ventoy" if live.by_ventoy() else "")
 
 

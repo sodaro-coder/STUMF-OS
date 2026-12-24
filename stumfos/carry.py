@@ -174,7 +174,7 @@ def inventory(home: Path, app: Optional[Path] = None, more: Iterable[str] = (), 
     L: List[Tuple[Path, str]] = []
     for f in keep._walk(d):
         rel = str(f.relative_to(d))
-        if not SKIP.search(rel):
+        if not SKIP.search(rel) and not keep.ASIDE.search(rel):
             L.append((f, next((g for rx, g in KINDS if re.search(rx, rel, re.I)), OTHER)))
     for rel, _n in OUTSIDE:
         p = home / rel

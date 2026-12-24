@@ -50,12 +50,16 @@ def read(f: Path) -> Optional[Dict[str, Any]]:
             "group": next((g for g, k in GROUPS if any(x in cats for x in k)), "System"), "words": (e.get("Keywords") or "").replace(";", " ")}
 
 
+STICK_ONLY = ("stumf-install-pc", "stumf-safe-copy")               # they work on the PC the stick was put into
+
+
 def listing(hidden: bool = False) -> List[Dict[str, Any]]:
     seen: Dict[str, Dict[str, Any]] = {}
+    live = os.path.isdir("/run/initramfs/live/LiveOS")
     for d in folders():
         if d.is_dir():
             for f in sorted(d.rglob("*.desktop")):
-                if f.stem not in seen:
+                if f.stem not in seen and (live or f.stem not in STICK_ONLY):
                     a = read(f)
                     if a:
                         seen[f.stem] = a

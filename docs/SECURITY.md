@@ -16,6 +16,8 @@ Also:
 * Files a new system has but the old one doesn't know get their SELinux label on its first start by its own rules. Protection isn't switched off for the install.
 * Secure Boot works with Fedora's own signed startup files, no keys to add.
 * The emergency stop is a command, a key and a button that don't need AI, the internet or STUMF's server (`stumf-os stop-stumf`).
+* The locked copy on the stick (`stumfos/safecopy.py`) is made with restic (AES-256, every piece signed, scrypt for the passphrase). The passphrase goes to it through its own environment, never an argument, a file or a log; the
+  PC's drive stays read-only while it's made. STUMF can't start it, open it, or see the window that asks for the passphrase.
 * The USB stick sets every drive of the PC to read-only in the kernel, has its own empty data, and is not signed in to Tailscale.
 * This public repository holds no keys, nothing personal and no STUMF V3 code. V3's updates come from his private repository with his own sign-in.
 

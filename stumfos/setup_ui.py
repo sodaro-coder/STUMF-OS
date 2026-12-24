@@ -1,7 +1,8 @@
 """Install STUMF OS, in a window: what stays, what goes, and buttons. The work is done by the same program as in a terminal (`stumf-os
 install-pc --window`, onto.py), which this only talks to: one line of JSON each way. Closing the window before the last step changes nothing.
 
-Erasing takes the word ERASE typed here by the owner. STUMF can neither see nor use this window (his core/guard.py knows its name)."""
+The same window saves a locked copy of STUMF onto the stick (`stumf-os setup copy`, safecopy.py): the passphrase goes straight to that program and
+is never shown, kept or written down. Erasing takes the word ERASE typed here by the owner. STUMF can neither see nor use this window (his core/guard.py knows its name)."""
 from __future__ import annotations
 
 import json
@@ -17,7 +18,7 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
                                QVBoxLayout, QWidget)
 
-TITLE = "Install STUMF OS"
+TITLE, COPY = "Install STUMF OS", "Save a copy of STUMF"
 CSS = """* { font-family: "Inter", "Noto Sans"; font-size: 17px; color: #e6f6fb; }
 QWidget#w { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #04111a, stop:1 #020609); }
 QLabel { background: transparent; } QLabel#h { font-size: 32px; font-weight: 700; } QLabel#s { font-size: 21px; font-weight: 600; } QLabel#dim { color: #9fc3cf; } QLabel#good { color: #6ff0b0; } QLabel#red { color: #ff9c92; }
@@ -57,10 +58,11 @@ def button(t: str, f: Callable[[], Any], name: str = "") -> QPushButton:
 
 
 class Setup(QWidget):
-    def __init__(self, cmd: Optional[List[str]] = None):
+    def __init__(self, cmd: Optional[List[str]] = None, title: str = TITLE):
         super().__init__()
+        self.title = title
         self.setObjectName("w")
-        self.setWindowTitle(TITLE)
+        self.setWindowTitle(title)
         self.setStyleSheet(CSS)
         self.resize(1080, 700)
         self.said: List[str] = []
@@ -104,7 +106,7 @@ class Setup(QWidget):
             if L and hasattr(self, "now") and (self.working or len(L[-1]) < 90):
                 self.now.setText(L[-1])
         elif k == "ask":
-            {"way": self.choose, "erase": self.review, "install": self.beside}.get(str(d.get("kind")), self.other)(d)
+            {"way": self.choose, "erase": self.review, "install": self.beside, "lock": self.lock, "saved": self.saved, "failed": self.failed, "damaged": self.damaged}.get(str(d.get("kind")), self.other)(d)
         elif k == "along":
             self.lines = d.get("lines") or []
         elif k == "work":
@@ -176,8 +178,92 @@ class Setup(QWidget):
             v.addStretch(1)
             v.addWidget(button("Choose this", lambda n=n: self.pick(n), name))
             h.addWidget(c, 1)
-        self.page(h, label("Either way every API key, sign-in, setting, memory and file of STUMF comes along. It's read and listed before anything changes.", "good"), None, self.row(button("Stop", self.close)),
+        self.page(h, label("Either way every API key, sign-in, setting, memory and file of STUMF comes along. It's read and listed before anything changes.", "good"),
+                  self.copy_first(bool(d.get("saved"))), None, self.row(button("Stop", self.close)),
                   title="This is your PC", sub=f"STUMF is on {pc.get('model', 'this drive')} ({gb(pc.get('size') or 0)}), in {short(pc.get('name'))}, account {pc.get('user', '')}.")
+
+    def copy_first(self, done: bool) -> QFrame:
+        c = QFrame()
+        c.setObjectName("card")
+        h = QHBoxLayout(c)
+        h.setContentsMargins(28, 16, 20, 16)
+        h.setSpacing(20)
+        t = label("A locked copy of STUMF is on the stick. It was read back and matches." if done else "First save a locked copy of STUMF onto this stick, with every key and every change that is only on this PC.", "good" if done else "")
+        t.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        h.addWidget(t, 1)
+        h.addWidget(button("Save another copy" if done else "Save a locked copy", lambda: self.answer("3"), "" if done else "go"))
+        return c
+
+    def lock(self, d: Dict[str, Any]) -> None:
+        least, (one, two) = int(d.get("least") or 10), (QLineEdit(), QLineEdit())
+        says = label("", "dim")
+        go = button("Save the copy", lambda: send(), "go")
+        for x, t in ((one, "Passphrase"), (two, "The same once more")):
+            x.setEchoMode(QLineEdit.EchoMode.Password)
+            x.setPlaceholderText(t)
+            x.setAccessibleName(t)
+            x.setMaximumWidth(560)
+            x.textChanged.connect(lambda _t: fresh())
+            x.returnPressed.connect(lambda: send() if go.isEnabled() else two.setFocus())
+        see = QCheckBox("Show what I type")
+        see.toggled.connect(lambda on: [x.setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password) for x in (one, two)])
+
+        def fresh() -> None:
+            a, b = one.text(), two.text()
+            go.setEnabled(len(a) >= least and a == b)
+            says.setText(f"At least {least} letters. A few words are easy to remember." if len(a) < least else "Type it once more." if not b else "The two aren't the same yet." if a != b else "Ready.")
+
+        def send() -> None:
+            a = one.text()
+            one.clear()
+            two.clear()
+            self.answer(a)
+            self.wait("Saving a locked copy of STUMF", "It's copied to the stick, then read back and compared. Nothing on this PC is changed. Leave the stick in.")
+        back = button("Back", lambda: self.answer("")) if d.get("back") else button("Stop", self.close)
+        pc = d.get("pc") or {}
+        self.page(one, two, see, says, label("Write it down somewhere safe. Without it nobody can open the copy, and it can't be found again.", "red"), None, self.row(back, go),
+                  title="Pick a passphrase", sub=f"It locks the copy of STUMF from {pc.get('model', 'this drive')}, account {pc.get('user', '')}, with every key in it. The copy stays on this stick only.")
+        fresh()
+        one.setFocus()
+
+    def saved(self, d: Dict[str, Any]) -> None:
+        bad = d.get("damaged") or []
+        on = button("Go on", lambda: self.answer(""), "go") if d.get("back") else button("Close", self.close, "go")
+        t = str(d.get("words") or "")
+        if not d.get("back"):
+            self.answer("")
+            self.ended = True
+        self.page(scroll(top(label(t))), self.row(on), title="The copy is safe on the stick" if not bad else f"The copy is on the stick, and {len(bad)} files on this PC are damaged")
+
+    def failed(self, d: Dict[str, Any]) -> None:
+        self.page(scroll(top(label(str(d.get("why") or "")))), self.row(button("Back", lambda: self.answer(""), "go")), title="No copy was made", sub="Nothing on this PC was changed.")
+
+    def damaged(self, d: Dict[str, Any]) -> None:
+        L, can = d.get("list") or [], int(d.get("can") or 0)
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 8, 0)
+        v.setSpacing(8)
+        for x in L[:300]:
+            r = QFrame()
+            r.setObjectName("row")
+            q = QVBoxLayout(r)
+            q.setContentsMargins(16, 10, 16, 10)
+            q.setSpacing(4)
+            q.addWidget(label(x["name"], "s"))
+            q.addWidget(label(x["why"][:1].upper() + x["why"][1:] + "."))
+            q.addWidget(label(f"Found: {x['is']}." if x.get("is") else "No whole copy was found.", "good" if x.get("is") else "red"))
+            v.addWidget(r)
+        v.addStretch(1)
+
+        def send(a: str, title: str, sub: str) -> None:
+            self.answer(a)
+            self.wait(title, sub)
+        bs = [button("Stop", self.close, "" if can else "go"), button("Go on without these", lambda: send("GO", "Going on", "Nothing is changed yet."))]
+        if can:
+            bs.append(button(f"Put the {can} whole {'one' if can == 1 else 'ones'} in place", lambda: send("MEND", "Putting whole copies in place", "The damaged files stay beside them."), "go"))
+        self.page(scroll(w), self.row(*bs), title=f"{len(L)} of STUMF's {'file' if len(L) == 1 else 'files'} can't be read",
+                  sub="Nothing has been changed. A damaged file is never thrown away: it stays beside the whole one.")
 
     def pick(self, n: str) -> None:
         self.way = n
@@ -320,11 +406,11 @@ class Setup(QWidget):
         if good:
             self.page(label(t), None, self.row(button("Later", self.close), button("Restart now", lambda: QProcess.startDetached("systemctl", ["reboot"]), "go")), title="STUMF OS is on this PC")
         else:
-            self.page(scroll(top(label(t))), self.row(button("Close", self.close, "go")), title="Nothing was installed" if t != "Nothing was changed." else "Nothing was changed")
+            self.page(scroll(top(label(t))), self.row(button("Close", self.close, "go")), title="No copy was made" if self.title == COPY else "Nothing was installed" if t != "Nothing was changed." else "Nothing was changed")
 
     def closeEvent(self, e: Any) -> None:
         if self.working and not self.ended:
-            QMessageBox.information(self, TITLE, "It's installing. Wait until it says it's ready.")
+            QMessageBox.information(self, self.title, "It's installing. Wait until it says it's ready.")
             e.ignore()
             return
         if self.p.state() != QProcess.ProcessState.NotRunning and not self.ended:
@@ -360,9 +446,10 @@ def scroll(w: QWidget) -> QScrollArea:
 
 def main(a: List[str]) -> int:
     app = QApplication(sys.argv[:1])
-    app.setDesktopFileName("stumf-install-pc")
+    copy = a[:1] == ["copy"]
+    app.setDesktopFileName("stumf-safe-copy" if copy else "stumf-install-pc")
     app.setFont(QFont("Noto Sans"))
-    w = Setup(a or ["/usr/bin/sudo", "stumf-os", "install-pc", "--window"])           # the stick's account has no password
+    w = Setup(["/usr/bin/sudo", "stumf-os", "safe-copy" if copy else "install-pc", "--window"] if copy or not a else a, COPY if copy else TITLE)           # the stick's account has no password
     w.show()
     return app.exec()
 

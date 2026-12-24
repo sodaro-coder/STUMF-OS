@@ -5,3 +5,4 @@ chroot "$1" dracut --force --no-hostonly --reproducible --zstd --kver "$2" --add
     --omit "plymouth nfs iscsi multipath lvm mdraid crypt dm-raid" "/usr/lib/modules/$2/initramfs.img"
 list="$(chroot "$1" lsinitrd "/usr/lib/modules/$2/initramfs.img")"
 [[ "$list" == *pre-pivot/99-whole.sh* ]] || { echo "the look at the system before it starts isn't in the startup files"; exit 1; }     # without it a broken system would stop at a bare prompt
+[[ "$list" == *dmsquash-live-root.fedora* && "$list" == *stumf-os-damaged.sh* ]] || { echo "the look at the stick isn't in the startup files"; exit 1; }

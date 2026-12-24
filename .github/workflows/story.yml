@@ -50,7 +50,7 @@ jobs:
         run: |
           zstd -q -d --sparse /tmp/old.img.zst -o /tmp/old.img
           mkdir -p /tmp/stick && (cd /tmp/stick && unzip -q /tmp/built/stumf-os-usb.zip) && rm -rf /tmp/built
-          python3 -c "import sys;sys.path.insert(0,'lab');from pathlib import Path;import vm;vm.stick_image(Path('/tmp/stick'),Path('/tmp/stick.img'))"; rm -rf /tmp/stick
+          python3 -c "import sys;sys.path.insert(0,'lab');from pathlib import Path;import vm;vm.stick_image(Path('/tmp/stick'),Path('/tmp/stick.img'),4500)"; rm -rf /tmp/stick
           python3 lab/story.py --disk /tmp/old.img --stick /tmp/stick.img --out /tmp/story ${{ matrix.args }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - uses: actions/upload-artifact@v7
         if: always()

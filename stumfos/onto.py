@@ -8,20 +8,23 @@ STUMF answering from his own data (space.py). Until then the old system is still
 A PC without his STUMF on it (the laptop) is never offered either one: there STUMF OS can only be tried."""
 from __future__ import annotations
 
+import getpass
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List
 
-from . import boot, carry, health, keep, live, space
+from . import boot, carry, health, keep, live, safecopy, space
 from .common import RUN, Stop, must, note, read_json, run, write_json, write_text
 
 AT = RUN / "pc"
+FOUND = RUN / "found"                            # whole versions of damaged files, on their way into place
 IMAGE = live.STICK / "LiveOS/rootfs.img"
 NEED = 9 << 30
 
@@ -152,7 +155,15 @@ class Words:
         print(t, flush=True)
 
     def ask(self, q: str, kind: str = "", **more: Any) -> Any:
-        return input(q)
+        try:
+            if kind != "lock" or not sys.stdin.isatty():
+                return input(q)
+            a = getpass.getpass(q)                   # not shown while he types it, so he types it twice
+            if a and getpass.getpass("The same once more: ") != a:
+                raise Stop("The two weren't the same. Nothing was copied.")
+            return a
+        except EOFError:
+            return ""
 
     def show(self, kind: str, **more: Any) -> None:
         pass
@@ -223,12 +234,77 @@ def hand_over(i: Dict[str, Any], s: Dict[str, Any]) -> None:
         write_json(v / "space.json", s, 0o600)
 
 
+def whole_ones(i: Dict[str, Any], wrong: List[Dict[str, Any]]) -> None:
+    """For each file that can't be trusted: is there a whole one to put in its place? First what lies on the drive past its own check, when
+    that makes sense from end to end (nothing is newer), then the newest whole copy in STUMF's own backups."""
+    shutil.rmtree(FOUND, ignore_errors=True)
+    L = [x for x in wrong if not x.get("key") and "drive can't read" in x["why"]]
+    if L:
+        try:
+            with safecopy.raw_home(i) as h:
+                for x in L:
+                    f = h / x["path"]
+                    if f.is_file() and f.stat().st_size < shutil.disk_usage(RUN).free * .4 and not safecopy.raw_copy(f, FOUND / x["path"]) and safecopy.sound(FOUND / x["path"], x["path"]):
+                        x["from"], x["is"] = str(FOUND / x["path"]), "the same file, read past the drive's own check: it's whole"
+                    else:
+                        (FOUND / x["path"]).unlink(missing_ok=True)
+        except Stop:
+            pass
+    for x in wrong:
+        if not x.get("from") and x.get("copy"):
+            x["from"], x["is"] = x["copy"], "a whole copy from " + time.strftime("%b %-d, %-I:%M %p", time.localtime(x["copy_t"]))
+
+
 def comes_along(i: Dict[str, Any], ask: Callable[..., Any] = Words().ask, say: Callable[[str], None] = Words().say) -> Dict[str, Any]:
-    """Every key and everything else of STUMF on that PC, read before anything is changed."""
-    with opened(i, False):
-        home = AT / "home" / i["user"]
-        app = home / "stumf/STUMF.v2"
-        r = carry.before(home, app if app.exists() else None, say=say, ask=ask, root=AT)
+    """Every key and everything else of STUMF on that PC, read before anything is changed. What the drive can't read is named; where a whole
+    copy is found he can have it put in place, and the damaged one stays beside it."""
+    say("Reading and opening everything of STUMF. Nothing is changed.")
+    mended = False
+    while True:
+        with opened(i, False):
+            home = AT / "home" / i["user"]
+            app = home / "stumf/STUMF.v2"
+            r = carry.inventory(home, app if app.exists() else None, root=AT)
+            code = safecopy.code_state(app)
+            for x in r["wrong"]:
+                if x.get("copy"):
+                    x["copy_t"] = os.stat(x["copy"]).st_mtime
+        carry.show(r, say)
+        if code:
+            say("\n" + safecopy.code_line(code))
+        if not r["wrong"]:
+            break
+        whole_ones(i, r["wrong"])
+        can = [x for x in r["wrong"] if x.get("from")]
+        say(f"\nTHIS CAN'T BE READ ({len(r['wrong'])})")
+        L = [{"name": x["name"] if x.get("key") else x["path"], "why": x["why"], "is": x.get("is", "")} for x in r["wrong"]]
+        for x in L:
+            say(f"  {x['name']}: {x['why']}" + (f". Found: {x['is']}" if x["is"] else ". No whole copy was found"))
+        q = (f"\nType MEND to put the {len(can)} whole ones in place (the damaged ones stay beside them), GO" if can and not mended else "\nType GO") + " to go on without these, or press Enter to stop: "
+        a = str(ask(q, "damaged", list=L, can=len(can) if not mended else 0)).strip()
+        if a == "MEND" and can and not mended:
+            live.unlock(i["drive"])
+            with opened(i, False) as root:        # the copies in his backups lie on that drive: out of it first, it can't be open both ways
+                for x in can:
+                    if x["from"].startswith(str(root)):
+                        t = FOUND / x["path"]
+                        t.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(x["from"], t)
+                        x["from"] = str(t)
+            with opened(i, True):
+                for x in can:
+                    keep.put_copy(Path(x["from"]), AT / "home" / i["user"] / x["path"], i["uid"])
+            shutil.rmtree(FOUND, ignore_errors=True)
+            live.protect_drives()
+            note("live", f"Put {len(can)} whole copies in the place of damaged files of STUMF.", True)
+            say(f"{len(can)} whole copies are in place. Reading everything once more.")
+            mended = True
+            continue
+        shutil.rmtree(FOUND, ignore_errors=True)
+        if a != "GO":
+            raise Stop(f"{len(r['wrong'])} of STUMF's files or keys can't be read, so nothing was installed" + (". The whole copies you chose are in place." if mended else " or changed."))
+        r["accepted"] = [x["path"] for x in r["wrong"] if not x.get("key")]          # one key that didn't open doesn't excuse the whole settings file
+        break
     if r.get("code"):
         r["code"]["dir"] = f"{i['home_path']}/stumf/STUMF.v2"
     return r
@@ -289,6 +365,25 @@ def main(a: List[str] = ()) -> int:
         return 1
 
 
+def choose(i: Dict[str, Any], w: Words) -> str:
+    """1, 2 or '' to stop. A locked copy on the stick can be made first, as often as he likes."""
+    w.say(f"This is your PC: STUMF is on {i['model']} ({gb(i['size'])}), in {i['name']}, account {i['user']}.\n")
+    saved = False
+    while True:
+        w.say("  1. Beside Fedora. Nothing is erased. You pick STUMF OS or Fedora when the PC starts.")
+        w.say("  2. Instead of everything. Keeps STUMF and all he uses, erases the other systems and your other files.")
+        w.say("     You see the whole list first. They're erased only after STUMF OS has started well on this PC.")
+        w.say("  3. First save a locked copy of STUMF onto this stick." + (" (done)" if saved else ""))
+        a = str(w.ask("\nNumber (Enter: stop): ", "way", pc={k: i[k] for k in ("model", "size", "name", "user")}, saved=saved)).strip()
+        if a != "3":
+            return a if a in ("1", "2") else ""
+        try:
+            saved = safecopy.offer(i, w, True) or saved
+        except Stop as e:
+            w.say(str(e))
+            w.ask("Press Enter to go back: ", "failed", why=str(e))
+
+
 def talk(w: Words) -> int:
     say = w.say
     say("INSTALL STUMF OS\n")
@@ -310,12 +405,8 @@ def talk(w: Words) -> int:
     i = L[0]
     if i["installed"]:
         raise Stop("STUMF OS is on this PC already. It updates itself. If it doesn't start, use Repair.")
-    say(f"This is your PC: STUMF is on {i['model']} ({gb(i['size'])}), in {i['name']}, account {i['user']}.\n")
-    say("  1. Beside Fedora. Nothing is erased. You pick STUMF OS or Fedora when the PC starts.")
-    say("  2. Instead of everything. Keeps STUMF and all he uses, erases the other systems and your other files.")
-    say("     You see the whole list first. They're erased only after STUMF OS has started well on this PC.")
-    a = str(w.ask("\nNumber (Enter: stop): ", "way", pc={k: i[k] for k in ("model", "size", "name", "user")})).strip()
-    if a not in ("1", "2"):
+    a = choose(i, w)
+    if not a:
         say("Nothing was changed.")
         w.show("stop", t="Nothing was changed.")
         return 1
