@@ -1,0 +1,162 @@
+[
+ {
+  "start": "01-fedora-before",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 21,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "02-install-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 19,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "03-fedora-unharmed",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 4,
+  "failed": []
+ },
+ {
+  "start": "04-install",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 41,
+  "passed": 8,
+  "failed": []
+ },
+ {
+  "start": "05-first-start",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 61,
+  "passed": 22,
+  "failed": []
+ },
+ {
+  "start": "06-fedora-is-default",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "07-back-in-stumfos",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 49,
+  "passed": 20,
+  "failed": [
+   "a good STUMF update installs through STUMF's own updater ::  "
+  ]
+ },
+ {
+  "start": "08-system-update",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 57,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "09-updated",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 18,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "10-update-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 35,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "11-after-the-cut",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 33,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "12-broken-system-goes-back",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 47,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "13-sick-system-goes-back",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 46,
+  "passed": 2,
+  "failed": []
+ },
+ {
+  "start": "14-go-back-by-hand",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 52,
+  "passed": 2,
+  "failed": [
+   "the menu starts it next ::  "
+  ]
+ },
+ {
+  "start": "15-menu-lost",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 15,
+  "passed": 2,
+  "failed": []
+ },
+ {
+  "start": "16-stick-repairs",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 28,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "17-back-after-the-stick",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 31,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "18-remove",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 16,
+  "passed": 1,
+  "failed": [
+   "STUMF OS came off"
+  ]
+ },
+ {
+  "start": "19-fedora-as-before",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 16,
+  "passed": 3,
+  "failed": [
+   "nothing of STUMF OS is left ::  "
+  ]
+ }
+]
