@@ -30,6 +30,7 @@ DEFAULTS: Dict[str, Any] = {
     "max_temp": 78,              # no heavy work above this many degrees
     "keep_systems": 3,           # systems kept to go back to (the running one, the last good one, the next one)
     "home_snapshots": True,      # hourly copies of the home folder that cost almost no room, to undo a delete
+    "tailscale_server": "",      # only for an owner who runs his own sign-in server for Tailscale; empty is Tailscale's own
     "fedora_default": True,      # the PC starts the old Fedora unless STUMF OS is picked
 }
 
