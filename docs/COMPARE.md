@@ -43,5 +43,5 @@ Measured 2026-12-24, all started from their own stick image. STUMF himself is no
 | An assistant that sees the screen when asked, runs the PC, talks and works by himself | In | No |
 
 ## Which PCs
-One file starts PCs with a 64-bit Intel or AMD processor, with UEFI (Secure Boot on or off) or from before UEFI. The smallest that passes is in `lab`, folders `sizes-*`.
+One file starts PCs with a 64-bit Intel or AMD processor, with UEFI (Secure Boot on or off) or from before UEFI. The smallest that passes every check has 1.5 GB of memory and one processor; STUMF himself ran as its desktop there too, with two processors. The runs are in `lab`, folders `sizes-*`.
 It can't start 32-bit PCs, Apple's own chips, Raspberry Pi and other ARM boards, or phones: they need programs built for another processor. A phone uses STUMF through its browser. An ARM version is written down as a later step: the same `image/build.sh` with Fedora's ARM packages, plus each board's own startup files.
