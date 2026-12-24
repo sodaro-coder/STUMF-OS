@@ -112,5 +112,28 @@ class Whole(unittest.TestCase):
         self.assertNotIn("enc:v1", json.dumps(c))
 
 
+class Away(unittest.TestCase):
+    def test_what_he_uses_elsewhere_comes_along(self):
+        with tempfile.TemporaryDirectory() as t:
+            old, new, home = Path(t, "old"), Path(t, "new"), Path(t, "home/aj")
+            for f, x in (("opt/stumf-voice/voice.onnx", "v"), ("opt/tool/bin/run", "r"), ("opt/google/chrome/chrome", "big"), ("usr/local/bin/helper", "h"), ("srv/list.csv", "1"), ("etc/passwd", "p")):
+                (old / f).parent.mkdir(parents=True, exist_ok=True)
+                (old / f).write_text(x)
+            (new / "usr/local/bin").mkdir(parents=True)
+            (home / ".stumf").mkdir(parents=True)
+            (home / ".stumf/config.json").write_text(json.dumps({"tool": "/opt/tool", "browser": "/opt/google/chrome/chrome", "path": "/usr/local/bin:/usr/bin", "h": "/usr/local/bin/helper", "l": "/srv/list.csv", "p": "/etc/passwd"}))
+            os.symlink("/opt/stumf-voice/voice.onnx", home / ".stumf/voice.onnx")
+            L = keep.Keep(home, "/home/aj", old).away()
+            self.assertEqual(keep.bring_away(L, old, home, "/home/aj", new, os.getuid()), [])
+            got = lambda p: os.readlink(new / p) if os.path.islink(new / p) else None  # noqa: E731
+            for p in ("opt/stumf-voice/voice.onnx", "opt/tool", "usr/local/bin/helper", "srv/list.csv"):
+                self.assertEqual(got(p), f"/home/aj/stumf-from-fedora/{p}")
+                self.assertTrue((home / "stumf-from-fedora" / p).exists())
+            self.assertEqual(sorted(os.listdir(new / "opt")), ["stumf-voice", "tool"])
+            self.assertFalse(os.path.islink(new / "usr/local/bin"))
+            (home / "stumf-from-fedora/srv/list.csv").write_text("newer")               # a second time changes nothing he has by now
+            keep.bring_away(L, old, home, "/home/aj", new, os.getuid())
+            self.assertEqual((home / "stumf-from-fedora/srv/list.csv").read_text(), "newer")
+
 if __name__ == "__main__":
     unittest.main()

@@ -255,6 +255,17 @@ class Install:
         for d in ("dev", "proc", "sys", "run", "home", "tmp", "boot"):
             (new / d).mkdir(exist_ok=True)
 
+    def outside(self, new: Path) -> None:
+        """What STUMF uses outside the home folder (a voice in /opt, for one). Nothing is taken away from the old Fedora."""
+        from stumfos import keep
+        home = Path(self.u.pw_dir)
+        L = keep.Keep(home, self.u.pw_dir).away()
+        bad = keep.bring_away(L, Path("/"), home, self.u.pw_dir, new, self.u.pw_uid)
+        if L:
+            say(f"{len(L) - len(bad)} of STUMF's files outside the home folder come along.")
+        if bad:
+            raise Stop(f"{bad[0]}, which STUMF uses, couldn't be copied. The PC starts as before.")
+
     def check(self, new: Path) -> None:
         """The new system's own checks, run with its own programs, and STUMF himself on it, before the PC can start it."""
         from stumfos import labels, osupdate
@@ -327,6 +338,7 @@ class Install:
             new = self.copy()
             say("3/5 Taking your account, Wi-Fi, printers and Tailscale along.")
             self.settle(new)
+            self.outside(new)
             say("4/5 Testing the new system and STUMF on it.")
             self.check(new)
             say("5/5 Adding it to the startup menu.")
