@@ -8,10 +8,12 @@ STUMF answering from his own data (space.py). Until then the old system is still
 A PC without his STUMF on it (the laptop) is never offered either one: there STUMF OS can only be tried."""
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List
@@ -144,16 +146,56 @@ def show(lk: Dict[str, Any], say: Callable[[str], None] = print) -> None:
         say("SIGN IN AGAIN   " + x)
 
 
-def replace_plan(i: Dict[str, Any], ask: Callable[[str], str] = input, say: Callable[[str], None] = print) -> Dict[str, Any]:
+class Words:
+    """The installer in a terminal: it says things and asks."""
+    def say(self, t: str = "") -> None:
+        print(t, flush=True)
+
+    def ask(self, q: str, kind: str = "", **more: Any) -> Any:
+        return input(q)
+
+    def show(self, kind: str, **more: Any) -> None:
+        pass
+
+
+class Window(Words):
+    """The same installer with a window in front (setup_ui.py): one line of JSON for everything it says, asks and shows, one for each answer."""
+    def _out(self, **d: Any) -> None:
+        print("\x01" + json.dumps(d), flush=True)
+
+    def say(self, t: str = "") -> None:
+        self._out(k="say", t=t)
+
+    def ask(self, q: str, kind: str = "", **more: Any) -> Any:
+        self._out(k="ask", t=q.strip(), kind=kind, **more)
+        r = json.loads(sys.stdin.readline() or '""')
+        return r if isinstance(r, dict) else str(r)
+
+    def show(self, kind: str, **more: Any) -> None:
+        self._out(k=kind, **more)
+
+
+def replace_plan(i: Dict[str, Any], ask: Callable[..., Any] = Words().ask, say: Callable[[str], None] = Words().say) -> Dict[str, Any]:
     """Show it, let him add files to keep, and take his ERASE. Nothing is changed here."""
     extra: List[str] = []
+    off: List[str] = []                              # systems he wants to keep (only the window offers that)
     while True:
         say("\nLooking through this PC. This can take a few minutes. Nothing is changed.")
         with opened(i, False):
             lk = space.look(extra, lambda t: say("  " + t))
             show(lk, say)
             say("\nType the place of a file or folder to keep it too, like Documents/Taxes. Type ALL to read every file that goes.")
-            a = ask("Type ERASE to go on, or press Enter to stop: ").strip()
+            a = ask("Type ERASE to go on, or press Enter to stop: ", "erase", list=lk, off=off)
+            if isinstance(a, dict):                  # from the window: what he ticked, and the word he typed there
+                more = [r for r in map(str, a.get("keep") or []) if r and r not in extra and os.path.lexists(AT / "home" / i["user"] / r) and ".." not in r.split("/")]
+                off = [str(x) for x in a.get("off") or []]
+                extra += more
+                if not more and a.get("word") == "ERASE":
+                    return space.confirm(lk["id"], True, [x["id"] for x in lk["systems"] if x["pick"] and x["id"] not in off], wait=True)
+                if not more:
+                    raise Stop("Nothing was changed.")
+                continue
+            a = a.strip()
             if a == "ERASE":
                 return space.confirm(lk["id"], True, [x["id"] for x in lk["systems"] if x["pick"]], wait=True)
             if a == "ALL":
@@ -181,7 +223,7 @@ def hand_over(i: Dict[str, Any], s: Dict[str, Any]) -> None:
         write_json(v / "space.json", s, 0o600)
 
 
-def comes_along(i: Dict[str, Any], ask: Callable[[str], str] = input, say: Callable[[str], None] = print) -> Dict[str, Any]:
+def comes_along(i: Dict[str, Any], ask: Callable[..., Any] = Words().ask, say: Callable[[str], None] = Words().say) -> Dict[str, Any]:
     """Every key and everything else of STUMF on that PC, read before anything is changed."""
     with opened(i, False):
         home = AT / "home" / i["user"]
@@ -224,47 +266,79 @@ def shutil_free(i: Dict[str, Any]) -> int:
         return boot.free_space(d.top)
 
 
-def main(_a: List[str] = ()) -> int:
+def by_stumf(f: Path = Path("/proc/self/cgroup")) -> bool:
+    """Was this started by STUMF's own service? Installing and erasing is the owner's alone."""
+    try:
+        return bool(re.search(r"/stumf(-voice|-node)?\.service", f.read_text()))
+    except OSError:
+        return False
+
+
+def main(a: List[str] = ()) -> int:
     if not live.is_live():
         raise Stop("This is for the USB stick.")
-    print("INSTALL STUMF OS\n")
-    if not live.released() and not Path("/dev/disk/by-label/LABTEST").exists():
-        print("This copy is for trying STUMF OS. Its install tests aren't finished, so it doesn't install itself and nothing on this PC is changed.")
-        print("The copy that installs comes after them.")
+    if by_stumf():
+        raise Stop("Only the owner installs STUMF OS, from the desktop. STUMF himself can't.")
+    w = Window() if "--window" in a else Words()
+    try:
+        return talk(w)
+    except Stop as e:
+        if not isinstance(w, Window):
+            raise
+        w.show("stop", t=str(e))
         return 1
-    print("Checking the stick itself first.")
-    w = live.whole()
-    if w:
-        raise Stop(w + ". Copy the file onto the stick again.")
+
+
+def talk(w: Words) -> int:
+    say = w.say
+    say("INSTALL STUMF OS\n")
+    if not live.released() and not Path("/dev/disk/by-label/LABTEST").exists():
+        say("This copy is for trying STUMF OS. Its install tests aren't finished, so it doesn't install itself and nothing on this PC is changed.")
+        say("The copy that installs comes after them.")
+        w.show("stop", t="This copy is for trying STUMF OS. Its install tests aren't finished, so it doesn't install itself. Nothing on this PC is changed.")
+        return 1
+    say("Checking the stick itself first.")
+    bad = live.whole()
+    if bad:
+        raise Stop(bad + ". Copy the file onto the stick again.")
     L = find()
     if not L:
-        print("Your STUMF isn't on this PC, so STUMF OS isn't installed here and nothing on it is erased. You can try everything from the stick.")
+        no = "Your STUMF isn't on this PC, so STUMF OS isn't installed here and nothing on it is erased. You can try everything from the stick."
+        say(no)
+        w.show("stop", t=no)
         return 1
     i = L[0]
     if i["installed"]:
         raise Stop("STUMF OS is on this PC already. It updates itself. If it doesn't start, use Repair.")
-    print(f"This is your PC: STUMF is on {i['model']} ({gb(i['size'])}), in {i['name']}, account {i['user']}.\n")
-    print("  1. Beside Fedora. Nothing is erased. You pick STUMF OS or Fedora when the PC starts.")
-    print("  2. Instead of everything. Keeps STUMF and all he uses, erases the other systems and your other files.")
-    print("     You see the whole list first. They're erased only after STUMF OS has started well on this PC.")
-    a = input("\nNumber (Enter: stop): ").strip()
+    say(f"This is your PC: STUMF is on {i['model']} ({gb(i['size'])}), in {i['name']}, account {i['user']}.\n")
+    say("  1. Beside Fedora. Nothing is erased. You pick STUMF OS or Fedora when the PC starts.")
+    say("  2. Instead of everything. Keeps STUMF and all he uses, erases the other systems and your other files.")
+    say("     You see the whole list first. They're erased only after STUMF OS has started well on this PC.")
+    a = str(w.ask("\nNumber (Enter: stop): ", "way", pc={k: i[k] for k in ("model", "size", "name", "user")})).strip()
     if a not in ("1", "2"):
-        print("Nothing was changed.")
+        say("Nothing was changed.")
+        w.show("stop", t="Nothing was changed.")
         return 1
-    rec = comes_along(i)
+    rec = comes_along(i, w.ask, say)
+    w.show("along", lines=carry.lines(rec))
     s: Dict[str, Any] = {}
     if a == "2":
         boot.PC.clear()
         boot.PC.update(i)
-        s = replace_plan(i)
-    elif input("Type INSTALL to go on: ").strip() != "INSTALL":
-        print("Nothing was changed.")
+        s = replace_plan(i, w.ask, say)
+    elif str(w.ask("Type INSTALL to go on: ", "install")).strip() != "INSTALL":
+        say("Nothing was changed.")
+        w.show("stop", t="Nothing was changed.")
         return 1
-    install(i, s, rec)
+    w.show("work")
+    install(i, s, rec, say)
     note("live", "Installed STUMF OS from the stick" + (", instead of everything" if s else ", beside Fedora") + ".", True)
-    print("\nDONE. Take the stick out and restart. The first start is a test and takes a few minutes: STUMF is brought up to date in it.")
-    if s:
-        print("When it has gone well, STUMF OS erases what you confirmed and tells you how much room there is.")
+    end = "Take the stick out and restart. The first start is a test and takes a few minutes: STUMF is brought up to date in it."
+    more = "When it has gone well, STUMF OS erases what you confirmed and tells you how much room there is." if s else ""
+    say("\nDONE. " + end)
+    if more:
+        say(more)
+    w.show("done", t=f"{end} {more}".strip())
     return 0
 
 

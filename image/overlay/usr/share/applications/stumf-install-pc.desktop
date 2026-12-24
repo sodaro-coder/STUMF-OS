@@ -2,8 +2,9 @@
 Type=Application
 Name=Install STUMF OS
 Comment=Put STUMF OS on this PC: beside Fedora, or instead of everything while STUMF keeps all he uses
-Exec=sudo stumf-os install-pc
+Exec=stumf-os setup
 Icon=drive-harddisk
-Terminal=true
+Terminal=false
+StartupWMClass=stumf-install-pc
 Categories=System;
 Keywords=install;replace;erase;
