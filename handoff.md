@@ -24,6 +24,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 12:45 New York: beside Fedora 01 to 07 work apart from admin jobs and "try the new system", which failed only in the lab: its scripts ran in SELinux's corner for boot scripts (`initrc_t`), from
+which systemd accepts no pipe. The lab now runs as an ordinary service does (`lab/vm.py`, `/usr/bin/env`), and admin jobs use pipes of their own (`daemon.through`). Plain `sudo` with nobody at a
+keyboard goes to the helper too. Replace got past reading the resolver's file (`osupdate.opened`). Both stories run again on branch `ask` and after the next build. Comparison numbers: `docs/COMPARE.md`.
+
 2026-12-24, 11:55 New York: the build of 09:30 passed every start and all five sizes of PC. **The install beside Fedora passes, with every key and all data ticked off after the first start** (stories
 01 to 06). Story 07 found a real fault: a STUMF update that crashes was waited for up to 90 minutes; now it is taken back within minutes (`v3.well()`, tests/test_v3_update.py). The replace story lists
 everything rightly and then stopped at a file that was always empty: fixed (`space.Work.check`). `lab/patch.sh` puts the newest code into a finished build, to try a fix without building again.

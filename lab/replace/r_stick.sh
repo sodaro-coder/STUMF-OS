@@ -10,6 +10,10 @@ printf '\n' | stumf-os install-pc 2>&1 | tee /run/o1 | tail -5; t "it knows this
 t "Enter alone changes nothing" "[ \$(blockdev --getro $d) = 1 ]"
 printf '2\n\n' | stumf-os install-pc >/run/o2 2>&1; t "it stops without ERASE" "grep -q 'Nothing was changed' /run/o2 && [ \$(blockdev --getro $d) = 1 ]"
 printf '2\nerase\n\n' | stumf-os install-pc >/run/o3 2>&1; t "small letters aren't a yes" "grep -q 'Nothing was changed' /run/o3 && [ \$(blockdev --getro $d) = 1 ]"
+printf '"2"\n{"keep": [], "off": [], "word": "erase"}\n' | stumf-os install-pc --window >/run/o5 2>&1; t "the window's own way stops the same" "grep -q '\"k\": \"stop\"' /run/o5 && grep -q '\"kind\": \"erase\"' /run/o5 && [ \$(blockdev --getro $d) = 1 ]"
+as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-install-pc 2>&1 | tee -a $L; sleep 25
+t "the installer's window finds this PC" "pgrep -f '[i]nstall-pc --window'"; say "@@shot window"; sleep 3; pkill -f '[s]tumf-os setup'; sleep 3
+t "closing it changed nothing" "! pgrep -f '[i]nstall-pc --window' && [ \$(blockdev --getro $d) = 1 ]"
 say "@@shot before"
 printf '2\nPictures/2025/keep me.jpg\nERASE\n' | stumf-os install-pc 2>&1 | tee /run/o4 | tee -a $L
 t "it shows what stays by name" 'grep -q "Documents/lease signed.pdf" /run/o4 && grep -q "Projects/roof site/" /run/o4 && grep -q "Downloads/sellers list.csv" /run/o4'

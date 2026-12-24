@@ -283,8 +283,9 @@ def try_with(root: Path) -> str:
     app, o = path(), health.owner()
     if not (app / "stumf.py").exists() or o is None:
         return ""
-    r = run("systemd-run", "--quiet", "--pipe", "--wait", "--collect", "-p", f"RootDirectory={root}", "-p", "MountAPIVFS=yes", "-p", f"BindReadOnlyPaths={app}:/opt/v3", "-p", "PrivateNetwork=yes",
+    from .unit import service
+    r = service(["-p", f"RootDirectory={root}", "-p", "MountAPIVFS=yes", "-p", f"BindReadOnlyPaths={app}:/opt/v3", "-p", "PrivateNetwork=yes",
             "-p", "DynamicUser=yes", "-p", "PrivateTmp=yes", "-p", "MemoryMax=3G", "-p", "RuntimeMaxSec=1200", "-p", "WorkingDirectory=/tmp",
-            "-p", "Environment=HOME=/tmp STUMF_HOME=/tmp/h STUMF_NO_OSS=1 STUMF_NO_SUDO=1 STUMF_NO_UPDATE=1 STUMF_TRIAL=1 PYTHONDONTWRITEBYTECODE=1",
-            "--", "/usr/bin/python3", "/opt/v3/stumf.py", "--selftest", timeout=1300)
+            "-p", "Environment=HOME=/tmp STUMF_HOME=/tmp/h STUMF_NO_OSS=1 STUMF_NO_SUDO=1 STUMF_NO_UPDATE=1 STUMF_TRIAL=1 PYTHONDONTWRITEBYTECODE=1"],
+                ["/usr/bin/python3", "/opt/v3/stumf.py", "--selftest"], timeout=1300)
     return "" if r.returncode == 0 and "SELFTEST OK" in r.stdout + r.stderr else redact((r.stdout + r.stderr).strip()[-600:]) or f"code {r.returncode}"

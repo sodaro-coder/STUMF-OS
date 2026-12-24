@@ -1,0 +1,367 @@
+"""Install STUMF OS, in a window: what stays, what goes, and buttons. The work is done by the same program as in a terminal (`stumf-os
+install-pc --window`, onto.py), which this only talks to: one line of JSON each way. Closing the window before the last step changes nothing.
+
+Erasing takes the word ERASE typed here by the owner. STUMF can neither see nor use this window (his core/guard.py knows its name)."""
+from __future__ import annotations
+
+import json
+import sys
+from typing import Any, Callable, Dict, List, Optional
+
+from PySide6.QtCore import QProcess, Qt
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (QApplication, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QStackedWidget,
+                               QVBoxLayout, QWidget)
+
+TITLE = "Install STUMF OS"
+CSS = """* { font-family: "Inter", "Noto Sans"; font-size: 17px; color: #e6f6fb; }
+QWidget#w { background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #04111a, stop:1 #020609); }
+QLabel { background: transparent; } QLabel#h { font-size: 32px; font-weight: 700; } QLabel#s { font-size: 21px; font-weight: 600; } QLabel#dim { color: #9fc3cf; } QLabel#good { color: #6ff0b0; } QLabel#red { color: #ff9c92; }
+QFrame#card { background: #081a24; border: 1px solid #16414f; border-radius: 16px; } QFrame#row { background: #0b212c; border-radius: 10px; }
+QPushButton { background: #0d2733; border: 1px solid #22697d; border-radius: 12px; padding: 12px 20px; min-height: 24px; }
+QPushButton:hover, QPushButton:focus { border-color: #3fe0ff; background: #12394a; } QPushButton:disabled { color: #5f7f8a; border-color: #17333d; background: #08161d; }
+QPushButton#go { background: #12b5d6; color: #021016; font-weight: 700; border: 0; } QPushButton#go:hover, QPushButton#go:focus { background: #45dcf7; } QPushButton#go:disabled { background: #0d3a47; color: #6d98a5; }
+QPushButton#red { background: #d5483c; color: #ffffff; font-weight: 700; border: 0; } QPushButton#red:hover, QPushButton#red:focus { background: #f0604f; } QPushButton#red:disabled { background: #3a1916; color: #a88480; }
+QPushButton#small { padding: 5px 14px; border-radius: 9px; }
+QLineEdit { background: #04141c; border: 1px solid #2b7f96; border-radius: 10px; padding: 11px 14px; } QLineEdit:focus { border-color: #3fe0ff; }
+QCheckBox { spacing: 12px; background: transparent; } QCheckBox::indicator { width: 24px; height: 24px; border-radius: 7px; border: 2px solid #3a93aa; background: #04141c; } QCheckBox::indicator:checked { background: #ff8a7d; border-color: #ff8a7d; }
+QCheckBox:focus { color: #7fecff; }
+QProgressBar { background: #0b212c; border: 0; border-radius: 5px; max-height: 10px; } QProgressBar::chunk { background: #22cdf0; border-radius: 5px; }
+QScrollArea { border: 0; background: transparent; } QScrollArea > QWidget > QWidget { background: transparent; }
+QScrollBar:vertical { width: 12px; background: transparent; } QScrollBar::handle:vertical { background: #2a6475; border-radius: 6px; min-height: 40px; } QScrollBar::add-line, QScrollBar::sub-line { height: 0; }"""
+
+
+def gb(n: float) -> str:
+    return f"{n / 1e9:.0f} GB" if n >= 20e9 else f"{n / 1e9:.1f} GB" if n >= 1e8 else f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{max(1, round(n / 1e3))} KB"
+
+
+def label(t: str, name: str = "") -> QLabel:
+    x = QLabel(t)
+    x.setTextFormat(Qt.TextFormat.PlainText)
+    x.setWordWrap(True)
+    if name:
+        x.setObjectName(name)
+    return x
+
+
+def button(t: str, f: Callable[[], Any], name: str = "") -> QPushButton:
+    b = QPushButton(t)
+    b.setObjectName(name)
+    b.setAccessibleName(t)
+    b.clicked.connect(lambda _=False: f())
+    return b
+
+
+class Setup(QWidget):
+    def __init__(self, cmd: Optional[List[str]] = None):
+        super().__init__()
+        self.setObjectName("w")
+        self.setWindowTitle(TITLE)
+        self.setStyleSheet(CSS)
+        self.resize(1080, 700)
+        self.said: List[str] = []
+        self.buf = b""
+        self.way, self.working, self.ended = "", False, False
+        self.keep: List[str] = []
+        self.off: List[str] = []
+        self.lines: List[Dict[str, Any]] = []
+        v = QVBoxLayout(self)
+        v.setContentsMargins(44, 32, 44, 28)
+        self.pages = QStackedWidget()
+        v.addWidget(self.pages)
+        self.wait("Looking at this PC", "Nothing is changed.")
+        self.p = QProcess(self)
+        self.p.readyReadStandardOutput.connect(self.read)
+        self.p.readyReadStandardError.connect(lambda: self.said.extend(x for x in bytes(self.p.readAllStandardError()).decode("utf-8", "replace").splitlines() if x.strip()))
+        self.p.finished.connect(self.over)
+        self.p.errorOccurred.connect(lambda _e: self.over(1))
+        if cmd:
+            self.p.start(cmd[0], cmd[1:])
+
+    # ---- the talk ----------------------------------------------------------------------------------------------------------------------------------
+    def read(self) -> None:
+        self.buf += bytes(self.p.readAllStandardOutput())
+        while b"\n" in self.buf:
+            ln, self.buf = self.buf.split(b"\n", 1)
+            t = ln.decode("utf-8", "replace")
+            if t.startswith("\x01"):
+                try:
+                    self.got(json.loads(t[1:]))
+                    continue
+                except ValueError:
+                    pass
+            self.got({"k": "say", "t": t})
+
+    def got(self, d: Dict[str, Any]) -> None:
+        k = d.get("k")
+        if k == "say":
+            L = [x.strip() for x in str(d.get("t") or "").splitlines() if x.strip()]
+            self.said += L
+            if L and hasattr(self, "now") and (self.working or len(L[-1]) < 90):
+                self.now.setText(L[-1])
+        elif k == "ask":
+            {"way": self.choose, "erase": self.review, "install": self.beside}.get(str(d.get("kind")), self.other)(d)
+        elif k == "along":
+            self.lines = d.get("lines") or []
+        elif k == "work":
+            self.working = True
+            self.wait("Installing STUMF OS", "Keep the PC switched on. A few minutes.")
+        elif k in ("done", "stop"):
+            self.end(k == "done", str(d.get("t") or ""))
+
+    def answer(self, a: Any) -> None:
+        self.p.write((json.dumps(a) + "\n").encode())
+
+    def over(self, code: int, *_a: Any) -> None:
+        if not self.ended:
+            self.end(False, "\n".join(self.said[-3:]) or "The installer stopped.")
+
+    # ---- pages --------------------------------------------------------------------------------------------------------------------------------------
+    def page(self, *parts: Any, title: str = "", sub: str = "") -> QWidget:
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(16)
+        v.addWidget(label(title, "h"))
+        if sub:
+            v.addWidget(label(sub, "dim"))
+        for x in parts:
+            if x is None:
+                v.addStretch(1)
+            elif isinstance(x, QWidget):
+                v.addWidget(x, 1 if isinstance(x, (QScrollArea, QFrame)) and x.property("grow") else 0)
+            else:
+                v.addLayout(x)
+        old = self.pages.currentWidget()
+        self.pages.addWidget(w)
+        self.pages.setCurrentWidget(w)
+        if old:
+            self.pages.removeWidget(old)
+            old.deleteLater()
+        return w
+
+    def row(self, *bs: QWidget) -> QHBoxLayout:
+        h = QHBoxLayout()
+        h.setSpacing(12)
+        h.addStretch(1)
+        for b in bs:
+            h.addWidget(b)
+        return h
+
+    def wait(self, title: str, sub: str) -> None:
+        bar = QProgressBar()
+        bar.setRange(0, 0)
+        bar.setTextVisible(False)
+        self.now = label("", "dim")
+        stop = [] if self.working else [button("Stop", self.close)]
+        self.page(None, bar, self.now, None, self.row(*stop), title=title, sub=sub)
+
+    def choose(self, d: Dict[str, Any]) -> None:
+        pc = d.get("pc") or {}
+        h = QHBoxLayout()
+        h.setSpacing(20)
+        for n, t, does, more, name in (("1", f"Beside {short(pc.get('name'))}", "Nothing is erased.", "You pick STUMF OS or Fedora when the PC starts. You can take STUMF OS off again.", "go"),
+                                       ("2", "Instead of everything", "STUMF and all he uses stays. The rest goes.", "You see the whole list first and choose what to keep. It goes only after STUMF OS has started well.", "")):
+            c = QFrame()
+            c.setObjectName("card")
+            v = QVBoxLayout(c)
+            v.setContentsMargins(28, 26, 28, 26)
+            v.setSpacing(12)
+            for x in (label(t, "s"), label(does), label(more, "dim")):
+                v.addWidget(x)
+            v.addStretch(1)
+            v.addWidget(button("Choose this", lambda n=n: self.pick(n), name))
+            h.addWidget(c, 1)
+        self.page(h, label("Either way every API key, sign-in, setting, memory and file of STUMF comes along. It's read and listed before anything changes.", "good"), None, self.row(button("Stop", self.close)),
+                  title="This is your PC", sub=f"STUMF is on {pc.get('model', 'this drive')} ({gb(pc.get('size') or 0)}), in {short(pc.get('name'))}, account {pc.get('user', '')}.")
+
+    def pick(self, n: str) -> None:
+        self.way = n
+        self.answer(n)
+        self.wait("Reading everything of STUMF", "This can take a few minutes. Nothing is changed.")
+
+    def along(self) -> QFrame:
+        c = QFrame()
+        c.setObjectName("card")
+        g = QGridLayout(c)
+        g.setContentsMargins(22, 16, 22, 16)
+        g.setHorizontalSpacing(24)
+        g.addWidget(label("Everything of STUMF comes along", "s"), 0, 0, 1, 2)
+        for n, x in enumerate(self.lines):
+            t = label(f"{x['name']}: {x['text']}")
+            g.addWidget(t, 1 + n // 2, n % 2)
+        g.setRowStretch(99, 1)
+        g.setVerticalSpacing(14)
+        return c
+
+    def beside(self, d: Dict[str, Any]) -> None:
+        def go() -> None:
+            self.answer("INSTALL")
+        self.page(scroll(self.along()), self.row(button("Stop", self.close), button("Install beside Fedora", go, "go")), title="Ready", sub="Nothing is erased. Fedora stays as it is and stays on the startup menu.")
+
+    def other(self, d: Dict[str, Any]) -> None:
+        def go() -> None:
+            self.answer("GO")
+            self.wait("Going on", "Nothing is changed yet.")
+        i = max([n for n, x in enumerate(self.said) if x.startswith("THIS CAN'T BE READ")] or [0])
+        self.page(scroll(top(label("\n".join(self.said[i + 1:])))), self.row(button("Stop, change nothing", self.close, "go"), button("Go on without these", go)),
+                  title="Some of STUMF can't be read", sub="These stay where they are, but they can't be promised. Nothing has been changed.")
+
+    def review(self, d: Dict[str, Any]) -> None:
+        lk = d["list"]
+        home, S = lk["home"], lk["systems"]
+        self.off = list(d.get("off") or [])
+        self.keep = []
+        goes = QWidget()
+        v = QVBoxLayout(goes)
+        v.setContentsMargins(0, 0, 8, 0)
+        v.setSpacing(8)
+        free = label("", "dim")
+        word = QLineEdit()
+        word.setPlaceholderText("Type ERASE")
+        word.setAccessibleName("Type ERASE to confirm")
+        word.setMaximumWidth(240)
+        red = button("Erase and install", lambda: self.answer_list(word.text()), "red")
+        again = button("Show the list again without them", lambda: self.answer_list(""), "go")
+        again.hide()
+
+        def fresh() -> None:
+            n = sum(x["size"] for x in home["remove"] if x["path"] not in self.keep) + sum(x["size"] for x in S if x["pick"] and x["id"] not in self.off)
+            free.setText(f"Free now {gb(lk['free'])}, afterwards about {gb(max(lk['free'], min(lk['total'], lk['free'] + n - 5e9)))}")
+            again.setVisible(bool(self.keep))
+            word.setVisible(not self.keep)
+            red.setVisible(not self.keep)
+            red.setEnabled(word.text() == "ERASE")
+        word.textChanged.connect(lambda _t: fresh())
+
+        def tick(L: List[str], key: str, on: bool) -> None:
+            (L.remove if on and key in L else (lambda k: None) if on or key in L else L.append)(key)
+            fresh()
+        v.addWidget(label("Systems", "s"))
+        for x in [x for x in S if x["pick"]] or [None]:
+            v.addWidget(self.item(short(x["name"]), x["size"], x["id"] not in self.off, lambda on, k=x["id"]: tick(self.off, k, on)) if x else label("None", "dim"))
+        v.addWidget(label("Your files that STUMF doesn't use", "s"))
+        big = sorted(home["remove"], key=lambda x: -x["size"])
+        for x in big[:200] or [None]:
+            v.addWidget(self.item(x["path"] + ("/" if x.get("folder") else ""), x["size"], True, lambda on, k=x["path"]: tick(self.keep, k, on)) if x else label("None", "dim"))
+        if len(big) > 200:
+            v.addWidget(label(f"and {len(big) - 200} smaller ones, {gb(sum(x['size'] for x in big[200:]))}", "dim"))
+        v.addStretch(1)
+        stays = QWidget()
+        s = QVBoxLayout(stays)
+        s.setContentsMargins(0, 0, 8, 0)
+        s.setSpacing(8)
+        s.addWidget(label("All of STUMF", "s"))
+        for x in self.lines:
+            s.addWidget(label(f"{x['name']}: {x['text']}"))
+        used = home["used"] + home["unsure"]
+        s.addWidget(label(f"Your files he uses ({len(used)})", "s"))
+        for x in used[:300]:
+            s.addWidget(label(f"{x['path']}{'/' if x.get('folder') else ''}  ({gb(x['size'])})"))
+        left = [x["name"] for x in S if not x["pick"]] + [f"{x['name']} on {x['drive']}" for x in lk.get("elsewhere") or []]
+        if left:
+            s.addWidget(label("Not touched", "s"))
+            s.addWidget(label("\n".join(left)))
+        for x in lk.get("sign_in_again") or []:
+            s.addWidget(label("Sign in again", "s"))
+            s.addWidget(label(x, "dim"))
+        s.addStretch(1)
+        h = QHBoxLayout()
+        h.setSpacing(20)
+        for t, name, w in (("Stays", "good", stays), ("Goes for good. Untick what you want to keep", "red", goes)):
+            c = QFrame()
+            c.setObjectName("card")
+            q = QVBoxLayout(c)
+            q.setContentsMargins(22, 18, 14, 14)
+            q.addWidget(label(t, name))
+            q.addWidget(scroll(w), 1)
+            h.addWidget(c, 1)
+        foot = QHBoxLayout()
+        foot.setSpacing(12)
+        free.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        for w in (free, button("Stop", self.close), again, word, red):
+            foot.addWidget(w)
+        p = self.page(h, foot, title="What stays and what goes", sub="Nothing is erased now. It goes after STUMF OS has started well on this PC and every key and file of STUMF was found again.")
+        p.layout().setStretch(2, 1)
+        fresh()
+
+    def item(self, name: str, size: int, on: bool, f: Callable[[bool], None]) -> QFrame:
+        r = QFrame()
+        r.setObjectName("row")
+        h = QHBoxLayout(r)
+        h.setContentsMargins(14, 8, 14, 8)
+        b = QCheckBox(name)
+        b.setChecked(on)
+        b.toggled.connect(f)
+        b.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        b.setToolTip(name)
+        h.addWidget(b, 1)
+        says = sized("")
+
+        def word(on: bool) -> None:                  # a word beside the color
+            says.setText(f"{gb(size)}, goes" if on else f"{gb(size)}, stays")
+        b.toggled.connect(word)
+        word(on)
+        h.addWidget(says)
+        return r
+
+    def answer_list(self, word: str) -> None:
+        if not self.keep and word != "ERASE":
+            return
+        self.answer({"keep": self.keep, "off": self.off, "word": "" if self.keep else word})
+        self.wait("Looking again" if self.keep else "Writing down what you chose", "Nothing is erased yet.")
+
+    def end(self, good: bool, t: str) -> None:
+        self.ended = True
+        if good:
+            self.page(label(t), None, self.row(button("Later", self.close), button("Restart now", lambda: QProcess.startDetached("systemctl", ["reboot"]), "go")), title="STUMF OS is on this PC")
+        else:
+            self.page(scroll(top(label(t))), self.row(button("Close", self.close, "go")), title="Nothing was installed" if t != "Nothing was changed." else "Nothing was changed")
+
+    def closeEvent(self, e: Any) -> None:
+        if self.working and not self.ended:
+            QMessageBox.information(self, TITLE, "It's installing. Wait until it says it's ready.")
+            e.ignore()
+            return
+        if self.p.state() != QProcess.ProcessState.NotRunning and not self.ended:
+            self.ended = True
+            self.p.closeWriteChannel()                # no answer is a stop
+            self.p.waitForFinished(3000)
+        e.accept()
+
+
+def short(name: Any) -> str:
+    return str(name or "Fedora").split(" (")[0].replace(" Linux", "")
+
+
+def sized(t: str) -> QLabel:
+    x = label(t, "dim")
+    x.setWordWrap(False)
+    return x
+
+
+def top(x: QLabel) -> QLabel:
+    x.setAlignment(Qt.AlignmentFlag.AlignTop)
+    return x
+
+
+def scroll(w: QWidget) -> QScrollArea:
+    s = QScrollArea()
+    s.setWidgetResizable(True)
+    s.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    s.setWidget(w)
+    s.setProperty("grow", True)
+    return s
+
+
+def main(a: List[str]) -> int:
+    app = QApplication(sys.argv[:1])
+    app.setDesktopFileName("stumf-install-pc")
+    app.setFont(QFont("Noto Sans"))
+    w = Setup(a or ["/usr/bin/sudo", "stumf-os", "install-pc", "--window"])           # the stick's account has no password
+    w.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

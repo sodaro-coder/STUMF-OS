@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List
 
 from . import policy
+from .unit import service
 from .common import INSTALL, RUN, VAR, Stop, memory, read_json, redact, run, settings, temperature
 
 SOCK = RUN / "osd.sock"
@@ -54,34 +55,6 @@ def job_judge(_uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
     return {"ok": True, "verdict": v, "why": why}
 
 
-def through(cmd: List[str], fds: List[int], env: Dict[str, str], timeout: float) -> int:
-    """Run it with the asker's own input, and pass what it says on to him as it comes. The words go through pipes of our own: the asker's
-    may be a file in his home folder or another program's socket, which SELinux doesn't let systemd write to."""
-    import threading
-    p = subprocess.Popen(cmd, stdin=fds[0], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd="/")
-
-    def copy(src: Any, dst: int) -> None:
-        open_ = True
-        while (b := os.read(src.fileno(), 65536)):
-            while b and open_:
-                try:
-                    b = b[os.write(dst, b):]
-                except OSError:
-                    open_ = False                    # he stopped listening; the job still ends properly
-    ts = [threading.Thread(target=copy, args=a, daemon=True) for a in ((p.stdout, fds[1]), (p.stderr, fds[2]))]
-    for t in ts:
-        t.start()
-    try:
-        code = p.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        p.kill()
-        p.wait()
-        raise
-    for t in ts:
-        t.join(5)
-    return code
-
-
 def job_run(uid: int, d: Dict[str, Any], fds: List[int]) -> Dict[str, Any]:
     argv = [str(x) for x in d.get("argv") or []]
     verdict, why = policy.judge(argv)
@@ -95,6 +68,8 @@ def job_run(uid: int, d: Dict[str, Any], fds: List[int]) -> Dict[str, Any]:
     import pwd
     home = pwd.getpwuid(owner_uid()).pw_dir
     cwd = str(d.get("cwd") or "/")
+    box: List[str] = []
+    cmd = argv
     if verdict == "free":
         prog = os.path.basename(argv[0])
         cmd = ["/usr/bin/stumf-os", "dnf", *argv[1:]] if prog in ("dnf", "dnf5", "yum") else argv
@@ -105,16 +80,19 @@ def job_run(uid: int, d: Dict[str, Any], fds: List[int]) -> Dict[str, Any]:
             snapshots.before_change()
         except Stop as e:
             return {"ok": False, "error": f"No undo point could be made, so it wasn't run. {e}"}
-        cmd = ["systemd-run", "--quiet", "--pipe", "--wait", "--collect", "--service-type=exec", *policy.box(home, cwd), "--", *argv]
+        box = ["--service-type=exec", *policy.box(home, cwd)]
         env = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin", "LANG": "C.UTF-8"}
     cap = len(fds) < 3
+    long = float(d.get("timeout") or (1800 if cap else 3600))
     try:
-        if cap:
-            r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env=env, timeout=float(d.get("timeout") or 1800),
-                               cwd="/")
-            out = {"code": r.returncode, "out": r.stdout[-20000:], "err": r.stderr[-6000:]}
+        if box:
+            from .unit import service
+            r = service(box, argv, None if cap else fds, timeout=long, env=env)
+        elif cap:
+            r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", env=env, timeout=long, cwd="/")
         else:
-            out = {"code": through(cmd, fds, env, float(d.get("timeout") or 3600))}
+            r = subprocess.CompletedProcess(cmd, subprocess.Popen(cmd, stdin=fds[0], stdout=fds[1], stderr=fds[2], env=env, cwd="/").wait(timeout=long))
+        out = {"code": r.returncode, **({"out": r.stdout[-20000:], "err": r.stderr[-6000:]} if cap else {})}
     except subprocess.TimeoutExpired:
         out = {"code": 124, "err": "It took too long and was stopped."}
     except OSError as e:
@@ -206,7 +184,7 @@ def job_space(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
     if d.get("look"):
         extra = [str(x)[:1000] for x in d.get("extra") or []][:200]
         with _looking:
-            r = run("systemd-run", "--quiet", "--pipe", "--wait", "--collect", "-p", "Nice=10", "-p", "CPUWeight=40", "/usr/bin/stumf-os", "space", "look", *extra, timeout=1800)
+            r = service(["-p", "Nice=10", "-p", "CPUWeight=40"], ["/usr/bin/stumf-os", "space", "look", *extra], timeout=1800)
         try:
             out["look"] = json.loads(r.stdout)
         except ValueError:
