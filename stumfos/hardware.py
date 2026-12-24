@@ -7,6 +7,7 @@ read on Windows or paste. It holds no names of networks, no serial numbers and n
 Only a real PC proves hardware: in a virtual machine the report says so on its first line."""
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import multiprocessing
@@ -20,7 +21,7 @@ import wave
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from . import bench, live
+from . import bench, live, smallai
 from .common import RUN, memory, note, only_one, read_json, run, temperature, write_json, write_text
 
 OUT = RUN / "hardware.json"
@@ -184,6 +185,24 @@ def heat(seconds: int = 60) -> Row:
     return "Heat", "bad" if stopped else "look" if top >= 88 or cut > 0 else "ok", f"{before:.0f}° at rest, {top:.0f}° after {'less than ' if stopped else ''}{seconds} s of full work" + (f", slowed itself down {cut} times" if cut > 0 else "")
 
 
+def small_ai() -> Optional[Row]:
+    """Speed, memory and heat of the small AI, only when its file is on the stick or already on this PC."""
+    name, homes = smallai.MODEL["file"], list(Path("/home").glob("*/.cache/stumf-small-ai"))
+    with live.stick_files() if live.is_live() else contextlib.nullcontext(Path("/nowhere")) as st:
+        f = next((d / name for d in [st, *homes] if name and (d / name).is_file()), None)
+        if not f:
+            return None
+        if memory()["available"] < smallai.MODEL["needs_mb"] + 900:
+            return "Small AI", "look", "not tried: too little memory is free"
+        try:
+            m = smallai.measure(smallai.Runner(f, user=False, folder="/run"), temperature)
+        except (RuntimeError, OSError) as e:
+            return "Small AI", "look", f"couldn't run here: {e}"
+    t = f", {m['temp_before']:.0f}° before and {m['temp_after']:.0f}° after" if m["temp_before"] and m["temp_after"] else ""
+    return ("Small AI", "ok" if m["right"] == m["of"] else "look", f"{smallai.MODEL['name']}: writes {m['write_per_s']:.1f} and reads {m['read_per_s']:.0f} tokens a second, "
+            f"{m['seconds']:.0f} s a job, {m['right']} of {m['of']} right, {m['peak_mb']} MB at most{t}")
+
+
 def stick() -> Optional[Row]:
     if not live.is_live():
         return None
@@ -201,7 +220,7 @@ def kernel_words() -> List[Row]:
 
 def auto(load: int = 60) -> Dict[str, Any]:
     rows: List[Row] = []
-    one: List[Callable[[], Any]] = [computer, firmware, stick, start_time, graphics, wifi, wired, internet, tailscale, bluetooth, sound, camera, drives, battery, lambda: heat(load), kernel_words]
+    one: List[Callable[[], Any]] = [computer, firmware, stick, start_time, graphics, wifi, wired, internet, tailscale, bluetooth, sound, camera, drives, battery, small_ai, lambda: heat(load), kernel_words]
     for f in one:
         try:
             r = f()

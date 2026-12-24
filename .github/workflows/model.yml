@@ -25,9 +25,7 @@ jobs:
       - if: steps.same.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/llm
-          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 bash -ec "
-            dnf -y -q install git-core cmake ninja-build gcc-c++ binutils findutils glibc-static libstdc++-static >/dev/null
-            /src/image/llm.sh /out plain"
+          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 /src/image/llm.sh /out plain
       - uses: actions/upload-artifact@v7
         with: {name: llm-plain, path: /tmp/llm, retention-days: 14}
   graphics:
@@ -45,9 +43,7 @@ jobs:
       - if: steps.same.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/llm
-          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 bash -ec "
-            dnf -y -q install git-core cmake ninja-build gcc-c++ binutils findutils vulkan-headers vulkan-loader-devel glslc spirv-headers-devel >/dev/null
-            /src/image/llm.sh /out vulkan"
+          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 /src/image/llm.sh /out vulkan
       - uses: actions/upload-artifact@v7
         with: {name: llm-vulkan, path: /tmp/llm, retention-days: 14}
   no-avx:
@@ -61,14 +57,18 @@ jobs:
       - name: A tiny model on an imitated processor of the Beelink's family
         run: |
           sudo apt-get update -qq; sudo apt-get install -y -qq qemu-user >/dev/null 2>&1
+          mkdir -p /tmp/r; exec > >(tee /tmp/r/no-avx.log) 2>&1
           chmod +x /tmp/llm/llama-server
-          qemu-x86_64 -cpu help | grep -iE 'snowridge|denverton' || true
-          curl -fsSL -o /tmp/tiny.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
-          qemu-x86_64 -cpu Snowridge /tmp/llm/llama-server --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup >/tmp/log 2>&1 &
-          for i in $(seq 60); do curl -fs --unix-socket /tmp/ai.sock http://x/health && break; sleep 2; done
-          curl -fsS --unix-socket /tmp/ai.sock http://x/completion -d '{"prompt": "Once upon a time", "n_predict": 12}' | tee /tmp/answer | head -c 400 || { tail -30 /tmp/log; exit 1; }
-          grep -E 'system_info|AVX|SSE' /tmp/log || true
-          grep -q '"content":"[^"]' /tmp/answer
+          curl -fsSL --retry 5 -o /tmp/tiny.gguf https://huggingface.co/ggml-org/tiny-llamas/resolve/main/stories15M-q4_0.gguf
+          cpu=$(qemu-x86_64 -cpu help | grep -oiE 'snowridge|denverton' | sort -r | head -1); echo "imitated processor: $cpu"
+          qemu-x86_64 -cpu "$cpu,-avx,-avx2" /tmp/llm/llama-server --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup >/tmp/log 2>&1 &
+          for i in $(seq 100); do curl -fs --unix-socket /tmp/ai.sock http://x/health && break; sleep 2; done
+          curl -sS -m 400 --unix-socket /tmp/ai.sock http://x/completion -d '{"prompt": "Once upon a time", "n_predict": 12, "temperature": 0}' >/tmp/answer || true
+          head -c 300 /tmp/answer; echo; tail -25 /tmp/log | cut -c1-300
+          python3 -c "import json;t=json.load(open('/tmp/answer'))['content'];print('it wrote:',t);assert len(t.split())>4"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: model-no-avx, path: /tmp/r, retention-days: 14}
   model:
     name: Test ${{ matrix.id }}
     needs: runner

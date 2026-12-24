@@ -200,7 +200,7 @@ def judge(job: str, reply: Dict[str, Any], text: str, labels: Optional[Dict[str,
 
 # ---- the program that runs it --------------------------------------------------------------------------------------------------------
 UNIT = "stumf-small-ai"
-PLACES = ("/usr/lib/stumf-os/llm/llama-server",)
+PLACES = ("/usr/libexec/stumf-os/llama-server",)
 HARD_MB = 4096                    # nothing may set the limit above this
 
 
@@ -320,6 +320,36 @@ class Runner:
     def stop(self) -> None:
         self._ctl("stop", UNIT)
         self._ctl("reset-failed", UNIT)
+
+
+TRY = ((SORT, "Subject: Payment not received\n\nYour payment of $142.67 was due on December 9.", "bill"),
+       (TAG, "The link opens a page that says this site can't be reached.", "broken"),
+       (ROUTE, "Restart the web service and tell me how hot the PC is.", "systems"))
+
+
+def measure(r: Runner, temp: Callable[[], Optional[float]], stop_at: float = 88) -> Dict[str, Any]:
+    """Three small jobs with known answers on this PC: speed, memory, heat. Raises when it can't run. Always stops the server afterwards."""
+    hot = lambda: f"stopped at {temp():.0f}°" if (temp() or 0) >= stop_at else ""      # noqa: E731
+    before, right, S = temp(), 0, []
+    top = before or 0
+    try:
+        t0 = time.time()
+        r.start(stop_if=hot)
+        start = time.time() - t0
+        for job, text, want in TRY:
+            t0 = time.time()
+            reply = r.ask(request(job, text))
+            S.append({**speed(reply), "seconds": time.time() - t0})
+            right += judge(job, reply, text)["value"] == want
+            top = max(top, temp() or 0)
+            if hot():
+                break
+        u = r.usage()
+    finally:
+        r.stop()
+    return {"right": right, "of": len(TRY), "start_s": round(start, 1), "write_per_s": sorted(x["write_per_s"] for x in S)[len(S) // 2],
+            "read_per_s": max(x["read_per_s"] for x in S), "seconds": round(sorted(x["seconds"] for x in S)[len(S) // 2], 1), **u,
+            "temp_before": before, "temp_after": top or None}
 
 
 def speed(reply: Dict[str, Any]) -> Dict[str, float]:

@@ -17,7 +17,7 @@ jobs:
   build:
     name: Build the system
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v5
@@ -25,11 +25,17 @@ jobs:
         with:
           path: /tmp/built
           key: image-${{ hashFiles('image/**', 'stumfos/**', 'installer/**', 'docs/STICK.txt', 'VERSION') }}
+      - uses: actions/cache@v5           # the program that runs the small AI takes a quarter of an hour to build and rarely changes
+        if: steps.same.outputs.cache-hit != 'true' || github.event_name == 'schedule'
+        with:
+          path: /tmp/llm
+          key: llm-plain-${{ hashFiles('image/llm.sh') }}
       - name: Build inside Fedora
         if: steps.same.outputs.cache-hit != 'true' || github.event_name == 'schedule'
         run: |
           sudo mkdir -p /work && sudo chmod 777 /work
-          sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work registry.fedoraproject.org/fedora:44 bash -ec '
+          mkdir -p /tmp/llm
+          sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work -v /tmp/llm:/llm -e LLM=/llm registry.fedoraproject.org/fedora:44 bash -ec '
             dnf -y -q install python3-pip git-core erofs-utils zip xorriso mtools dosfstools policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
             git config --global --add safe.directory /src
             /src/image/build.sh /work/out && /src/image/pack.sh /work/out'

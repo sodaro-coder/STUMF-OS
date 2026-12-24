@@ -50,7 +50,7 @@ def right(job: str, want: Any, got: Any) -> bool:
     if job == S.FIELDS:
         return all(same(got.get(k), v) for k, v in want.items())
     low = " " + str(got).lower() + " "
-    return all(any(re.search(rf"(?<![\w.]){re.escape(w)}", low) for w in group) for group in want)
+    return all(any(re.search(rf"(?<![\w.]){re.escape(w)}(?!\d)", low) for w in group) for group in want)
 
 
 def test(mid: str, model: Path, server: str, out: Path) -> None:
@@ -111,6 +111,8 @@ def score(out: Path) -> int:
         if "rows" not in d:
             continue
         R = d.pop("rows")
+        for x in R:
+            x["right"] = right(x["job"], x["want"], x["got"])
         d["jobs"] = {j: marks(R, j) for j in S.JOBS}
         d["passed"] = sum(m["passed"] for m in d["jobs"].values())
         d["sure_right"] = sum(m["sure_right"] for m in d["jobs"].values() if m["passed"])
