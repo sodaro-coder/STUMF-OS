@@ -219,7 +219,7 @@ class Keep:
 
     def _away(self, p: str, why: str) -> None:
         p = os.path.normpath(p)
-        if p.startswith(OUTSIDE) and not OS_OWN.match(p) and p not in self.outside and (self.root / p.lstrip("/")).exists():
+        if p.startswith(OUTSIDE) and not OS_OWN.match(p) and not VENDOR.match(p) and p not in self.outside and (self.root / p.lstrip("/")).exists():
             self.outside[p] = why
 
     def scan(self, blob: bytes, why: str, kind: str) -> None:
