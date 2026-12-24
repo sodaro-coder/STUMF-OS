@@ -1,0 +1,16 @@
+name: Probe the runner
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          uname -a; nproc; free -g; df -h /; ls -l /dev/kvm; grep -c -E 'vmx|svm' /proc/cpuinfo
+          grep btrfs /proc/filesystems || sudo modprobe btrfs && grep btrfs /proc/filesystems
+          curl -sI "https://mirrors.fedoraproject.org/metalink?repo=fedora-44&arch=x86_64" | head -1
