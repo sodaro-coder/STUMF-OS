@@ -24,6 +24,14 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 08:25 New York: **the file for trying is out**: release `try` (<https://github.com/sodaro-coder/STUMF-OS/releases/tag/try>), replaced by every
+build that starts well. The owner's order: laptop first, everything else as updates. Running or next:
+* both stories on the corrected build (install and replace); then `story.yml` publishes a `v...` release, then V3's `tools/release.py pair|check|publish`.
+* `sizes.yml` (five kinds of PC, one from before UEFI) and `compare.yml` (Fedora, Ubuntu, Mint) after the next good build. Then `docs/COMPARE.md`.
+* The typed login works (seen in the test machine); the lab lost a line it read too early, fixed in `lab/vm.py`.
+* Firmware for AMD, NVIDIA, Broadcom and new Intel radios is in since build 8f98498: before that such a laptop needs "simple graphics".
+* A question to Fedora's packages, or a job only GitHub's computers can do: push a script to branch `ask` (its workflow runs `ask.sh`).
+
 2026-12-24, 07:00 New York: **a build starts from an ordinary and from a Ventoy stick, Secure Boot off and on** (image run 12, all four). Every such build
 is handed out as the prerelease `try`: for looking only. The stick installs only when it carries `LiveOS/released.json`, put on after both stories
 passed (`image/seal.sh ... released`, story.yml publish). `compare.yml` (by hand) measures STUMF OS beside Fedora, Ubuntu and Mint.
