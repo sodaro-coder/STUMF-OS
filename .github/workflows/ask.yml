@@ -1,0 +1,10 @@
+name: A question to Fedora
+on: {push: {branches: [ask]}}
+permissions: {contents: read}
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: podman run --rm -v "$PWD:/a:ro" registry.fedoraproject.org/fedora:44 bash /a/ask.sh
