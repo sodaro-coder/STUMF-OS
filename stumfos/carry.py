@@ -112,7 +112,8 @@ def _file(p: Path, root: Path = Path("/")) -> Dict[str, Any]:
         if not p.exists():
             return {**out, "bad": "it's a link to a file that is gone"}
     try:
-        out["size"] = p.stat().st_size
+        st = p.stat()
+        out["size"], out["mtime"] = st.st_size, st.st_mtime_ns
         bad = keep.opens(p)
         if bad:
             return {**out, "bad": bad}
@@ -282,7 +283,7 @@ def compare(was: Dict[str, Any], home: Path, pythons: Iterable[Sequence[str]] = 
             why = f"it had {w['lines']:,} lines and has {n.get('lines', 0):,}"
         elif w.get("sum") and n.get("sum") != w["sum"] and not rel.startswith(".stumf/"):
             try:
-                why = "" if p.stat().st_mtime > was["t"] else "it isn't the same"       # changed by him since: fine
+                why = "" if p.stat().st_mtime > was["t"] or p.stat().st_mtime_ns > w.get("mtime", 1 << 63) else "it isn't the same"       # changed by him since: fine (the stick's clock may differ)
             except OSError:
                 why = "it can't be read"
         if why:
