@@ -1,0 +1,50 @@
+[
+ {
+  "start": "r1-a-full-pc",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 18,
+  "passed": 2,
+  "failed": []
+ },
+ {
+  "start": "r2-stick-replaces",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 105,
+  "passed": 16,
+  "failed": []
+ },
+ {
+  "start": "r3-first-start-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 59,
+  "passed": 2,
+  "failed": []
+ },
+ {
+  "start": "r4-goes-on-after-the-cut",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 36,
+  "failed": []
+ },
+ {
+  "start": "r5-only-stumfos",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 14,
+  "passed": 8,
+  "failed": []
+ },
+ {
+  "start": "r6-stick-says-no",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 32,
+  "passed": 1,
+  "failed": []
+ }
+]
