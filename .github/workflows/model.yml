@@ -1,0 +1,91 @@
+name: Small AI test
+# Which small model is good enough for STUMF's small jobs on the PC itself. Results as text: branch lab, folder model-<run number>.
+on:
+  workflow_dispatch:
+  push:
+    branches: [model]
+    paths: ["lab/smallai/**", "stumfos/smallai.py", "image/llm.sh", ".github/workflows/model.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: model-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  runner:
+    name: Build the program that runs it (${{ matrix.kind }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: ${{ matrix.kind == 'vulkan' }}
+    strategy:
+      fail-fast: false
+      matrix: {kind: [plain, vulkan]}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: same
+        with:
+          path: /tmp/llm
+          key: llm-${{ matrix.kind }}-${{ hashFiles('image/llm.sh') }}
+      - if: steps.same.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/llm
+          more="glibc-static libstdc++-static"; [ "${{ matrix.kind }}" = vulkan ] && more="vulkan-headers vulkan-loader-devel glslc spirv-headers-devel"
+          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 bash -ec "
+            dnf -y -q install git-core cmake ninja-build gcc-c++ binutils findutils $more >/dev/null
+            /src/image/llm.sh /out ${{ matrix.kind }}"
+      - uses: actions/upload-artifact@v7
+        with: {name: "llm-${{ matrix.kind }}", path: /tmp/llm, retention-days: 14}
+  no-avx:
+    name: It runs on a processor without AVX
+    needs: runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: llm-plain, path: /tmp/llm}
+      - name: A tiny model on an imitated processor of the Beelink's family
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-user >/dev/null 2>&1
+          chmod +x /tmp/llm/llama-server
+          qemu-x86_64 -cpu help | grep -iE 'snowridge|denverton' || true
+          curl -fsSL -o /tmp/tiny.gguf https://huggingface.co/ggml-org/models/resolve/main/tinyllamas/stories260K.gguf
+          qemu-x86_64 -cpu Snowridge /tmp/llm/llama-server --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup >/tmp/log 2>&1 &
+          for i in $(seq 60); do curl -fs --unix-socket /tmp/ai.sock http://x/health && break; sleep 2; done
+          curl -fsS --unix-socket /tmp/ai.sock http://x/completion -d '{"prompt": "Once upon a time", "n_predict": 12}' | tee /tmp/answer | head -c 400 || { tail -30 /tmp/log; exit 1; }
+          grep -E 'system_info|AVX|SSE' /tmp/log || true
+          grep -q '"content":"[^"]' /tmp/answer
+  model:
+    name: Test ${{ matrix.id }}
+    needs: runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {id: [qwen3.5-2b, minicpm5-2b, granite-4.2-3b, gemma-4-e2b]}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: llm-plain, path: /tmp/llm}
+      - run: |
+          chmod +x /tmp/llm/llama-server; mkdir -p /tmp/r
+          curl -fsSL --retry 5 -C - -o /tmp/model.gguf "$(python3 -c "import json;print(json.load(open('lab/smallai/models.json'))['${{ matrix.id }}']['url'])")"
+          sudo loginctl enable-linger "$USER"; sleep 3; export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          set -o pipefail
+          python3 lab/smallai/bench.py ${{ matrix.id }} /tmp/model.gguf /tmp/llm/llama-server /tmp/r 2>&1 | tee /tmp/r/${{ matrix.id }}.log || { journalctl --user -u stumf-small-ai --no-pager | tail -40 | tee -a /tmp/r/${{ matrix.id }}.log; exit 1; }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "model-${{ matrix.id }}", path: /tmp/r, retention-days: 14}
+  results:
+    name: Marks
+    needs: [model, no-avx]
+    if: always() && needs.model.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {pattern: "model-*", path: /tmp/r, merge-multiple: true}
+      - run: |
+          python3 lab/smallai/bench.py --score /tmp/r | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "processor without AVX: ${{ needs.no-avx.result }}" >>/tmp/r/RESULTS.txt
+          lab/keep.sh /tmp/r "model-${{ github.run_number }}"
