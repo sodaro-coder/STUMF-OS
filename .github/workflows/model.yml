@@ -12,29 +12,44 @@ concurrency:
   cancel-in-progress: true
 jobs:
   runner:
-    name: Build the program that runs it (${{ matrix.kind }})
+    name: Build the program that runs it
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    continue-on-error: ${{ matrix.kind == 'vulkan' }}
-    strategy:
-      fail-fast: false
-      matrix: {kind: [plain, vulkan]}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v5
         id: same
         with:
           path: /tmp/llm
-          key: llm-${{ matrix.kind }}-${{ hashFiles('image/llm.sh') }}
+          key: llm-plain-${{ hashFiles('image/llm.sh') }}
       - if: steps.same.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/llm
-          more="glibc-static libstdc++-static"; [ "${{ matrix.kind }}" = vulkan ] && more="vulkan-headers vulkan-loader-devel glslc spirv-headers-devel"
           podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 bash -ec "
-            dnf -y -q install git-core cmake ninja-build gcc-c++ binutils findutils $more >/dev/null
-            /src/image/llm.sh /out ${{ matrix.kind }}"
+            dnf -y -q install git-core cmake ninja-build gcc-c++ binutils findutils glibc-static libstdc++-static >/dev/null
+            /src/image/llm.sh /out plain"
       - uses: actions/upload-artifact@v7
-        with: {name: "llm-${{ matrix.kind }}", path: /tmp/llm, retention-days: 14}
+        with: {name: llm-plain, path: /tmp/llm, retention-days: 14}
+  graphics:
+    name: Build the try for the built-in graphics
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: same
+        with:
+          path: /tmp/llm
+          key: llm-vulkan-${{ hashFiles('image/llm.sh') }}
+      - if: steps.same.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/llm
+          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 bash -ec "
+            dnf -y -q install git-core cmake ninja-build gcc-c++ binutils findutils vulkan-headers vulkan-loader-devel glslc spirv-headers-devel >/dev/null
+            /src/image/llm.sh /out vulkan"
+      - uses: actions/upload-artifact@v7
+        with: {name: llm-vulkan, path: /tmp/llm, retention-days: 14}
   no-avx:
     name: It runs on a processor without AVX
     needs: runner
@@ -69,6 +84,7 @@ jobs:
       - run: |
           chmod +x /tmp/llm/llama-server; mkdir -p /tmp/r
           curl -fsSL --retry 5 -C - -o /tmp/model.gguf "$(python3 -c "import json;print(json.load(open('lab/smallai/models.json'))['${{ matrix.id }}']['url'])")"
+          curl -sIL "$(python3 -c "import json;print(json.load(open('lab/smallai/models.json'))['${{ matrix.id }}']['url'])")" | grep -i '^x-repo-commit' | head -1
           sudo loginctl enable-linger "$USER"; sleep 3; export XDG_RUNTIME_DIR="/run/user/$(id -u)"
           set -o pipefail
           python3 lab/smallai/bench.py ${{ matrix.id }} /tmp/model.gguf /tmp/llm/llama-server /tmp/r 2>&1 | tee /tmp/r/${{ matrix.id }}.log || { journalctl --user -u stumf-small-ai --no-pager | tail -40 | tee -a /tmp/r/${{ matrix.id }}.log; exit 1; }
