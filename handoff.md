@@ -24,6 +24,11 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 14:20 New York: **both ways of installing pass whole** on `ask`: beside Fedora 19 of 19 starts, instead of everything 6 of 6. The same tests run on main's own build now; when they pass there the release appears.
+The laptop's black screen ("Switch root target contains no usable init") was a damaged copy on the stick, repeated here to the letter with a file whose end was never written (`laptop.yml` on `ask`). New: the stick looks at
+48 pieces of its own copy before anything of it is used and says in plain, big words when it's damaged (`95stumf-os/stick.sh`, tested in CI by `lab/damaged.sh`). `try` no longer changes by itself: builds go to `next`, and
+"Use the next file for trying" (`try.yml`) moves it, only when the owner isn't downloading.
+
 2026-12-24, 13:55 New York: **beside Fedora every part of the story works for the first time**: installed, updated, power cut, a system that can't start, a sick one, going back, a lost startup menu repaired from the
 stick, and "Fedora is exactly as it was" after taking it off. 15 of 19 starts were clean; the four others: two faults of the tests (they followed STUMF's update source, which comes along now; `back` without a name)
 and one real one, taking it off stopped at a folder systemd had made in /var (`common.drop` takes inner ones too). Replace passed twice. Next: both on the build of main, then the release appears.

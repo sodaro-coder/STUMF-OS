@@ -50,6 +50,16 @@ G
 cp "$s/EFI/BOOT/grub.cfg" "$s/EFI/fedora/grub.cfg"
 "$here/image/oldpc.sh" "$s"
 time mkfs.erofs -zzstd,level=7 -C65536 -Eztailpacking -T"${SOURCE_DATE_EPOCH:-0}" --quiet "$s/LiveOS/rootfs.img" "$root" >"$out/erofs.log" 2>&1 || { tail "$out/erofs.log"; exit 1; }
+# 48 pieces of 1 MB from the first byte to the last, each with its fingerprint: what a start from the stick looks at first (95stumf-os/stick.sh)
+python3 -I - "$s/LiveOS" <<'P'
+import hashlib, os, sys
+f = sys.argv[1] + "/rootfs.img"
+last = (os.path.getsize(f) - 1) >> 20
+with open(f, "rb") as r, open(sys.argv[1] + "/parts", "w", newline="") as w:
+    for n in sorted({last * i // 47 for i in range(48)}):
+        r.seek(n << 20)
+        w.write(f"{n} {hashlib.sha256(r.read(1 << 20)).hexdigest()}\n")
+P
 cp "$here/docs/STICK.txt" "$s/READ ME FIRST.txt"
 cp "$out/manifest.json" "$s/LiveOS/manifest.json"
 "$here/image/seal.sh" "$s" "$out"

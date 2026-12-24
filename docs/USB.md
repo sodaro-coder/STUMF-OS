@@ -7,7 +7,9 @@ Nothing on the laptop or the PC is changed by trying it.
 1. Download `STUMF-OS.iso` from **STUMF OS for trying**, under Releases on this repository's page.
 2. Copy it onto the stick, beside the files that are there.
 3. To have STUMF himself on it: on his own repository's page press **Code**, **Download ZIP**, and copy that zip onto the stick as it is.
-4. Right-click the stick, **Eject**. The first thing STUMF OS does when it installs is check that the copy is whole. Ventoy can check it too: pick the file, then **File checksum**, SHA256.
+4. Right-click the stick, **Eject**, and wait for Windows to say that it can come out. Pulled out earlier, the end of the file may never have reached the stick.
+
+STUMF OS looks at its own copy when it starts, and says so on the screen when it's damaged. Ventoy can check the whole file too: pick it, then **File checksum**, SHA256. The right one is under the download.
 
 **An ordinary stick of 8 to 32 GB (everything on it is erased):**
 1. Download `stumf-os-usb.zip`, right-click it, **Extract All**, **Extract**.
