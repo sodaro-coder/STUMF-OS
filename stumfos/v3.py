@@ -12,7 +12,7 @@ import tempfile
 import time
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 from . import contract, health
 from .common import INSTALL, VAR, Stop, note, only_one, read_json, redact, run, settings, write_json
@@ -149,8 +149,14 @@ def _json_at(ref: str, f: str) -> Dict[str, Any]:
 
 def well(wait: float = 420, steady: float = 40) -> str:
     """'' once STUMF has answered without a break for `steady` seconds; else what is wrong."""
-    end, good = time.time() + wait, 0.0
+    def unit() -> Tuple[int, str]:
+        w = health.as_owner("systemctl", "--user", "show", "stumf", "-p", "NRestarts", "-p", "ActiveState", "--value").stdout.split()
+        return next((int(x) for x in w if x.isdigit()), 0), next((x for x in w if not x.isdigit()), "")
+    end, good, first_n = time.time() + wait, 0.0, unit()[0]
     while time.time() < end:
+        n, state = unit()
+        if n - first_n >= 4 or state == "failed":            # no need to wait for the end: he starts and stops
+            return "He keeps stopping."
         if isinstance(health.stumf_says(), dict) and (health.stumf_says("/api/health", 20) or {}).get("ok"):
             good = good or time.time()
             if time.time() - good >= steady:
@@ -187,7 +193,9 @@ def install(force: bool = False) -> str:
             time.sleep(5)
             u = api("/api/updater", timeout=15)
             if u.get("error") and "isn't answering" in str(u["error"]):
-                continue                                          # restarting into the new version
+                if git("rev-parse", "HEAD").stdout.strip() != old:
+                    break                                         # restarting into the new version, or it can't start: the watch below finds out
+                continue
             if u.get("phase") == "failed":
                 raise Stop("STUMF's updater kept the old version: " + str(u.get("error") or "its tests failed")[:300])
             if not u.get("busy") and git("rev-parse", "HEAD").stdout.strip() != old:
@@ -200,6 +208,8 @@ def install(force: bool = False) -> str:
         if why:
             undo(auto=True)
             raise Stop(f"The new STUMF wasn't well ({why}), so the one before is back.")
+        if git("merge-base", "--is-ancestor", new, "HEAD").returncode:            # his own launcher went back while this watched
+            raise Stop("The new STUMF couldn't start, so he went back to the one before by himself.")
         n = len(git("log", "--format=%h", f"{old}..{new}", "--no-merges").stdout.split())
         note("v3", f"STUMF V3 updated to {new[:8]} ({n} changes).", True, "\n".join(st.get("incoming") or []), old=old, new=new)
         st = read_json(STATE, {}) or {}

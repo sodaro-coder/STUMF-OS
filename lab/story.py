@@ -23,7 +23,7 @@ STORY = [
     ("04-install", "s_install.sh", {"stick": True}),
     ("05-first-start", "s_first.sh", {"env": "WANT=stumfos", "size": "1920x1080"}),
     ("06-fedora-is-default", "s_fedora_again.sh", {}),
-    ("07-back-in-stumfos", "s_v3.sh", {"env": "WANT=stumfos"}),
+    ("07-back-in-stumfos", "s_v3.sh", {"env": "WANT=stumfos", "seconds": 1800}),
     ("08-system-update", "s_osupdate.sh", {"env": "WANT=stumfos", "mem": 6144, "seconds": 2400}),
     ("09-updated", "s_updated.sh", {"env": "WANT=stumfos"}),
     ("10-update-power-cut", "s_update_cut.sh", {"env": "WANT=stumfos", "expect": "cut"}),

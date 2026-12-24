@@ -286,7 +286,8 @@ class Work:
         for r in self.files:
             p = self.home / r
             why = "" if p.is_symlink() else keep.opens(p)
-            if why and r not in self.s["accept"] and not (why in ("it's empty", "its text is broken") and not r.startswith(".stumf")):
+            if why and r not in self.s["accept"] and not (why in ("it's empty", "its text is broken") and not r.startswith(".stumf")) and not (
+                    why == "it's empty" and r not in (".stumf/config.json", ".stumf/secret.key")):         # empty before the install too: carry.py compares what had something in it
                 bad.append({"path": r, "why": why, "copy": str(keep.good_copy(self.home, r, self._undo()) or "")})
         if bad:
             self.step("stopped", why="damaged", damaged=bad)
