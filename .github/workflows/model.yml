@@ -1,0 +1,110 @@
+name: Small AI test
+# Which small model is good enough for STUMF's small jobs on the PC itself. Results as text: branch lab, folder model-<run number>.
+on:
+  workflow_dispatch:
+  push:
+    branches: [model]
+    paths: ["lab/smallai/**", "stumfos/smallai.py", "image/llm.sh", ".github/workflows/model.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: model-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  runner:
+    name: Build the program that runs it
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: same
+        with:
+          path: /tmp/llm
+          key: llm-plain-${{ hashFiles('image/llm.sh') }}
+      - if: steps.same.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/llm
+          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out docker.io/library/ubuntu:24.04 /src/image/llm.sh /out plain
+      - uses: actions/upload-artifact@v7
+        with: {name: llm-plain, path: /tmp/llm, retention-days: 14}
+  graphics:
+    name: Build the try for the built-in graphics
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    if: github.event_name == 'workflow_dispatch'       # by hand: it's only a try, and it built well on 2026-12-24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: same
+        with:
+          path: /tmp/llm
+          key: llm-vulkan-${{ hashFiles('image/llm.sh') }}
+      - if: steps.same.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/llm
+          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 /src/image/llm.sh /out vulkan
+      - uses: actions/upload-artifact@v7
+        with: {name: llm-vulkan, path: /tmp/llm, retention-days: 14}
+  no-avx:
+    name: It runs on a processor without AVX
+    needs: runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: llm-plain, path: /tmp/llm}
+      - name: A tiny model on an imitated processor of the Beelink's family
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-user >/dev/null 2>&1
+          mkdir -p /tmp/r; exec > >(tee /tmp/r/no-avx.log) 2>&1
+          chmod +x /tmp/llm/llama-server
+          curl -fsSL --retry 5 -o /tmp/tiny.gguf https://huggingface.co/ggml-org/tiny-llamas/resolve/main/stories15M-q4_0.gguf
+          # Westmere: the newest Intel family without AVX that this imitation knows completely
+          qemu-x86_64 -cpu Westmere /tmp/llm/llama-server --version || { qemu-x86_64 -cpu Westmere -d in_asm -D /tmp/asm /tmp/llm/llama-server --version || true; tail -25 /tmp/asm; grep -m3 -n avx /proc/cpuinfo | cut -c1-20; exit 1; }
+          qemu-x86_64 -cpu Westmere /tmp/llm/llama-server --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup >/tmp/log 2>&1 &
+          for i in $(seq 100); do curl -fs --unix-socket /tmp/ai.sock http://x/health && break; sleep 2; done
+          curl -sS -m 400 --unix-socket /tmp/ai.sock http://x/completion -d '{"prompt": "Once upon a time", "n_predict": 12, "temperature": 0}' >/tmp/answer || true
+          head -c 300 /tmp/answer; echo; tail -25 /tmp/log | cut -c1-300
+          python3 -c "import json;t=json.load(open('/tmp/answer'))['content'];print('it wrote:',t);assert len(t.split())>4"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: model-no-avx, path: /tmp/r, retention-days: 14}
+  model:
+    name: Test ${{ matrix.id }}
+    needs: runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {id: "${{ fromJSON(github.event_name == 'workflow_dispatch' && '[\"qwen3.5-2b\", \"minicpm5-2b\", \"granite-4.2-3b\", \"gemma-4-e2b\"]' || '[\"gemma-4-e2b\"]') }}"}   # all four by hand; the one we use after every change
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: llm-plain, path: /tmp/llm}
+      - run: |
+          chmod +x /tmp/llm/llama-server; mkdir -p /tmp/r
+          curl -fsSL --retry 5 -C - -o /tmp/model.gguf "$(python3 -c "import json;print(json.load(open('lab/smallai/models.json'))['${{ matrix.id }}']['url'])")"
+          curl -sIL "$(python3 -c "import json;print(json.load(open('lab/smallai/models.json'))['${{ matrix.id }}']['url'])")" | grep -i '^x-repo-commit' | head -1
+          sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null        # so the file's pages are counted where they're used
+          sudo loginctl enable-linger "$USER"; sleep 3; export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          set -o pipefail
+          python3 lab/smallai/bench.py ${{ matrix.id }} /tmp/model.gguf /tmp/llm/llama-server /tmp/r 2>&1 | tee /tmp/r/${{ matrix.id }}.log || { journalctl --user -u stumf-small-ai --no-pager | tail -40 | tee -a /tmp/r/${{ matrix.id }}.log; exit 1; }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "model-${{ matrix.id }}", path: /tmp/r, retention-days: 14}
+  results:
+    name: Marks
+    needs: [model, no-avx]
+    if: always() && needs.model.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {pattern: "model-*", path: /tmp/r, merge-multiple: true}
+      - run: |
+          python3 lab/smallai/bench.py --score /tmp/r | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "processor without AVX: ${{ needs.no-avx.result }}" >>/tmp/r/RESULTS.txt
+          lab/keep.sh /tmp/r "model-${{ github.run_number }}"

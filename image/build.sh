@@ -25,6 +25,11 @@ qt="$root/usr/lib/stumf-os/qt"; mkdir -p "$qt"
 python3 -m pip -q install --no-deps --target "$qt" --require-hashes --only-binary=:all: -r "$here/image/qt.txt"
 "$here/image/slim_qt.sh" "$qt"
 
+step "the program that runs the small AI (no model comes with the system; its owner downloads one when he switches it on)"
+llm="${LLM:-$out/llm}"; "$here/image/llm.sh" "$llm" >"$out/llm.log" 2>&1 || { tail -30 "$out/llm.log"; exit 1; }
+install -D -m 0755 "$llm/llama-server" "$root/usr/libexec/stumf-os/llama-server"
+install -D -m 0644 "$llm/LICENSE.llama.cpp" "$root/usr/share/licenses/stumf-os/LICENSE.llama.cpp"
+
 step "STUMF OS"
 # everything belongs to the system, not to whoever checked this out, and Fedora's folders keep their own owner and rights
 tar -C "$here/image/overlay" --owner=0 --group=0 -cf - . | tar -C "$root" --no-overwrite-dir -xpf -
