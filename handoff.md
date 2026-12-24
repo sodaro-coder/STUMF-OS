@@ -24,6 +24,11 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 06:55 New York: STUMF can read the screen when asked (accessibility on for Chromium, `stumf-os eyes`, Super+W stops it); his answers get
+the processor first (`CPUWeight=300`); the login and lock screens show STUMF's sphere (one still picture, `/usr/share/stumf-os/login`).
+* The story's first full run (`lab/story-4`): 8 of 16 starts went as they should. Causes found: files in the image belonged to the builder's account
+  (sudo and the clock refused them); SELinux keeps rsync away from /etc/shadow, so updates couldn't carry settings over (`common.put()` now); the
+  power was cut too late in one test. The Ventoy report and the Secure Boot key steps are fixed too. Being tested again.
 2026-12-24, 04:55 New York: **making room and installing from the stick** are written; `tests/disk_space.py` proves the removing part on a real small btrfs
 drive (right things kept, the power gone at every phase, a damaged file, no room, a bent list). NOT PROVEN YET on a whole PC: `lab/story.py --replace`.
 * `stumfos/keep.py` finds what STUMF uses (his records name a place: kept; only a name: kept as unsure). `stumfos/space.py` looks, writes the owner's choice
