@@ -54,6 +54,34 @@ def job_judge(_uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
     return {"ok": True, "verdict": v, "why": why}
 
 
+def through(cmd: List[str], fds: List[int], env: Dict[str, str], timeout: float) -> int:
+    """Run it with the asker's own input, and pass what it says on to him as it comes. The words go through pipes of our own: the asker's
+    may be a file in his home folder or another program's socket, which SELinux doesn't let systemd write to."""
+    import threading
+    p = subprocess.Popen(cmd, stdin=fds[0], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd="/")
+
+    def copy(src: Any, dst: int) -> None:
+        open_ = True
+        while (b := os.read(src.fileno(), 65536)):
+            while b and open_:
+                try:
+                    b = b[os.write(dst, b):]
+                except OSError:
+                    open_ = False                    # he stopped listening; the job still ends properly
+    ts = [threading.Thread(target=copy, args=a, daemon=True) for a in ((p.stdout, fds[1]), (p.stderr, fds[2]))]
+    for t in ts:
+        t.start()
+    try:
+        code = p.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.wait()
+        raise
+    for t in ts:
+        t.join(5)
+    return code
+
+
 def job_run(uid: int, d: Dict[str, Any], fds: List[int]) -> Dict[str, Any]:
     argv = [str(x) for x in d.get("argv") or []]
     verdict, why = policy.judge(argv)
@@ -86,8 +114,7 @@ def job_run(uid: int, d: Dict[str, Any], fds: List[int]) -> Dict[str, Any]:
                                cwd="/")
             out = {"code": r.returncode, "out": r.stdout[-20000:], "err": r.stderr[-6000:]}
         else:
-            p = subprocess.Popen(cmd, stdin=fds[0], stdout=fds[1], stderr=fds[2], env=env, cwd="/")
-            out = {"code": p.wait(timeout=float(d.get("timeout") or 3600))}
+            out = {"code": through(cmd, fds, env, float(d.get("timeout") or 3600))}
     except subprocess.TimeoutExpired:
         out = {"code": 124, "err": "It took too long and was stopped."}
     except OSError as e:
