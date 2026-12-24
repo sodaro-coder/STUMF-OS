@@ -1,0 +1,69 @@
+PASS the login service is up
+PASS the desktop session started
+PASS no failed services
+PASS the admin helper answers
+PASS more than half of the memory may hold new files
+PASS a closed laptop sleeps only on its battery
+PASS SELinux is enforcing
+PASS the network service runs
+PASS the internet is reachable
+PASS tailscale's service runs and isn't signed in
+PASS the sound service answers
+PASS the firewall is on
+PASS locked keys can be opened here
+PASS the small AI's program starts on this processor
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+PASS the screen can be recorded
+PASS the night light runs
+PASS apps can be found on Flathub
+@@shot live-desktop
+PASS a desktop is on the screen
+PASS the plain desktop says why STUMF isn't loaded
+PASS STUMF is loaded when his zip comes later
+PASS the PC's own clock is only read
+PASS his logs can be read
+PASS the browser opens a page
+PASS a terminal opens as a window
+@@shot live-terminal
+the stick is /dev/sda | Ventoy: False | on the PC: []
+PASS the stick is known, so nothing is ever installed on it
+PASS a PC without his STUMF isn't offered an install
+
+Checking the stick itself first.
+Your STUMF isn't on this PC, so STUMF OS isn't installed here and nothing on it is erased. You can try everything from the stick.
+PASS STUMF restarts a service without asking
+PASS STUMF changes a settings file as administrator
+PASS words come and go through pipes and files
+PASS but the passwords aren't there for him
+PASS or write to a drive, even through a shell
+PASS or give himself more rights
+PASS or change his own rules
+PASS or switch Fedora's protection off
+PASS or mount anything
+PASS or see the startup menu, Tailscale's key or anyone's session
+PASS and mkfs.ext4 /dev/sda1 asks for the password
+PASS and passwd root asks for the password
+PASS and firewall-cmd --panic-on asks for the password
+PASS and systemctl stop stumf-osd asks for the password
+PASS and grub2-mkconfig asks for the password
+PASS and useradd evil asks for the password
+PASS and stumf-os space confirm asks for the password
+PASS the installer opens as a window
+@@shot installer
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+               total        used        free      shared  buff/cache   available
+Mem:            1950         677          76         163        1525        1273
+Swap:            974           8         966
+failed: 
+No journal files were found.
+-- No entries --
+Dec 24 15:57:15 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 15:57:19 stumf alsactl[881]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 15:57:20 stumf dbus-broker-launch[879]: Activation request for 'org.freedesktop.home1' failed.
+Dec 24 15:57:25 stumf systemd[1049]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+Dec 24 15:57:46 stumf systemd[1049]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+44 checks, 0 failed
+@@done ok
