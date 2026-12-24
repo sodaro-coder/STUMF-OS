@@ -20,6 +20,7 @@ HELP = """stumf-os COMMAND
   health | bench | security      check, measure, look at the locks
   hardware              does everything in this PC work? sound, microphone, Wi-Fi, heat, drives; writes a report
   fedora                restart into the old Fedora once
+  space look            what is on the drive that STUMF doesn't use, and how much room it takes (removing it is in Settings, Storage)
   history               what was updated, taken back or failed
 """
 
@@ -185,7 +186,7 @@ def main(argv: Any = None) -> int:
         "bring": lambda: undo_cmd(["bring", *r]), "snapshot": lambda: text(__import__("stumfos.snapshots", fromlist=["x"]).make("hourly" if "--auto" in r else "by-hand")), "open": lambda: open_cmd(r),
         "apps": lambda: show(__import__("stumfos.apps", fromlist=["x"]).listing()), "menu": lambda: text(__import__("stumfos.apps", fromlist=["x"]).menu_xml()), "health": simple("health", "look"),
         "bench": simple("bench", "go", "--full" in r), "security": simple("security", "go"), "hardware": simple("hardware", "ask"), "hardware-auto": simple("hardware", "main", r), "fedora": fedora, "history": lambda: show(__import__("stumfos.common", fromlist=["x"]).history(50)),
-        "daemon": simple("daemon", "main"), "check-start": simple("health", "check_start"), "finish": simple("osupdate", "finish"), "finish-labels": simple("labels", "finish"), "live-setup": simple("live", "setup"), "rescue": simple("rescue", "main"), "repair-pc": simple("live", "repair", r),
+        "space": simple("space", "main", r), "install-pc": simple("onto", "main", r), "first": simple("onto", "first"), "daemon": simple("daemon", "main"), "check-start": simple("health", "check_start"), "finish": simple("osupdate", "finish"), "finish-labels": simple("labels", "finish"), "live-setup": simple("live", "setup"), "rescue": simple("rescue", "main"), "repair-pc": simple("live", "repair", r),
         "v3-path": lambda: text(str(__import__("stumfos.v3", fromlist=["x"]).path())), "desk": desk, "screens": simple("desk", "screens"), "screenshot": lambda: screenshot(r), "stop-stumf": lambda: stop_stumf(r), "go-stumf": lambda: go_stumf(r),
         "mcp": mcp, "help": lambda: text(HELP),
     }

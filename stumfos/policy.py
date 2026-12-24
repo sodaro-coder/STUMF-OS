@@ -103,6 +103,8 @@ def judge(argv: List[str]) -> Tuple[str, str]:
             return "ask", "it ends the session"
         if prog == "udisksctl" and w and w[0] in ("power-off", "loop-setup", "lock", "unlock"):
             return "ask", ASK["mkfs"]
+        if prog == "stumf-os" and w[:1] == ["space"]:
+            return ("free", "") if a[1:2] in (["look"], ["gate"], ["state"]) else ("ask", "it removes systems and files for good")
         if prog == "stumf-os" and w and w[0] not in ("status", "open", "apps", "update", "history", "health", "snapshot", "dnf", "service"):
             return "ask", "it changes STUMF OS itself"
         if prog == "stumf-os" and w[:1] == ["dnf"]:

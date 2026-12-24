@@ -58,7 +58,7 @@ touch "$root/etc/.updated" "$root/var/.updated"      # nothing left to rebuild a
 step "first-start files (initramfs)"
 for d in dev proc sys; do mount --rbind "/$d" "$root/$d"; done
 trap 'for d in dev proc sys; do umount -R -l "$root/$d" 2>/dev/null || true; done' EXIT
-chroot "$root" dracut --force --no-hostonly --reproducible --zstd --kver "$kv" --add "btrfs dmsquash-live" --add-drivers "erofs overlay vfat nls_cp437 nls_iso8859-1 nls_ascii usb-storage uas sd_mod nvme ahci" --omit "plymouth nfs iscsi multipath lvm mdraid crypt dm-raid" \
+chroot "$root" dracut --force --no-hostonly --reproducible --zstd --kver "$kv" --add "btrfs dm dmsquash-live" --add-drivers "erofs overlay vfat nls_cp437 nls_iso8859-1 nls_ascii isofs exfat loop dm-mod usb-storage uas sd_mod nvme ahci" --omit "plymouth nfs iscsi multipath lvm mdraid crypt dm-raid" \
     "/usr/lib/modules/$kv/initramfs.img" >"$out/dracut.log" 2>&1 || { tail -30 "$out/dracut.log"; exit 1; }
 # Fedora's signed startup programs, for the stick (a PC with Secure Boot accepts them); the installed system uses the ones already there
 mkdir -p "$out/boot-files"; cp "$root"/boot/efi/EFI/fedora/{shimx64.efi,mmx64.efi,grubx64.efi} "$out/boot-files/"

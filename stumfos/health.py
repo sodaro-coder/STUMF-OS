@@ -182,6 +182,8 @@ def check_start() -> int:
     v = boot.running()
     r = look()
     write_json(LAST, r)
+    from . import space
+    space.count_start(r["ok"])
     why = " ".join(x["why"] for x in r["checks"] if not x["ok"] and x["important"])
     with boot.disk() as d:
         e = d.env()
@@ -207,6 +209,7 @@ def check_start() -> int:
             d.mark(v, last_start=int(time.time()), last_ok=r["ok"])
             if not r["ok"]:
                 note("health", "This start has a problem.", False, why)
+    space.after_start(r["ok"])
     return 0 if r["ok"] else 1
 
 

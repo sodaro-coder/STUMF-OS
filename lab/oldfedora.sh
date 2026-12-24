@@ -5,11 +5,13 @@
 set -euo pipefail
 out="$1"; here="$(cd "$(dirname "$0")" && pwd)"; m=/mnt/old
 rm -f "$out"; truncate -s 40G "$out"
-printf 'label: gpt\nsize=600M,type=U\nsize=1G,type=L\ntype=L\n' | sfdisk -q "$out"
+printf 'label: gpt\nsize=600M,type=U\nsize=1G,type=L\nsize=32G,type=L\ntype=L\n' | sfdisk -q "$out"
 l=$(losetup -fP --show "$out"); trap 'umount -R $m 2>/dev/null || true; losetup -d $l' EXIT
 for _ in $(seq 20); do [ -b "${l}p3" ] && break; sleep .3; done
-[ -b "${l}p3" ] || for p in 1 2 3; do mknod "${l}p$p" b $(tr ':' ' ' </sys/block/$(basename $l)/$(basename $l)p$p/dev); done
+[ -b "${l}p3" ] || for p in 1 2 3 4; do mknod "${l}p$p" b $(tr ':' ' ' </sys/block/$(basename $l)/$(basename $l)p$p/dev); done
 mkfs.vfat -F32 -n EFI "${l}p1" >/dev/null; mkfs.ext4 -qF "${l}p2"; mkfs.btrfs -qf -L fedora "${l}p3"
+# another Linux on a part of its own, right behind Fedora
+mkfs.ext4 -qF -L mint "${l}p4"; mkdir -p $m; mount "${l}p4" $m; mkdir -p $m/usr/lib $m/home/tester/Documents; printf 'NAME="Linux Mint"\nPRETTY_NAME="Linux Mint 22"\n' >$m/usr/lib/os-release; head -c 5000000 /dev/urandom >$m/home/tester/Documents/other.bin; umount $m
 mkdir -p $m; mount "${l}p3" $m; btrfs -q subvolume create $m/root; btrfs -q subvolume create $m/home; umount $m
 mount -o subvol=root,compress=zstd:1 "${l}p3" $m; mkdir -p $m/{home,boot}; mount -o subvol=home "${l}p3" $m/home; mount "${l}p2" $m/boot; mkdir -p $m/boot/efi; mount "${l}p1" $m/boot/efi
 E=$(blkid -s UUID -o value "${l}p1"); B=$(blkid -s UUID -o value "${l}p2"); R=$(blkid -s UUID -o value "${l}p3")

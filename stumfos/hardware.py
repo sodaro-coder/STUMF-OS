@@ -184,6 +184,13 @@ def heat(seconds: int = 60) -> Row:
     return "Heat", "bad" if stopped else "look" if top >= 88 or cut > 0 else "ok", f"{before:.0f}° at rest, {top:.0f}° after {'less than ' if stopped else ''}{seconds} s of full work" + (f", slowed itself down {cut} times" if cut > 0 else "")
 
 
+def stick() -> Optional[Row]:
+    if not live.is_live():
+        return None
+    w = live.whole()
+    return "The system on the stick", "bad" if w else "ok", (w or "every file is whole") + (", started through Ventoy" if live.by_ventoy() else "")
+
+
 def kernel_words() -> List[Row]:
     L = [re.sub(r"^\S+ \S+ kernel: ", "", x) for x in run("journalctl", "-k", "-b", "--no-pager", "-o", "short-monotonic").stdout.splitlines()]
     fw = sorted({scrub(re.sub(r"^\[[^]]*\] \S+ kernel: ", "", x)) for x in L if re.search(r"firmware.*(fail|missing|not found|error -2)|failed to load .*firmware", x, re.I)})
@@ -194,7 +201,7 @@ def kernel_words() -> List[Row]:
 
 def auto(load: int = 60) -> Dict[str, Any]:
     rows: List[Row] = []
-    one: List[Callable[[], Any]] = [computer, firmware, start_time, graphics, wifi, wired, internet, tailscale, bluetooth, sound, camera, drives, battery, lambda: heat(load), kernel_words]
+    one: List[Callable[[], Any]] = [computer, firmware, stick, start_time, graphics, wifi, wired, internet, tailscale, bluetooth, sound, camera, drives, battery, lambda: heat(load), kernel_words]
     for f in one:
         try:
             r = f()

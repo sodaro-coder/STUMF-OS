@@ -156,8 +156,8 @@ def fstab(i: Dict[str, Any], efi: Dict[str, str]) -> str:
 
 
 class Install:
-    def __init__(self, image: Path, user: str, v3_dir: str = ""):
-        self.image, self.u, self.v3 = Path(image), account(user), v3_dir
+    def __init__(self, image: Path, user: str, v3_dir: str = "", later: bool = False):
+        self.image, self.u, self.v3, self.later = Path(image), account(user), v3_dir, later      # later: from the USB stick, where STUMF himself is brought up to date in the first start
         self.i = layout()
         self.tmp = Path(tempfile.mkdtemp(prefix="stumf-os-", dir="/run"))
         self.mounts: List[Path] = []
@@ -236,7 +236,7 @@ class Install:
         (var / "lib/systemd/linger" / u.pw_name).touch()          # STUMF starts with the PC, before anybody logs in
         home = Path(u.pw_dir)
         v3 = self.v3 or v3_folder(home)
-        i.update(user=u.pw_name, uid=u.pw_uid, v3=bool(v3), v3_dir=v3, corruption_seen=self.errors, installed=int(time.time()), installed_version=self.version)
+        i.update(user=u.pw_name, uid=u.pw_uid, home_path=u.pw_dir, v3=bool(v3) and not self.later, **({"v3_later": True} if self.later and v3 else {}), v3_dir=v3, corruption_seen=self.errors, installed=int(time.time()), installed_version=self.version)
         write_json(new / "etc/stumf-os/install.json", {k: v for k, v in i.items() if k != "device"})
         for d in ("dev", "proc", "sys", "run", "home", "tmp", "boot"):
             (new / d).mkdir(exist_ok=True)
@@ -264,7 +264,7 @@ class Install:
     def try_v3(self, n: Path) -> List[str]:
         """His own start test and his desktop's, inside the new system, with an empty data folder and no network."""
         app = self.i.get("v3_dir")
-        if not app:
+        if not app or self.later:
             return []
         at = n / "run/v3"
         at.mkdir(parents=True)
@@ -366,6 +366,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--user", default="")
     ap.add_argument("--v3-dir", default="")
     ap.add_argument("--remove", action="store_true")
+    ap.add_argument("--later", action="store_true", help="STUMF himself is brought up to date in STUMF OS's first start")
     ap.add_argument("--look", action="store_true", help="only say whether this PC fits")
     ap.add_argument("--yes", action="store_true")
     a = ap.parse_args(argv)
@@ -388,7 +389,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             return 0
         if not a.image:
             ap.error("--image is needed")
-        x = Install(Path(a.image), a.user, a.v3_dir)
+        x = Install(Path(a.image), a.user, a.v3_dir, a.later)
         x.go()
         say(f"\nDONE. STUMF OS {x.version} is installed beside Fedora.")
         say("Restart to try it. The first start is a test: if anything is wrong, the PC goes back to Fedora by itself.")

@@ -21,7 +21,7 @@ from .common import INSTALL, RUN, VAR, Stop, memory, read_json, redact, run, set
 SOCK = RUN / "osd.sock"
 AUDIT = VAR / "audit.jsonl"
 STOP_FLAG = RUN / "stumf-stopped"          # the emergency stop: while it exists nothing here runs for STUMF
-_lock = threading.Lock()
+_lock, _looking = threading.Lock(), threading.Lock()
 
 
 def owner_uid() -> int:
@@ -124,6 +124,8 @@ def _cli(*words: str) -> Callable[[int, Dict[str, Any], List[int]], Dict[str, An
 
 def job_setting(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
     from .common import set_setting
+    if d.get("key") == "fedora_default" and (read_json(INSTALL, {}) or {}).get("only"):
+        return {"ok": False, "error": "STUMF OS is the only system on this PC, so it's always the one that starts."}
     s = set_setting(str(d.get("key")), d.get("value"))
     if d.get("key") == "fedora_default":
         from . import boot
@@ -146,6 +148,8 @@ def job_back(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
 def job_next(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
     """Restart into the old Fedora (or back into STUMF OS) once."""
     from . import boot
+    if d.get("to") == "fedora" and (read_json(INSTALL, {}) or {}).get("only"):
+        return {"ok": False, "error": "The old Fedora isn't on this PC any more."}
     to = "fedora" if d.get("to") == "fedora" else "stumf"
     with boot.disk() as k:
         k.set_env(next=to)
@@ -167,9 +171,28 @@ def job_bring(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
     return {"ok": True, "path": out}
 
 
+def job_space(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
+    """What could be removed, and how a clean-up is going. Looking only: starting one needs the owner's password for this PC, so it isn't a
+    job here at all (`sudo stumf-os space confirm`, from STUMF's desktop on the PC itself)."""
+    from . import space
+    out: Dict[str, Any] = {"ok": True, "gate": space.gate(), "state": {k: v for k, v in (read_json(space.STATE, {}) or {}).items() if k not in ("systems", "extra", "accept")}}
+    if d.get("look"):
+        extra = [str(x)[:1000] for x in d.get("extra") or []][:200]
+        with _looking:
+            r = run("systemd-run", "--quiet", "--pipe", "--wait", "--collect", "-p", "Nice=10", "-p", "CPUWeight=40", "/usr/bin/stumf-os", "space", "look", *extra, timeout=1800)
+        try:
+            out["look"] = json.loads(r.stdout)
+        except ValueError:
+            return {"ok": False, "error": "The drive couldn't be looked at: " + (r.stderr.strip()[-300:] or "no answer")}
+        audit(uid, "space", "look", "done")
+    elif d.get("last"):
+        out["look"] = read_json(space.LOOK, None)
+    return out
+
+
 JOBS: Dict[str, Callable[[int, Dict[str, Any], List[int]], Dict[str, Any]]] = {
     "ping": job_ping, "status": job_status, "judge": job_judge, "run": job_run, "stop": job_stop, "go": job_go, "setting": job_setting, "back": job_back,
-    "next": job_next, "older": job_older, "bring": job_bring, "update": _cli("update", "--now"), "check": _cli("update", "--look"), "look": _cli("update", "--look"), "update-os": _cli("update", "--now", "--os-only"),
+    "next": job_next, "space": job_space, "older": job_older, "bring": job_bring, "update": _cli("update", "--now"), "check": _cli("update", "--look"), "look": _cli("update", "--look"), "update-os": _cli("update", "--now", "--os-only"),
     "update-v3": _cli("update", "--now", "--v3-only"), "v3-undo": _cli("v3", "undo"), "snapshot": _cli("snapshot"), "bench": _cli("bench"), "audit": _cli("security"),
 }
 

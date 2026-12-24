@@ -1,6 +1,6 @@
 . /run/lab/lib.sh
 [ -d /home/tester ] && OWNER=tester; export OWNER
-S=/home/tester/lab; mkdir -p $S         # what one start wants the next to know (in the home folder, which both systems share)
+S=/home/tester/.lab; mkdir -p $S         # what one start wants the next to know (in the home folder, which both systems share)
 inos() { grep -q ' stumfos=' /proc/cmdline; }
 IMG() { mkdir -p /run/stick; mountpoint -q /run/stick || mount -o ro /dev/disk/by-label/STUMF-USB /run/stick; echo /run/stick/LiveOS/rootfs.img; }
 INST() { mkdir -p /run/imgm; mountpoint -q /run/imgm || mount -o ro,loop "$(IMG)" /run/imgm; echo /run/imgm/usr/lib/stumf-os/installer/install.py; }

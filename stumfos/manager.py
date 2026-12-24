@@ -81,7 +81,7 @@ def status() -> Dict[str, Any]:
             free = boot.free_space(k.top)
     except Stop:
         env, systems, info, free = {}, [], {}, boot.free_space("/")
-    return {"os": {"version": d.get("version", ""), "stumf_os": d.get("stumf_os", ""), "fedora": d.get("fedora", ""), "kernel": os.uname().release, "commit": d.get("commit", ""), "built": d.get("built")},
+    return {"only": bool((read_json(INSTALL, {}) or {}).get("only")), "os": {"version": d.get("version", ""), "stumf_os": d.get("stumf_os", ""), "fedora": d.get("fedora", ""), "kernel": os.uname().release, "commit": d.get("commit", ""), "built": d.get("built")},
             "v3": v3.installed(), "latest": {k: st.get(k) for k in ("latest", "latest_when", "behind", "incoming", "dev_ahead", "pair", "fits", "error", "t", "channel")},
             "synced": st.get("synced"), "fedora": {k: osl.get(k) for k in ("t", "count", "security", "error")}, "busy": m.get("busy") or "", "waits": m.get("waits") or "", "last_run": m.get("t"),
             "env": env, "systems": [{"version": v, "good": v == env.get("stumf_good"), "previous": v == env.get("stumf_prev"), "trial": v == env.get("stumf_try"), "running": v == boot.running(), **(info.get(v) or {})} for v in reversed(systems)],

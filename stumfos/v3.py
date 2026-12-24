@@ -208,6 +208,31 @@ def install(force: bool = False) -> str:
         return new
 
 
+def first(i: Dict[str, Any]) -> str:
+    """After installing from the USB stick: STUMF as he was on the old Fedora becomes the released V3, with his own installer (full backup,
+    own checks, own way back). '' when he answers afterwards, else why not."""
+    follow(BRANCHES["stable"])
+    for _ in range(40):                              # the network may come up a little later than this
+        r = git("fetch", "-q", "origin", *[f"+refs/heads/{b}:refs/remotes/origin/{b}" for b in BRANCHES.values()], timeout=1800)
+        if not r.returncode:
+            break
+        time.sleep(15)
+    else:
+        return "GitHub didn't answer: " + redact(r.stderr.strip()[-200:])
+    f = git("show", "origin/stable:deploy/upgrade.py")
+    o = health.owner()
+    if f.returncode or not f.stdout or o is None:
+        return "STUMF's own installer isn't in the released version."
+    with tempfile.TemporaryDirectory(prefix="stumf-first-") as t:
+        p = Path(t) / "upgrade.py"
+        p.write_text(f.stdout)
+        os.chmod(t, 0o755)
+        r = health.as_owner("env", f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{o.pw_uid}/bus", "python3", str(p), "--release", "stable", timeout=3 * 3600)
+    if r.returncode:
+        return redact((r.stdout + r.stderr).strip()[-400:])
+    return well()
+
+
 def undo(auto: bool = False) -> str:
     """The version before the last update. His own later changes stay in the history (branch before-undo-<time>)."""
     u = read_json(VAR / "v3-undo.json", {}) or {}

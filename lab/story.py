@@ -37,6 +37,15 @@ STORY = [
     ("18-remove", "s_remove.sh", {}),
     ("19-fedora-as-before", "s_as_before.sh", {}),
 ]
+# the same PC again, from the USB stick and instead of everything
+REPLACE = [
+    ("r1-a-full-pc", "r_full.sh", {}),
+    ("r2-stick-replaces", "r_stick.sh", {"stick": True, "stick_first": True, "seconds": 2400}),
+    ("r3-first-start-power-cut", "r_first.sh", {"expect": "cut", "seconds": 2400}),
+    ("r4-goes-on-after-the-cut", "r_after.sh", {"seconds": 1500}),
+    ("r5-only-stumfos", "r_only.sh", {"seconds": 1200}),
+    ("r6-stick-says-no", "r_again.sh", {"stick": True, "stick_first": True}),
+]
 
 
 def main() -> int:
@@ -45,17 +54,18 @@ def main() -> int:
     ap.add_argument("--stick", required=True)
     ap.add_argument("--out", default="story")
     ap.add_argument("--only", default="")
+    ap.add_argument("--replace", action="store_true", help="the other story: from the stick, instead of everything")
     ap.add_argument("--secure", action="store_true")
     ap.add_argument("--stop-at-failure", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     vf, rows, bad = out / "vars.fd", [], 0
-    for name, script, x in STORY:
+    for name, script, x in (REPLACE if a.replace else STORY):
         if a.only and not any(name.startswith(o) for o in a.only.split(",")):
             continue
         t = time.time()
-        m = vm.VM([a.disk], out / name, mem=x.get("mem", 4096), script=(x.get("env", "") + "\n" + (HERE / "story" / script).read_text()), files=[HERE / "lib.sh", HERE / "story" / "slib.sh"], secure=a.secure,
+        m = vm.VM([a.disk], out / name, mem=x.get("mem", 4096), script=(x.get("env", "") + "\n" + (HERE / ("replace" if a.replace else "story") / script).read_text()), files=[HERE / "lib.sh", HERE / "story" / "slib.sh"], secure=a.secure,
                   stick=a.stick if x.get("stick") else None, stick_first=x.get("stick_first", False), vars_file=vf, size=x.get("size", "1280x800"))
         try:
             r = m.run(x.get("seconds", 900))

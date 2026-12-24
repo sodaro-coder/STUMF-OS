@@ -1,2 +1,4 @@
-# The owner's own password still guards sudo. It's asked for again after five minutes.
+# The owner's own password still guards sudo. It's asked for again after five minutes, and every single time for STUMF OS's own commands
+# (removing other systems is one of them), so a password typed for something else never opens them.
 Defaults timestamp_timeout=5
+Defaults!/usr/bin/stumf-os timestamp_timeout=0

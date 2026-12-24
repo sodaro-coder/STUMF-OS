@@ -1,0 +1,9 @@
+[Unit]
+Description=Makes room: removes what the owner confirmed, or goes on with it after a power cut
+After=multi-user.target stumf-osd.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os space resume
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=infinity

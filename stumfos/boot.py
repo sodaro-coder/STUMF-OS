@@ -312,15 +312,16 @@ PC: Dict[str, Any] = {}              # set only by the USB stick's repair step (
 
 
 @contextmanager
-def disk() -> Iterator[Disk]:
-    """Mount what is needed, privately, and let go of it again."""
+def disk(look: bool = False) -> Iterator[Disk]:
+    """Mount what is needed, privately, and let go of it again. `look`: only to read, also from a drive that is locked (on the USB stick)."""
     i = PC or read_json(INSTALL)
     if not i or not i.get("btrfs_uuid"):
         raise Stop("This isn't an installed STUMF OS.")
     top, bootp = RUN / "top", RUN / "boot"
     mounted = []
     try:
-        for where, dev, opts in ((top, i["btrfs_uuid"], "subvolid=5"), (bootp, i.get("boot_uuid") or "", "rw")):
+        locked = look and "rd.live.image" in Path("/proc/cmdline").read_text()
+        for where, dev, opts in ((top, i["btrfs_uuid"], "subvolid=5" + (",ro,rescue=nologreplay" if locked else "")), (bootp, i.get("boot_uuid") or "", "ro,noload" if locked else "rw")):
             if not dev:
                 continue
             where.mkdir(parents=True, exist_ok=True)

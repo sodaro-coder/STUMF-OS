@@ -24,6 +24,15 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 04:55 New York: **making room and installing from the stick** are written; `tests/disk_space.py` proves the removing part on a real small btrfs
+drive (right things kept, the power gone at every phase, a damaged file, no room, a bent list). NOT PROVEN YET on a whole PC: `lab/story.py --replace`.
+* `stumfos/keep.py` finds what STUMF uses (his records name a place: kept; only a name: kept as unsure). `stumfos/space.py` looks, writes the owner's choice
+  down, checks and copies everything STUMF needs, removes, compares again. No partition moves: old Fedoras are folders of the same file system, another
+  system's partition is joined. It needs the owner's password typed on the PC (`sudo stumf-os space confirm`), three good starts and 24 hours on a real PC.
+* `stumfos/onto.py` (`stumf-os install-pc`, app "Install STUMF OS" on the stick): beside Fedora, or instead of everything. Offered only on a PC whose Fedora
+  holds the owner's STUMF, never on another one. Erasing begins after STUMF OS's first good start with the released STUMF answering (`onto.first`).
+* `STUMF-OS.iso` for a Ventoy stick (`lab/ventoy.sh`). Ventoy only finds the startup file when `EFI/BOOT/grub.cfg` names it plainly: `initrd /boot/...`.
+  Reports go to the stick's data part through `live.stick_files()`. Ventoy sticks are never offered for installing or wiping (`live.is_stick`).
 2026-12-24, 03:10 New York: **the image starts** in the test machine from a stick, ordinary and with Secure Boot on: login, network, firewall, admin
 helper, browser, windows, the PC's own drive locked (13 of 14 checks; the 14th asked the sound service too early). STUMF's own desktop isn't in
 that picture: V3 is private, so public tests show the plain fallback desktop. Pictures and logs of every run: branch `lab`.

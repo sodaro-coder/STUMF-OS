@@ -207,9 +207,16 @@ if __name__ == "__main__":
     ap.add_argument("--seconds", type=int, default=600)
     ap.add_argument("--secure", action="store_true")
     ap.add_argument("--size", default="1920x1080")
+    ap.add_argument("--start-keys", default="", help="keys for a startup menu, before the system runs: \"20 ret, 5 ret\" waits 20 s, takes a picture, presses Enter, and so on")
     x = ap.parse_args()
     vm = VM(x.drive, Path(x.out), mem=x.mem, script=Path(x.script).read_text() if x.script else "", files=x.file, secure=x.secure, stick=x.stick, size=x.size)
     try:
+        for i, k in enumerate(k for k in x.start_keys.split(",") if k.strip()):
+            wait, *ks = k.split()
+            time.sleep(float(wait))
+            vm.picture(f"menu-{i + 1}")
+            if ks:
+                vm.keys(*ks)
         r = vm.run(x.seconds)
         print("result:", r, "| hardware speed" if vm.kvm else "| emulated")
         if r != "ok":

@@ -14,10 +14,16 @@ concurrency:
   cancel-in-progress: false
 jobs:
   story:
-    name: Install, update, break, go back, remove
+    name: ${{ matrix.name }}
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "Install, update, break, go back, remove", id: install, args: ""}
+          - {name: "From the stick, instead of everything", id: replace, args: "--replace"}
     steps:
       - uses: actions/checkout@v7
       - name: The build to test
@@ -45,10 +51,10 @@ jobs:
           zstd -q -d --sparse /tmp/old.img.zst -o /tmp/old.img
           mkdir -p /tmp/stick && (cd /tmp/stick && unzip -q /tmp/built/stumf-os-usb.zip) && rm -rf /tmp/built
           python3 -c "import sys;sys.path.insert(0,'lab');from pathlib import Path;import vm;vm.stick_image(Path('/tmp/stick'),Path('/tmp/stick.img'))"; rm -rf /tmp/stick
-          python3 lab/story.py --disk /tmp/old.img --stick /tmp/stick.img --out /tmp/story ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+          python3 lab/story.py --disk /tmp/old.img --stick /tmp/stick.img --out /tmp/story ${{ matrix.args }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: {name: story, path: /tmp/story, retention-days: 14}
+        with: {name: "story-${{ matrix.id }}", path: /tmp/story, retention-days: 14}
   results:
     name: Keep the pictures and logs
     needs: story
@@ -58,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
-        with: {name: story, path: /tmp/r}
+        with: {pattern: "story-*", path: /tmp/r}
       - run: lab/keep.sh /tmp/r "story-${{ github.run_number }}"
   publish:
     name: Keep this build for the PC to install
@@ -72,7 +78,7 @@ jobs:
         env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.event.workflow_run.id }}"}
         run: |
           run="${RUN:-$(gh run list -w image.yml -b main -s success --limit 1 --json databaseId -q '.[0].databaseId')}"
-          gh run download "$run" -n stick -n build-info -D /tmp/dl
+          gh run download "$run" -n stick -n iso -n build-info -D /tmp/dl
           mkdir -p /tmp/built; find /tmp/dl -type f -exec mv -t /tmp/built {} +; ls -la /tmp/built
       - name: A build that passed every start
         env: {GH_TOKEN: "${{ github.token }}"}
@@ -80,6 +86,6 @@ jobs:
           set -e; sha=$(python3 -c 'import json;print(json.load(open("/tmp/built/manifest.json"))["commit"])'); tag="v$(cat VERSION)-${sha:0:8}"
           mkdir -p /tmp/s && (cd /tmp/s && unzip -q /tmp/built/stumf-os-usb.zip LiveOS/rootfs.img)
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$sha" --prerelease --title "STUMF OS $(cat VERSION), test build ${sha:0:8}" \
-            --notes "Built from commit $sha. It started from a stick (with and without Secure Boot), and went through installing beside a Fedora, updates, broken updates, power cuts, going back and being removed, all in a virtual machine. Not tested on a real PC."
-          gh release upload "$tag" /tmp/s/LiveOS/rootfs.img /tmp/built/stumf-os-usb.zip --clobber
+            --notes "Built from commit $sha. It started from a stick (a plain one and a Ventoy one, with and without Secure Boot), and went through installing beside a Fedora, updates, broken updates, power cuts, going back and being removed, all in a virtual machine. Not tested on a real PC."
+          gh release upload "$tag" /tmp/s/LiveOS/rootfs.img /tmp/built/stumf-os-usb.zip /tmp/built/STUMF-OS.iso /tmp/built/STUMF-OS.iso.sha256 --clobber
           gh release list --limit 20 --json tagName -q '.[3:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

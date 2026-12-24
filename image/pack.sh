@@ -19,7 +19,9 @@ set default=0
 insmod part_msdos
 insmod part_gpt
 insmod fat
-search --no-floppy --set=stick --file /LiveOS/rootfs.img
+insmod iso9660
+# plain names below, without a drive in front: Ventoy reads this file to find them
+search --no-floppy --set=root --file /LiveOS/rootfs.img
 set args="root=live:LABEL=STUMF-USB rd.live.image rd.live.dir=LiveOS rd.live.squashimg=rootfs.img rd.live.overlay.overlayfs=1 systemd.gpt_auto=0 rd.shell=0 panic=30 rd.luks=0 rd.md=0 rd.dm=0"
 search --no-floppy --set=named --label STUMF-USB
 if [ -z "$named" ]; then
@@ -29,16 +31,16 @@ if [ -z "$named" ]; then
   read x
 fi
 menuentry "Try STUMF OS (this PC's own drive isn't touched)" --id try {
-  linux ($stick)/boot/vmlinuz $args quiet loglevel=3
-  initrd ($stick)/boot/initramfs.img
+  linux /boot/vmlinuz $args quiet loglevel=3
+  initrd /boot/initramfs.img
 }
 menuentry "Try STUMF OS, simple graphics" --id simple {
-  linux ($stick)/boot/vmlinuz $args nomodeset
-  initrd ($stick)/boot/initramfs.img
+  linux /boot/vmlinuz $args nomodeset
+  initrd /boot/initramfs.img
 }
 menuentry "Repair a PC (text only)" --id repair {
-  linux ($stick)/boot/vmlinuz $args systemd.unit=stumf-os-rescue.target
-  initrd ($stick)/boot/initramfs.img
+  linux /boot/vmlinuz $args systemd.unit=stumf-os-rescue.target
+  initrd /boot/initramfs.img
 }
 menuentry "Restart" { reboot }
 menuentry "This PC's firmware settings" { fwsetup }
@@ -49,4 +51,9 @@ cp "$here/docs/STICK.txt" "$s/READ ME FIRST.txt"
 cp "$out/manifest.json" "$s/LiveOS/manifest.json"
 (cd "$s" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS)
 (cd "$s" && rm -f "$out/stumf-os-usb.zip" && zip -q -0 -r "$out/stumf-os-usb.zip" .)
+# the same files as one image file: for a Ventoy stick (copy it there), or for a program that writes images
+f="$out/efi.img"; rm -f "$f"; truncate -s 16M "$f"; mkfs.vfat -n STUMFEFI "$f" >/dev/null; mcopy -i "$f" -s "$s/EFI" ::/
+xorriso -as mkisofs -quiet -V STUMF-USB -iso-level 3 -r -J -joliet-long -partition_offset 16 -append_partition 2 C12A7328-F81F-11D2-BA4B-00A0C93EC93B "$f" -appended_part_as_gpt \
+  -e --interval:appended_partition_2:all:: -no-emul-boot -o "$out/STUMF-OS.iso" "$s" 2>"$out/iso.log" || { tail "$out/iso.log"; exit 1; }
+(cd "$out" && sha256sum STUMF-OS.iso | tee STUMF-OS.iso.sha256)
 ls -la "$s/LiveOS" "$s/boot" | awk '{print $5, $9}'; ls -la "$out/stumf-os-usb.zip" | awk '{print $5, $9}'

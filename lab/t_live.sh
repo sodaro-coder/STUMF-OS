@@ -18,8 +18,16 @@ t "the browser opens a page" 'as env HOME=/home/stumf timeout 90 chromium-browse
 t "a terminal opens as a window" 'as env WAYLAND_DISPLAY=wayland-0 stumf-os open terminal && sleep 6 && as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi foot'
 say "@@shot live-terminal"; sleep 2
 for d in $(lsblk -dnpo NAME,TYPE,TRAN | awk '$2=="disk" && $3!="usb" && $1!~/zram|loop|vda/ {print $1}'); do t "the PC's own drive $d is locked" "[ \$(blockdev --getro $d) = 1 ]"; done
-t "the hardware report is written on the stick" 'stumf-os hardware-auto --short >/dev/null && grep -q "HARDWARE REPORT" /run/initramfs/live/STUMF-OS-REPORT.txt'
-cat /run/initramfs/live/STUMF-OS-REPORT.txt | tee -a "$L"
+cat >/run/report.py <<'P'
+import sys;sys.path.insert(0,"/usr/lib/stumf-os")
+from stumfos import live
+print("the stick is", live.stick_drive(), "| Ventoy:", live.by_ventoy(), "| on the PC:", live.pc())
+with live.stick_files() as d: print((d/"STUMF-OS-REPORT.txt").read_text())
+P
+t "the hardware report is written on the stick" 'stumf-os hardware-auto --short >/dev/null && python3 -I /run/report.py | grep -q "HARDWARE REPORT"'
+python3 -I /run/report.py | tee -a "$L"
+t "the stick is known, so nothing is ever installed on it" 'python3 -I /run/report.py | grep -q "the stick is /dev/sd"'
+printf '1\n' | stumf-os install-pc >/run/i 2>&1; t "a PC without his STUMF isn't offered an install" 'grep -q "isn.t on this PC, so STUMF OS isn.t installed here" /run/i'; tail -3 /run/i | tee -a "$L"
 systemd-analyze time | tee -a "$L"; free -m | tee -a "$L"
 say "failed: $(systemctl --failed --no-legend --plain | tr '\n' ';')"
 as journalctl --user -b --no-pager -p warning | tail -25

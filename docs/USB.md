@@ -1,0 +1,40 @@
+# Try STUMF OS from a USB stick (made on a Windows laptop)
+
+Nothing on the laptop or the PC is changed by trying it.
+
+## 1. Make the stick
+**You have a Ventoy stick already (nothing is erased):**
+1. Download `STUMF-OS.iso` from the newest release on this repository's page.
+2. Copy it onto the stick, beside the files that are there.
+3. To have STUMF himself on it: on his own repository's page press **Code**, **Download ZIP**, and copy that zip onto the stick as it is.
+4. Right-click the stick, **Eject**. The first thing STUMF OS does when it installs is check that the copy is whole. Ventoy can check it too: pick the file, then **File checksum**, SHA256.
+
+**An ordinary stick of 8 to 32 GB (everything on it is erased):**
+1. Download `stumf-os-usb.zip`, right-click it, **Extract All**, **Extract**.
+2. Plug the stick in. In **This PC**, check which letter it has and how big it is. Pick the stick, never drive C.
+3. Right-click the stick, **Format**. File system **FAT32**, volume label **STUMF-USB**, then **Start**.
+4. Open the extracted folder, press **Ctrl+A**, **Ctrl+C**, open the stick, press **Ctrl+V**. It has to show `EFI`, `boot` and `LiveOS` right away, not one folder with those inside.
+5. STUMF's own zip goes on it the same way, then **Eject**.
+
+## 2. Before you restart a Windows laptop
+Windows may ask for its **BitLocker recovery key** after a start from a stick. Open <https://aka.ms/myrecoverykey> first and check that your laptop's key is there.
+Leave Secure Boot and every other firmware setting as it is.
+
+## 3. Start from the stick
+* **Windows laptop:** hold **Shift** while you press **Restart**. Pick **Use a device**, then the USB stick. (Or press **Esc** right after switching on, on an ASUS.)
+* **Beelink:** press **F7** again and again right after switching it on, then pick the USB stick.
+
+On a Ventoy stick pick **STUMF-OS.iso**, then **Boot in normal mode**.
+If a laptop with Secure Boot shows a blue screen the first time ("Verification failed"), that is Ventoy asking once for its own key: **OK**, any key, **Enroll key from disk**, **VTOYEFI**, **ENROLL_THIS_KEY_IN_MOKMANAGER.cer**, **Continue**, **Yes**, **Reboot**. It isn't needed again on that PC.
+
+Pick **Try STUMF OS**. The first start from a stick takes a minute or two. If the screen stays black, start again and pick **simple graphics**.
+
+## 4. What to try
+1. Connect to Wi-Fi (the sign at the top right).
+2. Open **Apps**, **Check this PC**. It plays two notes, listens to your microphone and warms the processor up for a minute.
+3. The report is on the screen and on the stick as `STUMF-OS-REPORT.txt`.
+
+Take the stick out and restart: the PC is as it was.
+
+## The same stick repairs
+Pick **Repair a PC** on its menu. It can put STUMF OS back on a lost startup menu or go back to an earlier version, after you type YES.

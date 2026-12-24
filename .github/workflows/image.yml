@@ -30,14 +30,22 @@ jobs:
         run: |
           sudo mkdir -p /work && sudo chmod 777 /work
           sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work registry.fedoraproject.org/fedora:44 bash -ec '
-            dnf -y -q install python3-pip git-core erofs-utils zip policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
+            dnf -y -q install python3-pip git-core erofs-utils zip xorriso mtools dosfstools policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
             git config --global --add safe.directory /src
             /src/image/build.sh /work/out && /src/image/pack.sh /work/out'
-          mkdir -p /tmp/built && sudo cp /work/out/*.zip /work/out/*.json /work/out/*.lst /work/out/*.log /tmp/built/ && sudo chown -R "$USER" /tmp/built
+          mkdir -p /tmp/built && sudo cp /work/out/*.zip /work/out/*.iso /work/out/*.sha256 /work/out/*.json /work/out/*.lst /work/out/*.log /tmp/built/ && sudo chown -R "$USER" /tmp/built
       - uses: actions/upload-artifact@v7
         with:
           name: stick
           path: /tmp/built/stumf-os-usb.zip
+          compression-level: 0
+          retention-days: 5
+      - uses: actions/upload-artifact@v7
+        with:
+          name: iso
+          path: |
+            /tmp/built/STUMF-OS.iso
+            /tmp/built/STUMF-OS.iso.sha256
           compression-level: 0
           retention-days: 5
       - uses: actions/upload-artifact@v7
@@ -81,9 +89,40 @@ jobs:
           name: live-${{ strategy.job-index }}
           path: /tmp/lab
           retention-days: 14
+  ventoy:
+    name: Start it from a Ventoy stick beside Windows (${{ matrix.name }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "ordinary PC", args: "", keys: "25 ret,6 ret"}
+          - {name: "Secure Boot on", args: "--secure", keys: "20 ret,3 ret,3 down,1 ret,3 ret,3 ret,3 down,1 ret,3 down,1 ret,3 ret,30 ret,6 ret,8"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: iso, path: /tmp/in}
+      - name: Test machine
+        run: |
+          (cd /tmp/in && sha256sum -c STUMF-OS.iso.sha256)
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools parted exfat-fuse exfatprogs >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img; sudo chown "$USER" /tmp/v.img; rm /tmp/in/STUMF-OS.iso
+          truncate -s 8G /tmp/pc.img; printf 'label: gpt\nsize=100M,type=U\ntype=L\n' | sfdisk -q /tmp/pc.img
+          python3 lab/vm.py --stick /tmp/v.img --drive /tmp/pc.img --script lab/t_live.sh --file lab/lib.sh --out /tmp/lab --seconds 900 --mem 4096 ${{ matrix.args }} --start-keys "${{ matrix.keys }}" || r=$?
+          grep -E '^(PASS|FAIL|[0-9]+ checks)' /tmp/lab/test.log || true
+          sudo lab/ventoy_after.sh /tmp/v.img /tmp/lab || r=1
+          exit ${r:-0}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: live-ventoy-${{ strategy.job-index }}
+          path: /tmp/lab
+          retention-days: 14
   results:
     name: Keep the pictures and logs
-    needs: live
+    needs: [live, ventoy]
     if: always() && needs.live.result != 'skipped'
     runs-on: ubuntu-latest
     permissions:
