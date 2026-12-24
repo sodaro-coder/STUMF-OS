@@ -4,7 +4,7 @@ push() { d=$(mktemp -d); git clone -q -b stable /srv/v3.git $d 2>/dev/null || gi
 R=/home/tester/v3.git; [ -d $R ] || { mkdir -p /run/t; mount LABEL=fedora -o subvol=root,ro /run/t; cp -a /run/t/srv/v3.git $R; umount /run/t; }
 g remote set-url origin $R; git config --global --add safe.directory '*'
 a=$(g rev-parse HEAD); push 'echo 2 >two.txt' "a good change"
-stumf-os update --now --v3-only 2>&1 | tail -3 | tee -a $L; b=$(g rev-parse HEAD)
+stumf-os update --now --v3-only 2>&1 | tail -3 | tee -a $L; head -c 700 /var/lib/stumf-os/v3.json | tee -a $L; b=$(g rev-parse HEAD)
 t "a good STUMF update installs through STUMF's own updater" "[ $a != $b ] && [ -f /home/tester/stumf/STUMF.v2/two.txt ]"
 push 'echo crash >BROKEN' "a change that crashes"
 stumf-os update --now --v3-only 2>&1 | tail -3 | tee -a $L
