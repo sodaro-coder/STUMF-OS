@@ -11,6 +11,7 @@ smartd.service
 fstrim.timer
 power-profiles-daemon.service
 stumf-osd.service
+stumf-os-labels.service
 stumf-os-seal.service
 stumf-os-check.service
 stumf-os-update.timer

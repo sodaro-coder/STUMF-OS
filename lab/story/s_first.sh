@@ -11,6 +11,7 @@ t "it's the same STUMF with the same memory" 'grep -c . /home/tester/.stumf/star
 t "Tailscale has the same name" 'grep -q same-name-everywhere /var/lib/tailscale/tailscaled.state && systemctl is-active tailscaled'
 t "Wi-Fi is known" 'nmcli -t -f NAME connection | grep -qx HomeWifi'
 t "time zone and name" '[ "$(hostname)" = oldbox ] && [ "$(readlink -f /etc/localtime)" = /usr/share/zoneinfo/America/New_York ]'
+t "every new file has its protection label, also those the old Fedora didn't know" '[ ! -e /etc/stumf-os/labels-later ] && o=$(restorecon -nRv /usr /var/lib/containers) && echo "$o" | head -3 >&2 && [ -z "$o" ]'
 t "the system files are locked" '! touch /usr/x 2>/dev/null && ! touch /usr/lib/stumf-os/x 2>/dev/null'
 t "SELinux is enforcing" '[ "$(getenforce)" = Enforcing ]'
 wait_for 'grep -q "stumf_good=f" <(stumf-os status --json; mount LABEL=fedora -o subvolid=5 /mnt 2>/dev/null; cat /mnt/root/../stumfos/state.json 2>/dev/null)' 5

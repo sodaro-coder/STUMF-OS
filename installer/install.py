@@ -243,14 +243,13 @@ class Install:
 
     def check(self, new: Path) -> None:
         """The new system's own checks, run with its own programs, and STUMF himself on it, before the PC can start it."""
-        from stumfos import osupdate
+        from stumfos import labels, osupdate
         osupdate.NEW = self.tmp / "new"
         with osupdate.opened(new) as n:
-            must("chroot", n, "setfiles", "-F", "-e", "/proc", "-e", "/sys", "-e", "/dev", "-e", "/run", "-e", "/home", "/etc/selinux/targeted/contexts/files/file_contexts", "/",
-                 timeout=1800, why="Fedora's protection couldn't be set on the new files")
+            labels.label(n, "/", skip=("/proc", "/sys", "/dev", "/run", "/home"))
             must("mount", "--bind", self.d.base / "var", n / "var", why="The new system couldn't be opened")
             try:
-                must("chroot", n, "setfiles", "-F", "/etc/selinux/targeted/contexts/files/file_contexts", "/var", timeout=900, why="Fedora's protection couldn't be set on the new files")
+                labels.label(n, "/var", timeout=900)
                 bad = osupdate.validate(n)
                 bad += self.try_v3(n)
             finally:

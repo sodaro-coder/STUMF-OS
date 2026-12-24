@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
-from . import boot, pkg
+from . import boot, labels, pkg
 from .common import RUN, VAR, Stop, must, note, only_one, read_json, redact, run, settings, write_json
 
 NEW = RUN / "new"
@@ -185,8 +185,7 @@ def build(src: Optional[Path] = None, os_commit: str = "", why: str = "", packag
                 write_json(new / "usr/lib/stumf-os/deployment.json", {"version": v, "stumf_os": ver, "commit": os_commit or read_json("/usr/lib/stumf-os/deployment.json", {}).get("commit", ""),
                                                                        "fedora": fed, "kernel": kv, "built": int(time.time()), "from": old, "changed_packages": changed})
                 carry(new)
-                must("chroot", new, "setfiles", "-F", "-e", "/proc", "-e", "/sys", "-e", "/dev", "-e", "/run", "/etc/selinux/targeted/contexts/files/file_contexts", "/", timeout=1800,
-                     why="Fedora's protection couldn't be set on the new files")
+                labels.label(new, "/", skip=("/proc", "/sys", "/dev", "/run"))
                 bad = validate(new, v3)
                 if bad:
                     raise Stop("The new system didn't pass its checks: " + "; ".join(bad[:4]))

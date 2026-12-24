@@ -10,9 +10,9 @@
     <font place="InactiveWindow"><name>Noto Sans</name><size>10</size></font>
   </theme>
   <desktops number="4"><popupTime>700</popupTime></desktops>
-  <windowSwitcher show="yes" preview="yes" outlines="yes" allWorkspaces="no"/>
+  <windowSwitcher preview="yes" outlines="yes"><osd show="yes"/></windowSwitcher>
   <resistance><screenEdgeStrength>20</screenEdgeStrength></resistance>
-  <snapping><range>12</range><overlay enabled="yes"/><topMaximize>yes</topMaximize></snapping>
+  <snapping><range inner="12" outer="12"/><overlay enabled="yes"/><topMaximize>yes</topMaximize></snapping>
   <windowRules>
     <windowRule identifier="stumf-desktop" title="STUMF desktop" serverDecoration="no" skipTaskbar="yes" skipWindowSwitcher="yes" fixedPosition="yes" ignoreFocusRequest="no" ignoreConfigureRequest="yes">
       <action name="ToggleAlwaysOnBottom"/><action name="ToggleOmnipresent"/>

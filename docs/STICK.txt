@@ -6,3 +6,6 @@ When you take the stick out and restart, the PC is exactly as it was.
 If the PC doesn't start from the stick, press the boot menu key right after switching it on
 (Beelink: F7. ASUS laptops: Esc. Others: F12, F11 or F9) and pick the USB stick.
 Don't change Secure Boot or any other firmware setting: it isn't needed.
+
+To have STUMF himself on the stick too, copy the zip of his code (GitHub: Code, Download ZIP) onto the stick, next to this file.
+He starts there with an empty memory, so your real STUMF isn't touched.

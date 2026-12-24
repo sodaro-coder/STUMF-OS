@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import tempfile
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -71,6 +73,25 @@ def protect_drives() -> List[str]:
     return done
 
 
+def unpack(pack: Path, app: Path) -> bool:
+    """STUMF V3 out of a zip or a tar into `app`/STUMF.v2. False when it isn't him."""
+    app.mkdir(parents=True, exist_ok=True)
+    to = app / "STUMF.v2"
+    if pack.suffix != ".zip":
+        return run("tar", "-C", app, "--no-same-owner", "-xf", pack, timeout=600).returncode == 0 and (to / "stumf.py").exists()
+    try:
+        with zipfile.ZipFile(pack) as z:
+            top = {n.split("/")[0] for n in z.namelist()}
+            if len(top) != 1 or f"{next(iter(top))}/stumf.py" not in z.namelist() or f"{next(iter(top))}/launcher.py" not in z.namelist():
+                return False
+            with tempfile.TemporaryDirectory(dir=app) as t:
+                z.extractall(t)                       # zipfile keeps every name inside the folder it's given
+                (Path(t) / next(iter(top))).rename(to)
+    except (OSError, zipfile.BadZipFile, RuntimeError):
+        return False
+    return True
+
+
 def setup() -> int:
     locked = protect_drives()
     if run("id", USER).returncode:
@@ -78,15 +99,10 @@ def setup() -> int:
         run("passwd", "-d", USER)
     home = Path("/home") / USER
     write_json(INSTALL, {"user": USER, "uid": 1000, "live": True, "v3": False})
-    # STUMF himself may be on the stick, beside the system
-    pack = next(iter(sorted(STICK.glob("stumf-v3*.tar.zst"))), None) if STICK.is_dir() else None
-    if pack is None:
-        pack = Path("/usr/share/stumf-os/stumf-v3.tar.zst")
-    if pack.exists():
-        app = home / "stumf"
-        app.mkdir(parents=True, exist_ok=True)
-        r = run("tar", "-C", app, "--no-same-owner", "-xf", pack, timeout=600)
-        if r.returncode == 0 and (app / "STUMF.v2/stumf.py").exists():
+    # STUMF himself may be on the stick, beside the system: the zip that GitHub's own Download button makes, copied over as it is
+    app = home / "stumf"
+    packs = [*(sorted(STICK.glob("*.zip")) if STICK.is_dir() else []), *(sorted(STICK.glob("stumf-v3*.tar.zst")) if STICK.is_dir() else []), Path("/usr/share/stumf-os/stumf-v3.tar.zst")]
+    if any(unpack(p, app) for p in packs if p.exists()):
             i = {"user": USER, "uid": 1000, "live": True, "v3": True, "v3_dir": str(app / "STUMF.v2")}
             write_json(INSTALL, i)
             write_text(home / ".config/systemd/user/stumf.service", UNIT)

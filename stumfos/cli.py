@@ -184,7 +184,7 @@ def main(argv: Any = None) -> int:
         "bring": lambda: undo_cmd(["bring", *r]), "snapshot": lambda: text(__import__("stumfos.snapshots", fromlist=["x"]).make("hourly" if "--auto" in r else "by-hand")), "open": lambda: open_cmd(r),
         "apps": lambda: show(__import__("stumfos.apps", fromlist=["x"]).listing()), "menu": lambda: text(__import__("stumfos.apps", fromlist=["x"]).menu_xml()), "health": simple("health", "look"),
         "bench": simple("bench", "go", "--full" in r), "security": simple("security", "go"), "fedora": fedora, "history": lambda: show(__import__("stumfos.common", fromlist=["x"]).history(50)),
-        "daemon": simple("daemon", "main"), "check-start": simple("health", "check_start"), "finish": simple("osupdate", "finish"), "live-setup": simple("live", "setup"), "rescue": simple("rescue", "main"),
+        "daemon": simple("daemon", "main"), "check-start": simple("health", "check_start"), "finish": simple("osupdate", "finish"), "finish-labels": simple("labels", "finish"), "live-setup": simple("live", "setup"), "rescue": simple("rescue", "main"),
         "v3-path": lambda: text(str(__import__("stumfos.v3", fromlist=["x"]).path())), "desk": desk, "screenshot": lambda: screenshot(r), "stop-stumf": lambda: stop_stumf(r), "go-stumf": lambda: go_stumf(r),
         "mcp": mcp, "help": lambda: text(HELP),
     }
