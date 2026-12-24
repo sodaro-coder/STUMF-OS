@@ -126,6 +126,12 @@ def update(a: List[str]) -> int:
             if "--look" in a:
                 osupdate.look()
             p = plan()
+            if p["error"]:                           # GitHub or another git command was in the way for a moment
+                time.sleep(8)
+                p = plan()
+            if p["error"]:
+                waits.append(p["error"])
+                bad = 0 if auto else 1
             if "--look" in a:
                 return 0
             os_due = (bool(p["layer"]) or p["fedora"] or (not auto and p["packages"] > 0)) and not only_v3 and (s["auto_os"] or not auto)
@@ -137,6 +143,7 @@ def update(a: List[str]) -> int:
                     health.notify("STUMF is up to date: " + "; ".join(p["incoming"][:2])[:180])
                 except Stop as e:
                     bad = 1
+                    print(e)
                     note("v3", "The STUMF V3 update didn't go in. He runs the version he had.", False, str(e))
                     if "wasn't well" in str(e):
                         health.notify("A STUMF update wasn't good, so the version before is back.")
@@ -158,6 +165,9 @@ def update(a: List[str]) -> int:
                 waits.append("STUMF V3 waits for the new STUMF OS, then updates by itself after the restart.")
             if p["v3_breaks"] and not p["v3_waits_for_os"]:
                 waits.append("The newest STUMF V3 doesn't fit this STUMF OS yet: " + "; ".join(p["v3_breaks"][:2]))
+            if not auto:
+                for w in waits:
+                    print(w)
         finally:
             write_json(STATE, {"busy": "", "waits": " ".join(waits), "t": int(time.time())})
             say_waiting()

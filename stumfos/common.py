@@ -65,6 +65,18 @@ def must(*cmd: Any, why: str, **kw: Any) -> str:
     return r.stdout
 
 
+def drop(p: Path, why: str) -> None:
+    """Delete a btrfs folder (subvolume) with the ones inside it: systemd makes some of its own in /var. The drive is open at its top."""
+    top = next((q for q in p.parents if os.path.ismount(q)), None)
+    inner: List[str] = []
+    if top:
+        rel = str(p.relative_to(top)) + "/"
+        inner = [x for x in (ln.split(" path ", 1)[1] for ln in run("btrfs", "subvolume", "list", top).stdout.splitlines() if " path " in ln) if x.startswith(rel)]
+    for q in [*(top / x for x in sorted(inner, key=len, reverse=True) if top), p]:
+        run("btrfs", "property", "set", "-ts", q, "ro", "false")
+        must("btrfs", "subvolume", "delete", q, why=why)
+
+
 def put(src: Any, dst: Any, why: str, fresh: bool = False, as_root: bool = False, only_new: bool = False) -> None:
     """Copy a file or a whole folder onto another place with everything it carries. `fresh`: what is there now goes first. `as_root`: the files
     belong to the system, whoever they belonged to, and a folder that is there already keeps its own owner and rights. `only_new`: nothing that

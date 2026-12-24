@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from stumfos import boot  # noqa: E402
-from stumfos.common import Stop, must, read_json, run, write_json, write_text  # noqa: E402
+from stumfos.common import Stop, drop, must, read_json, run, write_json, write_text  # noqa: E402
 
 NEED = 9 << 30                # room: the system (about 4 GB unpacked), one more for the first update, and air
 GROUPS = ("wheel", "video", "audio", "input", "render", "stumf-owner", "gamemode", "dialout", "lp")
@@ -209,10 +209,9 @@ class Install:
     def clean(self) -> None:
         """What an earlier, interrupted run left behind. Only our own folder, and only when no STUMF OS ever worked from it."""
         for v in self.d.systems():
-            run("btrfs", "property", "set", "-ts", self.d.path(v), "ro", "false")
-            must("btrfs", "subvolume", "delete", self.d.path(v), why="An earlier try couldn't be cleaned up")
+            drop(self.d.path(v), "An earlier try couldn't be cleaned up")
         if (self.d.base / "var").exists():
-            must("btrfs", "subvolume", "delete", self.d.base / "var", why="An earlier try couldn't be cleaned up")
+            drop(self.d.base / "var", "An earlier try couldn't be cleaned up")
 
     def copy(self) -> Path:
         b = self.d.base
@@ -378,8 +377,7 @@ def remove() -> None:
             for x in subs:
                 if x.is_symlink() or not x.is_dir():
                     continue
-                run("btrfs", "property", "set", "-ts", x, "ro", "false")
-                must("btrfs", "subvolume", "delete", x, why=f"{x.name} couldn't be removed")
+                drop(x, f"{x.name} couldn't be removed")
             if b.is_dir():
                 shutil.rmtree(b)
         finally:
