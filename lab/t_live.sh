@@ -16,6 +16,7 @@ as env WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 HOME=/home/stumf
 t "the screen can be recorded" 'f=$(ls /home/stumf/Videos/*.webm | head -1); [ $(stat -c %s "$f") -gt 5000 ] && ffprobe -v error -show_entries stream=codec_name "$f" | grep -q vp8'
 as sh -c 'mkdir -p ~/.config/stumf-os; printf "[general]\ntemp-day=6500\ntemp-night=3800\nfade=0\ndawn-time=7:00\ndusk-time=20:00\nadjustment-method=wayland\n" >~/.config/stumf-os/night.ini; systemctl --user start stumf-os-night'; sleep 3
 t "the night light runs" 'as systemctl --user is-active stumf-os-night'; as sh -c 'systemctl --user stop stumf-os-night; rm ~/.config/stumf-os/night.ini'
+t "apps can be found on Flathub" 'as sh -c "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && timeout 200 flatpak search --user --columns=application LibreOffice" | grep -q org.libreoffice.LibreOffice'
 sleep 3
 say "@@shot live-desktop"; sleep 2
 t "a desktop is on the screen" 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service'
