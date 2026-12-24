@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from . import boot, contract, health, osupdate, v3
-from .common import INSTALL, LIB, VAR, Stop, good_time_for_heavy_work, history, memory, note, only_one, read_json, run, settings, write_json
+from .common import INSTALL, LIB, RUN, VAR, Stop, good_time_for_heavy_work, history, memory, note, only_one, read_json, run, settings, write_json
 
 STATE = VAR / "manager.json"
 SRC = VAR / "src.git"
@@ -85,7 +85,22 @@ def status() -> Dict[str, Any]:
             "v3": v3.installed(), "latest": {k: st.get(k) for k in ("latest", "latest_when", "behind", "incoming", "dev_ahead", "pair", "fits", "error", "t", "channel")},
             "synced": st.get("synced"), "fedora": {k: osl.get(k) for k in ("t", "count", "security", "error")}, "busy": m.get("busy") or "", "waits": m.get("waits") or "", "last_run": m.get("t"),
             "env": env, "systems": [{"version": v, "good": v == env.get("stumf_good"), "previous": v == env.get("stumf_prev"), "trial": v == env.get("stumf_try"), "running": v == boot.running(), **(info.get(v) or {})} for v in reversed(systems)],
-            "restart": bool(env.get("stumf_try") and env.get("stumf_try") != boot.running()), "free": free, "history": history(60), "health": read_json(health.LAST, {})}
+            "restart": bool(env.get("stumf_try") and env.get("stumf_try") != boot.running()), "free": free, "settings": settings(), "history": history(60), "health": read_json(health.LAST, {})}
+
+
+def say_waiting() -> None:
+    """A mark the desktop's bar looks at: a new system waits for a restart."""
+    try:
+        with boot.disk() as k:
+            e = k.env()
+    except Stop:
+        return
+    f = RUN / "waiting"
+    if e.get("stumf_try") and e["stumf_try"] != boot.running():
+        f.write_text(e["stumf_try"])
+        f.chmod(0o644)
+    else:
+        f.unlink(missing_ok=True)
 
 
 def _busy(t: str) -> None:
@@ -145,6 +160,7 @@ def update(a: List[str]) -> int:
                 waits.append("The newest STUMF V3 doesn't fit this STUMF OS yet: " + "; ".join(p["v3_breaks"][:2]))
         finally:
             write_json(STATE, {"busy": "", "waits": " ".join(waits), "t": int(time.time())})
+            say_waiting()
     return bad
 
 

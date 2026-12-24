@@ -4,6 +4,7 @@ fedora-release-common
 fedora-repos
 systemd
 systemd-udev
+systemd-pam                 # a login gets its own session, sound and services
 systemd-resolved
 systemd-oomd-defaults       # a runaway program is stopped before the PC freezes
 kernel-core

@@ -34,7 +34,7 @@ WantedBy=multi-user.target
 
 
 class VM:
-    def __init__(self, drives, out: Path, mem=4096, cpus=4, script="", files=(), secure=False, net=True, size="1920x1080", cmdline_serial=True, stick=None, vars_file=None):
+    def __init__(self, drives, out: Path, mem=4096, cpus=4, script="", files=(), secure=False, net=True, size="1920x1080", cmdline_serial=True, stick=None, vars_file=None, stick_first=True):
         self.out = Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
         self.tmp = Path(tempfile.mkdtemp(prefix="stumf-vm-"))
@@ -50,14 +50,14 @@ class VM:
              "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,unit=1,file={vf}",
              "-device", f"virtio-vga,xres={w},yres={h}", "-display", "none", "-device", "qemu-xhci,id=x", "-device", "usb-kbd", "-device", "usb-tablet", "-device", "virtio-rng-pci",
              "-audiodev", "none,id=a0", "-device", "intel-hda", "-device", "hda-duplex,audiodev=a0",
-             "-serial", f"file:{self.out}/console.log", "-serial", f"file:{self.out}/test.log", "-qmp", f"unix:{self.tmp}/qmp,server,wait=off", "-no-reboot" if False else "-name", "stumf-lab"]
+             "-serial", f"file:{self.out}/console.log", "-serial", f"file:{self.out}/test.log", "-qmp", f"unix:{self.tmp}/qmp,server,wait=off", "-name", "stumf-lab"]
         if secure:
             a += ["-global", "driver=cfi.pflash01,property=secure,value=on"]
         for n, d in enumerate(drives):
             fmt = "qcow2" if str(d).endswith("qcow2") else "raw"
             a += ["-drive", f"if=none,id=d{n},format={fmt},file={d},cache=unsafe,discard=unmap", "-device", f"ide-hd,drive=d{n},bus=ide.{n},rotation_rate=1,bootindex={2 + n}"]
         if stick:
-            a += ["-drive", f"if=none,id=stick,format=raw,file={stick},cache=unsafe", "-device", "usb-storage,drive=stick,removable=on,bootindex=1"]
+            a += ["-drive", f"if=none,id=stick,format=raw,file={stick},cache=unsafe", "-device", f"usb-storage,drive=stick,removable=on,bootindex={1 if stick_first else 9}"]
         if script:
             t = self.tmp / "t"
             t.mkdir()

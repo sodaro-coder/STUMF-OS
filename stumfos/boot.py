@@ -312,7 +312,7 @@ def running() -> str:
 def disk() -> Iterator[Disk]:
     """Mount what is needed, privately, and let go of it again."""
     i = read_json(INSTALL)
-    if not i:
+    if not i or not i.get("btrfs_uuid"):
         raise Stop("This isn't an installed STUMF OS.")
     top, bootp = RUN / "top", RUN / "boot"
     mounted = []

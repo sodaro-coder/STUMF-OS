@@ -53,6 +53,7 @@ rm -f "$root/etc/machine-id"; : >"$root/etc/machine-id"
 echo stumf >"$root/etc/hostname"
 ln -sf ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 
+touch "$root/etc/.updated" "$root/var/.updated"      # nothing left to rebuild at the first start
 step "first-start files (initramfs)"
 for d in dev proc sys; do mount --rbind "/$d" "$root/$d"; done
 trap 'for d in dev proc sys; do umount -R -l "$root/$d" 2>/dev/null || true; done' EXIT
