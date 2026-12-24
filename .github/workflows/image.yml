@@ -132,3 +132,21 @@ jobs:
       - uses: actions/download-artifact@v8
         with: {pattern: "live-*", path: /tmp/r}
       - run: lab/keep.sh /tmp/r "image-${{ github.run_number }}"
+  try:
+    name: Hand out the file for trying
+    needs: [live, ventoy]
+    if: needs.live.result == 'success' && needs.ventoy.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: iso, path: /tmp/i}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          (cd /tmp/i && sha256sum -c STUMF-OS.iso.sha256)
+          printf '%s\n' "For looking at STUMF OS from a USB stick. It changes nothing on the PC and can't install itself: that copy comes after the install tests." "" \
+            "It started in a virtual machine from an ordinary stick and from a Ventoy stick, with Secure Boot off and on. Not tested on a real PC yet." "" "How: docs/USB.md" "" "Checksum (SHA256): $(cut -c1-64 /tmp/i/STUMF-OS.iso.sha256)" >/tmp/n
+          gh release delete try --yes --cleanup-tag 2>/dev/null || true
+          gh release create try --target "$GITHUB_SHA" --prerelease --title "STUMF OS for trying, build ${GITHUB_SHA:0:8}" --notes-file /tmp/n /tmp/i/STUMF-OS.iso /tmp/i/STUMF-OS.iso.sha256

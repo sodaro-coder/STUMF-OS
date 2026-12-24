@@ -49,11 +49,5 @@ cp "$s/EFI/BOOT/grub.cfg" "$s/EFI/fedora/grub.cfg"
 time mkfs.erofs -zzstd,level=7 -C65536 -Eztailpacking -T"${SOURCE_DATE_EPOCH:-0}" --quiet "$s/LiveOS/rootfs.img" "$root" >"$out/erofs.log" 2>&1 || { tail "$out/erofs.log"; exit 1; }
 cp "$here/docs/STICK.txt" "$s/READ ME FIRST.txt"
 cp "$out/manifest.json" "$s/LiveOS/manifest.json"
-(cd "$s" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS)
-(cd "$s" && rm -f "$out/stumf-os-usb.zip" && zip -q -0 -r "$out/stumf-os-usb.zip" .)
-# the same files as one image file: for a Ventoy stick (copy it there), or for a program that writes images
-f="$out/efi.img"; rm -f "$f"; truncate -s 16M "$f"; mkfs.vfat -n STUMFEFI "$f" >/dev/null; mcopy -i "$f" -s "$s/EFI" ::/
-xorriso -as mkisofs -quiet -V STUMF-USB -iso-level 3 -r -J -joliet-long -partition_offset 16 -append_partition 2 C12A7328-F81F-11D2-BA4B-00A0C93EC93B "$f" -appended_part_as_gpt \
-  -e --interval:appended_partition_2:all:: -no-emul-boot -o "$out/STUMF-OS.iso" "$s" 2>"$out/iso.log" || { tail "$out/iso.log"; exit 1; }
-(cd "$out" && sha256sum STUMF-OS.iso | tee STUMF-OS.iso.sha256)
+"$here/image/seal.sh" "$s" "$out"
 ls -la "$s/LiveOS" "$s/boot" | awk '{print $5, $9}'; ls -la "$out/stumf-os-usb.zip" | awk '{print $5, $9}'

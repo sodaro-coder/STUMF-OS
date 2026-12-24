@@ -21,6 +21,13 @@ USER = "stumf"
 STICK = Path("/run/initramfs/live")              # where the startup files left the stick mounted, read-only
 
 
+def released() -> bool:
+    """Did this very system pass every install test? The mark is put on the stick after them (image/seal.sh); a build for trying has none."""
+    r = read_json(STICK / "LiveOS/released.json", {})
+    here = read_json("/usr/lib/stumf-os/deployment.json", {}) or {}
+    return bool(isinstance(r, dict) and r.get("version") and r["version"] == here.get("version"))
+
+
 def is_live() -> bool:
     try:
         return "rd.live.image" in Path("/proc/cmdline").read_text()

@@ -213,6 +213,10 @@ def main(_a: List[str] = ()) -> int:
     if not live.is_live():
         raise Stop("This is for the USB stick.")
     print("INSTALL STUMF OS\n")
+    if not live.released() and not Path("/dev/disk/by-label/LABTEST").exists():
+        print("This copy is for trying STUMF OS. Its install tests aren't finished, so it doesn't install itself and nothing on this PC is changed.")
+        print("The copy that installs comes after them.")
+        return 1
     print("Checking the stick itself first.")
     w = live.whole()
     if w:
