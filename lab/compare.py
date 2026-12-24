@@ -24,7 +24,7 @@ sync; echo 3 >/proc/sys/vm/drop_caches; sleep 2
 say "MEM $(awk '/MemTotal|MemAvailable/ {print $2}' /proc/meminfo | tr '\n' ' ')"
 say "TMP $(awk '/^Shmem:/ {print $2}' /proc/meminfo)"
 say "RUNS $(ls -d /proc/[0-9]* | wc -l) $(systemctl list-units --type=service --state=running --no-legend | wc -l)"
-say "DISK $(du -sxk --exclude=/proc --exclude=/sys --exclude=/run --exclude=/dev --exclude=/tmp --exclude=/cdrom --exclude=/var/tmp / 2>/dev/null | cut -f1)"
+say "DISK $(du -sk --exclude=/proc --exclude=/sys --exclude=/run --exclude=/dev --exclude=/tmp --exclude=/cdrom --exclude=/var/tmp --exclude=/mnt --exclude=/media / 2>/dev/null | cut -f1)"
 say "NAME $(. /etc/os-release; echo $PRETTY_NAME)"
 say "@@shot rest"; sleep 5; say "@@done ok"
 '''
