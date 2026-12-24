@@ -9,12 +9,15 @@ BdsDxe: starting Boot0002 "UEFI QEMU QEMU USB HARDDRIVE 1-0000:00:03.0-3" from P
 PASS the desktop session started
 PASS no failed services
 PASS the admin helper answers
+PASS more than half of the memory may hold new files
+PASS a closed laptop sleeps only on its battery
 PASS SELinux is enforcing
 PASS the network service runs
 PASS the internet is reachable
 PASS tailscale's service runs and isn't signed in
 PASS the sound service answers
 PASS the firewall is on
+PASS locked keys can be opened here
 PASS the small AI's program starts on this processor
 Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
 Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
@@ -30,37 +33,51 @@ PASS his logs can be read
 PASS the browser opens a page
 PASS a terminal opens as a window
 @@shot live-terminal
-FAIL the hardware report is written on the stick ::     return io.open(self, mode, buffering, encoding, errors, newline)            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ FileNotFoundError: [Errno 2] No such file or directory: '/run/initramfs/live/STUMF-OS-REPORT.txt' 
 the stick is /dev/sda | Ventoy: False | on the PC: []
-Traceback (most recent call last):
-  File [35m"/run/report.py"[0m, line [35m4[0m, in [35m<module>[0m
-    with live.stick_files() as d: print([31m(d/"STUMF-OS-REPORT.txt").read_text[0m[1;31m()[0m)
-                                        [31m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m[1;31m^^[0m
-  File [35m"/usr/lib64/python3.14/pathlib/__init__.py"[0m, line [35m787[0m, in [35mread_text[0m
-    with [31mself.open[0m[1;31m(mode='r', encoding=encoding, errors=errors, newline=newline)[0m as f:
-         [31m~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-  File [35m"/usr/lib64/python3.14/pathlib/__init__.py"[0m, line [35m771[0m, in [35mopen[0m
-    return [31mio.open[0m[1;31m(self, mode, buffering, encoding, errors, newline)[0m
-           [31m~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-[1;35mFileNotFoundError[0m: [35m[Errno 2] No such file or directory: '/run/initramfs/live/STUMF-OS-REPORT.txt'[0m
 PASS the stick is known, so nothing is ever installed on it
 PASS a PC without his STUMF isn't offered an install
 
 Checking the stick itself first.
 Your STUMF isn't on this PC, so STUMF OS isn't installed here and nothing on it is erased. You can try everything from the stick.
+PASS STUMF restarts a service without asking
+PASS STUMF changes a settings file as administrator
+PASS words come and go through pipes and files
+PASS but the passwords aren't there for him
+PASS or write to a drive, even through a shell
+PASS or give himself more rights
+PASS or change his own rules
+PASS or switch Fedora's protection off
+PASS or mount anything
+PASS or see the startup menu, Tailscale's key or anyone's session
+PASS and mkfs.ext4 /dev/sda1 asks for the password
+PASS and passwd root asks for the password
+PASS and firewall-cmd --panic-on asks for the password
+PASS and systemctl stop stumf-osd asks for the password
+PASS and grub2-mkconfig asks for the password
+PASS and useradd evil asks for the password
+PASS and stumf-os space confirm asks for the password
+PASS the installer opens as a window
+@@shot installer
+PASS DrabScan reads a folder and finds a file in it
+PASS DrabScan opens as a window
+@@shot drabscan
+PASS Tailscale gives this laptop its sign-in, on the owner's button
+PASS the way to his STUMF opens as a window
+@@shot connect
+PASS Tailscale keeps its keys in memory on the stick
 Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
 Please try again later.
 Hint: Use 'systemctl list-jobs' to see active jobs
                total        used        free      shared  buff/cache   available
-Mem:            7918         940        4544         229        2919        6978
-Swap:           3958           0        3958
+Mem:            1441         605          67          88        1017         835
+Swap:            720         158         561
 failed: 
 No journal files were found.
 -- No entries --
-Dec 24 05:51:24 stumf kernel: virt/tdx: TDX not supported by the host platform
-Dec 24 05:51:27 stumf alsactl[752]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
-Dec 24 05:51:28 stumf dbus-broker-launch[750]: Activation request for 'org.freedesktop.home1' failed.
-Dec 24 05:51:34 stumf systemd[924]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-Dec 24 05:52:00 stumf systemd[924]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-24 checks, 1 failed
-@@done failed
+Dec 24 16:21:39 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 16:21:45 stumf alsactl[911]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 16:21:46 stumf dbus-broker-launch[829]: Activation request for 'org.freedesktop.home1' failed.
+Dec 24 16:21:53 stumf systemd[1003]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+Dec 24 16:22:16 stumf systemd[1003]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+49 checks, 0 failed
+@@done ok
