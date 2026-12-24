@@ -106,6 +106,8 @@ def command(a: Dict[str, Any], files: Optional[List[str]] = None) -> List[str]:
 def start(a: Dict[str, Any], files: Optional[List[str]] = None) -> None:
     """In its own unit: one app that eats memory or crashes takes nothing else with it."""
     cmd = command(a, files)
+    if a["id"] in BROWSERS and not a["id"].startswith("chromium"):       # (Chromium's own settings file does this, see image/build.sh)
+        subprocess.run(["busctl", "--user", "set-property", "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status", "IsEnabled", "b", "true"], capture_output=True, timeout=5)
     unit = "app-" + re.sub(r"[^A-Za-z0-9]", "_", a["id"])[:60] + f"-{os.getpid()}"
     if shutil.which("systemd-run") and os.environ.get("XDG_RUNTIME_DIR"):
         r = subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--slice=app.slice", f"--unit={unit}", f"--description={a['name']}",

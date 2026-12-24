@@ -7,6 +7,7 @@
 | STUMF himself is wrong after his update | Update Center, **Take back the last STUMF update**. Or in a terminal: `sudo stumf-os v3 undo` |
 | STUMF's desktop doesn't come up | A plain desktop comes instead, with your apps, **Try STUMF's desktop again** and **Take back the last STUMF update** |
 | STUMF must stop now | Super + Esc, or **Stop** at the top, or `stumf-os stop-stumf` |
+| STUMF mustn't see the screen now | Super + W, or `stumf-os eyes off`. The same key lets him again |
 | A file is gone or wrong | Files, **Older versions**. Or `stumf-os find NAME` |
 | Nothing works | Startup menu, **STUMF OS: go back or repair**, **Repair**. It needs no STUMF, no internet and no desktop |
 | The startup menu itself is gone | Start from the USB stick: it can put it back |

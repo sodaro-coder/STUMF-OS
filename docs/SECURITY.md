@@ -6,6 +6,7 @@
 |---|---|---|
 | Everyday admin work: Fedora programs, services, network, time, power | STUMF, without asking | a short list with checked words (`stumfos/policy.py`), written in the history |
 | Any other admin command | STUMF, without asking | runs in a box: no drives, passwords, saved logins, startup menu, other systems, Tailscale keys, kernel or service manager |
+| Reading the screen, pressing and typing in programs | STUMF, when the owner asks for it | passwords, password managers, bank and payment pages, buying and erasing are refused in his own code (STUMF V3, `core/pcguard.py`); Super + W stops all of it |
 | Wiping drives, accounts, passwords, firewall, startup, undo points, switching guards off | only the owner | his PC password, typed by him on the PC |
 
 Also:
