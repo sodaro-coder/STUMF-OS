@@ -25,6 +25,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-24 18:50 New York.** 7e58926 passed its five starts and both stories; `v0.1.0-7e589263` was paired with V3 (`stable` exists there now). A rehearsal with the REAL old STUMF on the stories' old PC (branch `oldpc` holds that disk in pieces; delete it afterwards) then found what the
+  stand-in can't show, all in `keep.py`: the look through his records ran at 1 MB a second (now 40 times faster, same finds, `tests/test_keep.py RealData`), "~//" in a packed file meant the whole drive, his code saying "~/Downloads" kept all of Downloads, git packs were read for places. This build
+  has the fixes. Install and first start of the rehearsal are still running. Next: this build's starts and stories, a new pair, then the Beelink.
+
 - **2026-12-24 17:30 New York.** His photo had the line above: "can't allocate kernel". Not a damaged copy. Cause: with a TPM, Fedora's GRUB reads every file it opens into memory whole (kern/verifiers.c), and `search --file /LiveOS/rootfs.img` opened 1.6 GB; when that doesn't fit below 2 GB,
   GRUB takes what it can get and never gives it back, and the kernel (79 MB in one piece, below 2 GB) finds no room. No test PC had a TPM. Now the menu looks for `/LiveOS/parts` (3 KB), and `lab/vm.py --laptop` (TPM, 2 GB below 4 GB) is one of the starts from a Ventoy stick. Ventoy's grub2 mode gets round it on older files.
 
