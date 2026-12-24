@@ -34,22 +34,22 @@ WantedBy=multi-user.target
 
 
 class VM:
-    def __init__(self, drives, out: Path, mem=4096, cpus=4, script="", files=(), secure=False, net=True, size="1920x1080", cmdline_serial=True, stick=None, vars_file=None, stick_first=True):
+    def __init__(self, drives, out: Path, mem=4096, cpus=4, script="", files=(), secure=False, net=True, size="1920x1080", cmdline_serial=True, stick=None, vars_file=None, stick_first=True, bios=False):
         self.out = Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
         self.tmp = Path(tempfile.mkdtemp(prefix="stumf-vm-"))
         kvm = os.access("/dev/kvm", os.R_OK | os.W_OK)
         self.kvm = kvm
         fw = Path("/usr/share/OVMF")
-        code = next(p for p in ([fw / "OVMF_CODE_4M.secboot.fd", fw / "OVMF_CODE_4M.ms.fd"] if secure else [fw / "OVMF_CODE_4M.fd", fw / "OVMF_CODE.fd"]) if p.exists())
+        code = None if bios else next(p for p in ([fw / "OVMF_CODE_4M.secboot.fd", fw / "OVMF_CODE_4M.ms.fd"] if secure else [fw / "OVMF_CODE_4M.fd", fw / "OVMF_CODE.fd"]) if p.exists())
         vf = Path(vars_file) if vars_file else self.tmp / "vars.fd"
-        if not vf.exists():
+        if not bios and not vf.exists():
             shutil.copy(next(p for p in ([fw / "OVMF_VARS_4M.ms.fd"] if secure else [fw / "OVMF_VARS_4M.fd", fw / "OVMF_VARS.fd"]) if p.exists()), vf)
         w, h = size.split("x")
         # the Beelink's N5095 has no AVX, so the test machine has none either: programs take the same paths here as there
         # (a whole older model, not the host's with AVX struck out: what builds on AVX would still be promised, and the kernel dies of it)
         a = ["qemu-system-x86_64", "-machine", "q35,smm=on" if secure else "q35", "-m", str(mem), "-smp", str(cpus), *(["-enable-kvm", "-cpu", "Westmere,+movbe,+rdrand"] if kvm else ["-accel", "tcg,thread=multi", "-cpu", "max,avx=off,avx2=off,fma=off"]),
-             "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,unit=1,file={vf}",
+             *([] if bios else ["-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,unit=1,file={vf}"]),
              "-device", f"virtio-vga,xres={w},yres={h}", "-display", "none", "-device", "qemu-xhci,id=x", "-device", "usb-kbd", "-device", "usb-tablet", "-device", "virtio-rng-pci",
              "-audiodev", "none,id=a0", "-device", "intel-hda", "-device", "hda-duplex,audiodev=a0",
              "-serial", f"file:{self.out}/console.log", "-serial", f"file:{self.out}/test.log", "-qmp", f"unix:{self.tmp}/qmp,server,wait=off", "-name", "stumf-lab"]
@@ -209,9 +209,11 @@ if __name__ == "__main__":
     ap.add_argument("--seconds", type=int, default=600)
     ap.add_argument("--secure", action="store_true")
     ap.add_argument("--size", default="1920x1080")
+    ap.add_argument("--cpus", type=int, default=4)
+    ap.add_argument("--bios", action="store_true", help="a PC from before UEFI")
     ap.add_argument("--start-keys", default="", help="keys for a startup menu, before the system runs: \"20 ret, 5 ret\" waits 20 s, takes a picture, presses Enter, and so on")
     x = ap.parse_args()
-    vm = VM(x.drive, Path(x.out), mem=x.mem, script=Path(x.script).read_text() if x.script else "", files=x.file, secure=x.secure, stick=x.stick, size=x.size)
+    vm = VM(x.drive, Path(x.out), mem=x.mem, script=Path(x.script).read_text() if x.script else "", files=x.file, secure=x.secure, stick=x.stick, size=x.size, cpus=x.cpus, bios=x.bios)
     try:
         for i, k in enumerate(k for k in x.start_keys.split(",") if k.strip()):
             wait, *ks = k.split()

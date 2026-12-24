@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo mkdir -p /work && sudo chmod 777 /work
           sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work registry.fedoraproject.org/fedora:44 bash -ec '
-            dnf -y -q install python3-pip git-core erofs-utils zip xorriso mtools dosfstools policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
+            dnf -y -q install python3-pip git-core erofs-utils zip xorriso grub2-pc-modules grub2-tools-minimal grub2-tools mtools dosfstools policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
             git config --global --add safe.directory /src
             /src/image/build.sh /work/out && /src/image/pack.sh /work/out'
           mkdir -p /tmp/built && sudo cp /work/out/*.zip /work/out/*.iso /work/out/*.sha256 /work/out/*.json /work/out/*.lst /work/out/*.log /tmp/built/ && sudo chown -R "$USER" /tmp/built

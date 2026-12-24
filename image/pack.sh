@@ -43,9 +43,12 @@ menuentry "Repair a PC (text only)" --id repair {
   initrd /boot/initramfs.img
 }
 menuentry "Restart" { reboot }
-menuentry "This PC's firmware settings" { fwsetup }
+if [ "$grub_platform" = efi ]; then
+  menuentry "This PC's firmware settings" { fwsetup }
+fi
 G
 cp "$s/EFI/BOOT/grub.cfg" "$s/EFI/fedora/grub.cfg"
+"$here/image/oldpc.sh" "$s"
 time mkfs.erofs -zzstd,level=7 -C65536 -Eztailpacking -T"${SOURCE_DATE_EPOCH:-0}" --quiet "$s/LiveOS/rootfs.img" "$root" >"$out/erofs.log" 2>&1 || { tail "$out/erofs.log"; exit 1; }
 cp "$here/docs/STICK.txt" "$s/READ ME FIRST.txt"
 cp "$out/manifest.json" "$s/LiveOS/manifest.json"

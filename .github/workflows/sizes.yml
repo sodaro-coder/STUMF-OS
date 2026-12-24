@@ -1,0 +1,51 @@
+# The same file on PCs of other sizes: how small a PC may be, one from before UEFI, and wide or small screens.
+name: Other kinds of PC
+on:
+  workflow_dispatch: {}
+  workflow_run:
+    workflows: ["Build and start the image"]
+    types: [completed]
+permissions: {contents: read, actions: read}
+concurrency: {group: sizes, cancel-in-progress: true}
+jobs:
+  pc:
+    name: ${{ matrix.name }}
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: old, name: "Before UEFI, 2 GB, 2 processors, 1366x768", args: "--bios --cpus 2 --mem 2048 --size 1366x768"}
+          - {id: small, name: "2 GB, 2 processors, 1024x768", args: "--cpus 2 --mem 2048 --size 1024x768"}
+          - {id: tiny, name: "1.5 GB, 1 processor, 1280x800", args: "--cpus 1 --mem 1536 --size 1280x800"}
+          - {id: middle, name: "8 GB, 4 processors, 2560x1440", args: "--cpus 4 --mem 8192 --size 2560x1440"}
+          - {id: wide, name: "12 GB, 4 processors, 3440x1440", args: "--cpus 4 --mem 12288 --size 3440x1440"}
+    steps:
+      - uses: actions/checkout@v7
+      - name: The file
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.event.workflow_run.id }}"}
+        run: |
+          run="${RUN:-$(gh run list -w image.yml -b main -s success --limit 1 --json databaseId -q '.[0].databaseId')}"
+          gh run download "$run" -n iso -D /tmp/in; (cd /tmp/in && sha256sum -c STUMF-OS.iso.sha256)
+      - name: Test machine
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          python3 lab/vm.py --stick /tmp/in/STUMF-OS.iso --script lab/t_live.sh --file lab/lib.sh --out /tmp/lab --seconds 1500 ${{ matrix.args }} || r=$?
+          grep -E '^(PASS|FAIL|[0-9]+ checks)' /tmp/lab/test.log || true
+          exit ${r:-0}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "pc-${{ matrix.id }}", path: /tmp/lab, retention-days: 14}
+  results:
+    name: Keep the pictures and logs
+    needs: pc
+    if: always() && needs.pc.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {pattern: "pc-*", path: /tmp/r}
+      - run: lab/keep.sh /tmp/r "sizes-${{ github.run_number }}"
