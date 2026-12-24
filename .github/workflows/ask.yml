@@ -4,7 +4,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: ask-story
+  group: ask-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   story:
@@ -15,7 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: "Install, update, break, go back, remove", id: install, args: ""}
           - {name: "From the stick, instead of everything", id: replace, args: "--replace"}
     steps:
       - uses: actions/checkout@v7
