@@ -24,6 +24,12 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 13:00 New York: **the box for admin jobs works with SELinux on, 17 of 17 checks (`lab/box.sh`).** Until now nothing could start in it on a real STUMF OS, and the tests took that for a refusal.
+Two causes: `systemd-run --pipe` sends pipes over the system bus, which SELinux refuses for a service (now `stumfos/unit.py`: named pipes in /run/systemd), and systemd may not mount over
+`shadow_t` files (now `box.cil`, two lines, only the hiding is allowed). In the box /run is empty now. A test here has to say what works, not only what fails.
+The installer has a window (`stumfos/setup_ui.py`, talks to `onto.py --window`). A system he doesn't tick stays on the startup menu (`space.stand/staying`).
+OPEN: the replace story installs and updates STUMF, but the clean-up didn't begin after the first good start (r3): `r_first.sh` now prints why.
+
 2026-12-24, 12:45 New York: beside Fedora 01 to 07 work apart from admin jobs and "try the new system", which failed only in the lab: its scripts ran in SELinux's corner for boot scripts (`initrc_t`), from
 which systemd accepts no pipe. The lab now runs as an ordinary service does (`lab/vm.py`, `/usr/bin/env`), and admin jobs use pipes of their own (`daemon.through`). Plain `sudo` with nobody at a
 keyboard goes to the helper too. Replace got past reading the resolver's file (`osupdate.opened`). Both stories run again on branch `ask` and after the next build. Comparison numbers: `docs/COMPARE.md`.
