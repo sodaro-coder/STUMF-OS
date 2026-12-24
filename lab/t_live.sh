@@ -30,7 +30,12 @@ t "the clock was right before the network came" 'python3 -c "
 import json,time;u=float(open(\"/proc/uptime\").read().split()[0]);L=[json.loads(x) for x in open(\"/var/lib/stumf-os/history.jsonl\")]
 t=[x[\"t\"] for x in L if x[\"title\"].startswith(\"Started from\")][0];d=t-(time.time()-u);print(d);assert -30<d<300"'
 t "and is right now" 'python3 -c "
-import time,email.utils as e,urllib.request as r;h=r.urlopen(\"https://fedoraproject.org\").headers;d=e.parsedate_to_datetime(h[\"Date\"]).timestamp()+int(h.get(\"Age\") or 0)-time.time();print(d);assert abs(d)<20"'
+import time,email.utils as e,urllib.request as r
+L=[]
+for u in (\"https://api.github.com/\",\"https://fedoraproject.org/?\"+str(time.time()),\"https://dl.flathub.org/\"):      # one of them may answer from a copy it kept
+    try: h=r.urlopen(u,timeout=20).headers;L.append(e.parsedate_to_datetime(h[\"Date\"]).timestamp()+int(h.get(\"Age\") or 0)-time.time())
+    except (OSError,ValueError) as x: print(u,x)
+print(L);assert min(map(abs,L))<20"'
 t "the PC's own clock still shows Windows' time" 'python3 -c "
 import subprocess,time;t=open(\"/sys/class/rtc/rtc0/since_epoch\").read();d=time.time()-int(t);print(d);assert abs(d-18000)<60"'
 else
