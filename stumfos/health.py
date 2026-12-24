@@ -1,0 +1,216 @@
+"""Is this start of STUMF OS good? A version on trial is kept only when every important check passes, and the reason is written down
+when one doesn't. Checks look at real things: services that answer, a screen that is up, STUMF replying, his data opening."""
+from __future__ import annotations
+
+import json
+import os
+import pwd
+import shutil
+import socket
+import sqlite3
+import time
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from . import boot
+from .common import INSTALL, VAR, note, read_json, run, temperature, write_json
+
+LAST = VAR / "health.json"
+Check = Tuple[str, bool, Callable[[], str]]       # name, important, function -> "" when fine, else the plain problem
+
+
+def owner() -> Optional[pwd.struct_passwd]:
+    i = read_json(INSTALL, {}) or {}
+    try:
+        return pwd.getpwnam(i["user"]) if i.get("user") else None
+    except KeyError:
+        return None
+
+
+def as_owner(*cmd: str, timeout: float = 60) -> Any:
+    """Run something in the owner's own session (his services live there, not in the system's)."""
+    o = owner()
+    if o is None:
+        return run("false")
+    if os.geteuid() == o.pw_uid:
+        return run(*cmd, timeout=timeout)
+    return run("runuser", "-u", o.pw_name, "--", "env", f"XDG_RUNTIME_DIR=/run/user/{o.pw_uid}", f"HOME={o.pw_dir}", *cmd, timeout=timeout)
+
+
+def failed_units() -> List[str]:
+    r = run("systemctl", "list-units", "--state=failed", "--no-legend", "--plain")
+    return [ln.split()[0] for ln in r.stdout.splitlines() if ln.strip()]
+
+
+def stumf_port() -> int:
+    o = owner()
+    c = read_json(Path(o.pw_dir) / ".stumf/config.json", {}) if o else {}
+    try:
+        return int((c or {}).get("port") or 8888)
+    except (TypeError, ValueError):
+        return 8888
+
+
+def stumf_says(path: str = "/api/auth/status", timeout: float = 8) -> Any:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{stumf_port()}{path}", timeout=timeout) as r:
+            return json.loads(r.read())
+    except Exception:
+        return None
+
+
+def _drive() -> str:
+    i = read_json(INSTALL, {}) or {}
+    st = run("btrfs", "device", "stats", "-c", "/")
+    bad = [ln for ln in st.stdout.splitlines() if ln.split() and ln.split()[-1] not in ("0",) and "corruption" in ln]
+    now = sum(int(ln.split()[-1]) for ln in bad if ln.split()[-1].isdigit())
+    if now > int(i.get("corruption_seen", 0)) + 200:
+        return f"The drive reports {now - int(i.get('corruption_seen', 0))} new damaged spots since the install."
+    return ""
+
+
+def _writable() -> str:
+    for d in ("/var/lib/stumf-os", "/etc/stumf-os"):
+        try:
+            f = Path(d) / ".write-test"
+            f.write_text("x")
+            f.unlink()
+        except OSError as e:
+            return f"Can't write to {d}: {e.strerror}."
+    return ""
+
+
+def _sealed() -> str:
+    try:
+        f = Path("/usr/.write-test")
+        f.write_text("x")
+        f.unlink()
+        return "The system files aren't locked."
+    except OSError:
+        return ""
+
+
+def _network() -> str:
+    r = run("nmcli", "-t", "-f", "STATE", "general")
+    return "" if r.returncode == 0 else "The network service isn't answering."
+
+
+def _login() -> str:
+    r = run("systemctl", "is-active", "greetd")
+    return "" if r.stdout.strip() == "active" else "The login screen isn't running."
+
+
+def _helper() -> str:
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(10)
+            s.connect("/run/stumf-os/osd.sock")
+            s.sendall(b'{"job":"ping"}\n')
+            return "" if b'"ok": true' in s.recv(4096) else "The admin helper gives wrong answers."
+    except OSError as e:
+        return f"The admin helper isn't answering ({e.strerror or e})."
+
+
+def _home() -> str:
+    o = owner()
+    if o is None:
+        return "The owner's account isn't on this system."
+    if not Path(o.pw_dir).is_dir() or os.stat(o.pw_dir).st_uid != o.pw_uid:
+        return "The owner's home folder isn't there."
+    return ""
+
+
+def _data() -> str:
+    """STUMF's settings and main databases open. Read only: a check never changes his data."""
+    o = owner()
+    d = Path(o.pw_dir) / ".stumf" if o else Path("/nonexistent")
+    if not d.is_dir():
+        return ""                                     # a fresh PC: STUMF makes his folder himself
+    c = d / "config.json"
+    if c.exists() and read_json(c) is None:
+        return "STUMF's settings file can't be read."
+    for n in ("facts.db", "memory_v3.db", "tasks.db"):
+        f = d / n
+        if f.exists() and f.stat().st_size:
+            try:
+                q = sqlite3.connect(f"file:{f}?mode=ro", uri=True, timeout=5)
+                try:
+                    q.execute("select count(*) from sqlite_master").fetchone()
+                finally:
+                    q.close()
+            except sqlite3.Error as e:
+                return f"STUMF's {n} doesn't open ({e})."
+    return ""
+
+
+def _stumf() -> str:
+    i = read_json(INSTALL, {}) or {}
+    if not i.get("v3"):
+        return ""
+    end = time.time() + 420
+    while time.time() < end:
+        if isinstance(stumf_says(), dict):
+            return ""
+        time.sleep(5)
+    return "STUMF didn't answer within 7 minutes."
+
+
+CHECKS: List[Check] = [
+    ("drive", True, _drive), ("writing", True, _writable), ("locked system", True, _sealed), ("home folder", True, _home),
+    ("network service", True, _network), ("login screen", True, _login), ("admin helper", True, _helper),
+    ("STUMF's data", True, _data), ("STUMF", True, _stumf),
+]
+
+
+def look(checks: Optional[List[Check]] = None) -> Dict[str, Any]:
+    out = []
+    for name, important, fn in checks or CHECKS:
+        t = time.time()
+        try:
+            why = fn()
+        except Exception as e:                       # a check that breaks is a failed check, not a crash
+            why = f"The check itself failed: {type(e).__name__}: {e}"
+        out.append({"name": name, "ok": not why, "important": important, "why": why, "s": round(time.time() - t, 1)})
+    bad = [x for x in out if not x["ok"]]
+    return {"t": int(time.time()), "ok": not any(x["important"] for x in bad), "checks": out, "failed_units": failed_units(),
+            "temp": temperature(), "running": boot.running()}
+
+
+def check_start() -> int:
+    """Runs once per start. A trial that passes becomes the good version; one that fails restarts into the good one."""
+    v = boot.running()
+    r = look()
+    write_json(LAST, r)
+    why = " ".join(x["why"] for x in r["checks"] if not x["ok"] and x["important"])
+    with boot.disk() as d:
+        e = d.env()
+        trying = e.get("stumf_try", "")
+        if trying and trying != v:
+            # the new version didn't come up (its tries ran out) and the menu brought the good one back
+            d.give_up(trying, "It didn't start, so the PC went back to the version before.")
+            note("os", f"STUMF OS {trying} didn't start. The PC went back to {v} by itself.", False)
+            notify("The new STUMF OS version didn't start, so the PC went back to the one before. Everything still works.")
+        elif trying == v:
+            if r["ok"]:
+                d.confirm(v)
+                note("os", f"STUMF OS {v} started and passed its checks. It's the version in use now.", True)
+            else:
+                d.give_up(v, why)
+                note("os", f"STUMF OS {v} started but failed a check, so the PC goes back to the version before.", False, why)
+                if e.get("stumf_good") and e["stumf_good"] != v:
+                    run("systemctl", "reboot")
+                    return 1
+        elif not e.get("stumf_good"):
+            d.confirm(v)
+        else:
+            d.mark(v, last_start=int(time.time()), last_ok=r["ok"])
+            if not r["ok"]:
+                note("health", "This start has a problem.", False, why)
+    return 0 if r["ok"] else 1
+
+
+def notify(text: str) -> None:
+    """A line on the owner's screen. Missing the message is never an error."""
+    if shutil.which("notify-send"):
+        as_owner("env", f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{getattr(owner(), 'pw_uid', 1000)}/bus", "notify-send", "-a", "STUMF OS", "STUMF OS", text, timeout=10)

@@ -14,6 +14,8 @@ dracut-config-generic       # an initramfs that starts on any PC, not only on th
 btrfs-progs
 e2fsprogs
 dosfstools
+zip
+unzip
 selinux-policy-targeted
 policycoreutils
 dnf5
@@ -84,6 +86,7 @@ ydotool
 wl-clipboard
 wlr-randr
 wlrctl
+swaybg
 brightnessctl
 mesa-dri-drivers
 mesa-libEGL
@@ -144,3 +147,18 @@ rclone
 restic
 openssl
 ShellCheck
+# --- starting from a USB stick (the live system) and the startup files it needs
+dracut-live
+shim-x64
+grub2-efi-x64
+grub2-efi-x64-modules
+grub2-tools
+grub2-tools-minimal
+efibootmgr
+exfatprogs
+erofs-utils
+fuse3
+pciutils
+usbutils
+python3-dbus
+systemd-container             # tries a new system in a container before it's used

@@ -1,0 +1,2 @@
+# The owner's own password still guards sudo. It's asked for again after five minutes.
+Defaults timestamp_timeout=5

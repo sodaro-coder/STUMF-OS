@@ -1,0 +1,72 @@
+name: Build and start the image
+on:
+  workflow_dispatch:
+  push:
+    paths: ["image/**", "stumfos/**", "installer/**", "lab/**", ".github/workflows/image.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: Build the system
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build inside Fedora
+        run: |
+          sudo mkdir -p /work && sudo chmod 777 /work
+          sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work registry.fedoraproject.org/fedora:44 bash -ec '
+            dnf -y -q install python3-pip git-core erofs-utils zip policycoreutils xz findutils >/dev/null 2>&1
+            git config --global --add safe.directory /src
+            /src/image/build.sh /work/out && /src/image/pack.sh /work/out'
+          sudo chown -R "$USER" /work/out/stick /work/out/*.zip /work/out/*.json /work/out/*.lst /work/out/*.log
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stick
+          path: /work/out/stumf-os-usb.zip
+          compression-level: 0
+          retention-days: 5
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-info
+          path: |
+            /work/out/manifest.json
+            /work/out/*.log
+            /work/out/packages.lst
+          retention-days: 14
+  live:
+    name: Start it from a stick (${{ matrix.name }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "ordinary PC", args: "--mem 4096"}
+          - {name: "Secure Boot on", args: "--mem 4096 --secure"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: stick, path: /tmp/in}
+      - name: Test machine
+        run: |
+          sudo apt-get install -y -qq qemu-system-x86 ovmf mtools >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          mkdir -p /tmp/stick && cd /tmp/stick && unzip -q /tmp/in/stumf-os-usb.zip && sha256sum --quiet -c SHA256SUMS && cd - >/dev/null
+          python3 -c "import sys;sys.path.insert(0,'lab');from pathlib import Path;import vm;vm.stick_image(Path('/tmp/stick'),Path('/tmp/stick.img'))"
+          truncate -s 8G /tmp/pc.img; printf 'label: gpt\nsize=100M,type=U\ntype=L\n' | sfdisk -q /tmp/pc.img
+          sha256sum /tmp/pc.img | tee /tmp/before
+          python3 lab/vm.py --stick /tmp/stick.img --drive /tmp/pc.img --script lab/t_live.sh --file lab/lib.sh --out /tmp/lab --seconds 900 ${{ matrix.args }} || r=$?
+          grep -E '^(PASS|FAIL|[0-9]+ checks)' /tmp/lab/test.log || true
+          sha256sum -c /tmp/before
+          exit ${r:-0}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: live-${{ strategy.job-index }}
+          path: /tmp/lab
+          retention-days: 14

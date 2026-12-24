@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <windowRules><windowRule identifier="*" serverDecoration="no"><action name="Maximize"/></windowRule></windowRules>
+  <keyboard><keybind key="A-F4"><action name="None"/></keybind></keyboard>
+  <mouse><context name="Root"/></mouse>
+</labwc_config>

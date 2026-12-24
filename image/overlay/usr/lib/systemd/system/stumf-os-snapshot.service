@@ -1,0 +1,8 @@
+[Unit]
+Description=Copy of the home folder's state, so a deleted file can be brought back
+ConditionKernelCommandLine=stumfos
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os snapshot --auto
+Nice=15
+IOSchedulingClass=idle

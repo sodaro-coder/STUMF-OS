@@ -1,0 +1,4 @@
+#!/bin/bash
+# "dnf install ..." on STUMF OS: the same packages from the same places, with an undo point first (stumf-os install).
+for a in "$@"; do case "$a" in -*) ;; install|remove|erase|upgrade|update|autoremove|reinstall|distro-sync|downgrade) exec /usr/bin/stumf-os dnf "$@" ;; *) break ;; esac; done
+exec /usr/bin/dnf5 "$@"

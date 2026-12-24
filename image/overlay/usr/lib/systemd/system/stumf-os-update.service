@@ -1,0 +1,14 @@
+[Unit]
+Description=Keep STUMF V3 and STUMF OS up to date, together
+After=network-online.target
+Wants=network-online.target
+ConditionKernelCommandLine=stumfos
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os update --auto
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20
+CPUQuota=200%
+MemoryMax=4G
+TimeoutStartSec=3h

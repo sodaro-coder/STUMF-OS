@@ -1,0 +1,12 @@
+[Unit]
+Description=STUMF's desktop (his native app)
+PartOf=graphical-session.target
+After=stumf-os-session.target
+OnFailure=stumf-desktop-basic.service
+StartLimitIntervalSec=120
+StartLimitBurst=3
+[Service]
+ExecStart=/usr/lib/stumf-os/session/desktop
+Restart=on-failure
+RestartSec=1
+Slice=session.slice

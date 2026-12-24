@@ -1,0 +1,8 @@
+#!/bin/bash
+# The login screen: the window manager with one program in it. If that program can't run, the plain text login takes its place.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" PYTHONPATH=/usr/lib/stumf-os/qt:/usr/lib/stumf-os PYTHONDONTWRITEBYTECODE=1
+export QT_QPA_PLATFORM=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1 XCURSOR_THEME=Adwaita
+if /usr/bin/python3 -c 'import PySide6.QtWidgets' 2>/dev/null; then
+  labwc -C /usr/share/stumf-os/labwc-greeter -s "/usr/bin/python3 -m stumfos.greeter" && exit 0
+fi
+exec agreety --cmd /usr/lib/stumf-os/session/start

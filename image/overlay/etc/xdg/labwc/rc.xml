@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core><gap>6</gap><adaptiveSync>no</adaptiveSync><xwaylandPersistence>no</xwaylandPersistence></core>
+  <placement><policy>cascade</policy></placement>
+  <theme>
+    <name>Stumf</name><cornerRadius>12</cornerRadius><keepBorder>yes</keepBorder><dropShadows>no</dropShadows>
+    <titlebar><layout>icon:iconify,max,close</layout><showTitle>yes</showTitle></titlebar>
+    <font place="ActiveWindow"><name>Noto Sans</name><size>10</size><weight>bold</weight></font>
+    <font place="InactiveWindow"><name>Noto Sans</name><size>10</size></font>
+  </theme>
+  <desktops number="4"><popupTime>700</popupTime></desktops>
+  <windowSwitcher show="yes" preview="yes" outlines="yes" allWorkspaces="no"/>
+  <resistance><screenEdgeStrength>20</screenEdgeStrength></resistance>
+  <snapping><range>12</range><overlay enabled="yes"/><topMaximize>yes</topMaximize></snapping>
+  <windowRules>
+    <windowRule identifier="stumf-desktop" title="STUMF desktop" serverDecoration="no" skipTaskbar="yes" skipWindowSwitcher="yes" fixedPosition="yes" ignoreFocusRequest="no" ignoreConfigureRequest="yes">
+      <action name="ToggleAlwaysOnBottom"/><action name="ToggleOmnipresent"/>
+    </windowRule>
+    <windowRule identifier="stumf-desktop" title="STUMF bar" serverDecoration="no" skipTaskbar="yes" skipWindowSwitcher="yes" fixedPosition="yes">
+      <action name="ToggleAlwaysOnTop"/><action name="ToggleOmnipresent"/><action name="MoveTo" x="0" y="0"/>
+    </windowRule>
+    <windowRule identifier="stumf-desktop" title="STUMF popup*" serverDecoration="no" skipTaskbar="yes" skipWindowSwitcher="yes">
+      <action name="ToggleAlwaysOnTop"/><action name="ToggleOmnipresent"/>
+    </windowRule>
+  </windowRules>
+  <keyboard>
+    <numlock>on</numlock>
+    <keybind key="Super_L" onRelease="yes"><action name="Execute" command="stumf-os desk home"/></keybind>
+    <keybind key="W-space"><action name="Execute" command="stumf-os desk ask"/></keybind>
+    <keybind key="W-v"><action name="Execute" command="stumf-os desk talk"/></keybind>
+    <keybind key="W-Escape"><action name="Execute" command="stumf-os stop-stumf"/></keybind>
+    <keybind key="W-Return"><action name="Execute" command="foot"/></keybind>
+    <keybind key="W-b"><action name="Execute" command="stumf-os open browser"/></keybind>
+    <keybind key="W-e"><action name="Execute" command="stumf-os desk page files"/></keybind>
+    <keybind key="W-i"><action name="Execute" command="stumf-os desk page ossettings"/></keybind>
+    <keybind key="C-S-Escape"><action name="Execute" command="stumf-os desk page taskman"/></keybind>
+    <keybind key="W-l"><action name="Execute" command="/usr/lib/stumf-os/session/lock"/></keybind>
+    <keybind key="A-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="A-S-Tab"><action name="PreviousWindow"/></keybind>
+    <keybind key="A-F4"><action name="Close"/></keybind>
+    <keybind key="W-q"><action name="Close"/></keybind>
+    <keybind key="W-Up"><action name="ToggleMaximize"/></keybind>
+    <keybind key="W-Down"><action name="Iconify"/></keybind>
+    <keybind key="W-Left"><action name="ToggleSnapToEdge" direction="left" combine="yes"/></keybind>
+    <keybind key="W-Right"><action name="ToggleSnapToEdge" direction="right" combine="yes"/></keybind>
+    <keybind key="W-f"><action name="ToggleFullscreen"/></keybind>
+    <keybind key="W-1"><action name="GoToDesktop" to="1"/></keybind>
+    <keybind key="W-2"><action name="GoToDesktop" to="2"/></keybind>
+    <keybind key="W-3"><action name="GoToDesktop" to="3"/></keybind>
+    <keybind key="W-4"><action name="GoToDesktop" to="4"/></keybind>
+    <keybind key="W-S-1"><action name="SendToDesktop" to="1"/></keybind>
+    <keybind key="W-S-2"><action name="SendToDesktop" to="2"/></keybind>
+    <keybind key="W-S-3"><action name="SendToDesktop" to="3"/></keybind>
+    <keybind key="W-S-4"><action name="SendToDesktop" to="4"/></keybind>
+    <keybind key="Print"><action name="Execute" command="stumf-os screenshot"/></keybind>
+    <keybind key="S-Print"><action name="Execute" command="stumf-os screenshot --area"/></keybind>
+    <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"/></keybind>
+    <keybind key="XF86AudioLowerVolume"><action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"/></keybind>
+    <keybind key="XF86AudioMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"/></keybind>
+    <keybind key="XF86MonBrightnessUp"><action name="Execute" command="brightnessctl -q set 5%+"/></keybind>
+    <keybind key="XF86MonBrightnessDown"><action name="Execute" command="brightnessctl -q set 5%-"/></keybind>
+  </keyboard>
+  <mouse><default/>
+    <context name="Root"><mousebind button="Right" action="Press"><action name="ShowMenu" menu="root-menu"/></mousebind></context>
+  </mouse>
+  <libinput><device category="default"><naturalScroll>no</naturalScroll><tap>yes</tap></device></libinput>
+</labwc_config>

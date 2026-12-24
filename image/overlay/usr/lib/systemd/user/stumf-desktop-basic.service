@@ -1,0 +1,8 @@
+[Unit]
+Description=The plain desktop, for when STUMF's own can't start
+PartOf=graphical-session.target
+[Service]
+ExecStart=/usr/lib/stumf-os/session/basic
+Restart=on-failure
+RestartSec=2
+Slice=session.slice

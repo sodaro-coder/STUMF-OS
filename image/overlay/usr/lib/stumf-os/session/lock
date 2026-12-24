@@ -1,0 +1,3 @@
+#!/bin/bash
+pidof -q swaylock && exit 0
+exec swaylock -f -e -c 03080c --ring-color 3fe0ff --key-hl-color ff3dbb --inside-color 061118 --line-color 03080c --text-color e6f6fb --ring-wrong-color ff5a6e --ring-ver-color 9b7bff --indicator-radius 90

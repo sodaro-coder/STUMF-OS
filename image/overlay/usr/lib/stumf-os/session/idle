@@ -1,0 +1,7 @@
+#!/bin/bash
+# Times come from Settings (~/.config/stumf-os/idle: "SCREEN_OFF_SECONDS LOCK_SECONDS", 0 = never). The PC itself never sleeps: STUMF works.
+read -r off lock 2>/dev/null <"${XDG_CONFIG_HOME:-$HOME/.config}/stumf-os/idle" || { off=900; lock=0; }
+args=(-w)
+[ "${off:-0}" -gt 0 ] 2>/dev/null && args+=(timeout "$off" 'wlr-randr --json | python3 -c "import json,sys,subprocess;[subprocess.run([\"wlr-randr\",\"--output\",o[\"name\"],\"--off\"]) for o in json.load(sys.stdin)]"' resume 'wlr-randr --json | python3 -c "import json,sys,subprocess;[subprocess.run([\"wlr-randr\",\"--output\",o[\"name\"],\"--on\"]) for o in json.load(sys.stdin)]"')
+[ "${lock:-0}" -gt 0 ] 2>/dev/null && args+=(timeout "$lock" /usr/lib/stumf-os/session/lock)
+exec swayidle "${args[@]}" lock /usr/lib/stumf-os/session/lock

@@ -1,0 +1,8 @@
+STUMF OS on a USB stick
+
+Start a PC from this stick to try STUMF OS. The PC's own drive is locked while it runs, so nothing on it changes.
+When you take the stick out and restart, the PC is exactly as it was.
+
+If the PC doesn't start from the stick, press the boot menu key right after switching it on
+(Beelink: F7. ASUS laptops: Esc. Others: F12, F11 or F9) and pick the USB stick.
+Don't change Secure Boot or any other firmware setting: it isn't needed.

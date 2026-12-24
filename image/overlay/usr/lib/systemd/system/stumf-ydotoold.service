@@ -1,0 +1,7 @@
+[Unit]
+Description=Lets STUMF move this PC's mouse and type, only while he does a job here
+[Service]
+ExecStart=/usr/lib/stumf-os/session/ydotoold
+Restart=on-failure
+[Install]
+WantedBy=graphical.target
