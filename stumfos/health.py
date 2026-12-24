@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import pwd
+import re
 import shutil
 import socket
 import sqlite3
@@ -61,13 +62,10 @@ def stumf_says(path: str = "/api/auth/status", timeout: float = 8) -> Any:
 
 
 def _drive() -> str:
-    i = read_json(INSTALL, {}) or {}
-    st = run("btrfs", "device", "stats", "-c", "/")
-    bad = [ln for ln in st.stdout.splitlines() if ln.split() and ln.split()[-1] not in ("0",) and "corruption" in ln]
-    now = sum(int(ln.split()[-1]) for ln in bad if ln.split()[-1].isdigit())
-    if now > int(i.get("corruption_seen", 0)) + 200:
-        return f"The drive reports {now - int(i.get('corruption_seen', 0))} new damaged spots since the install."
-    return ""
+    """Can the drive read STUMF OS itself? Only its own folder counts: a file that was damaged long before says nothing about this version."""
+    n = run("btrfs", "inspect-internal", "rootid", "/").stdout.strip()
+    L = {m.group(1) for m in re.finditer(rf"csum failed root {n} ino (\d+)", run("journalctl", "-k", "-b", "--no-pager", "-o", "cat").stdout)} if n.isdigit() else set()
+    return f"The drive can't read {len(L)} files of STUMF OS itself." if L else ""
 
 
 def _writable() -> str:
