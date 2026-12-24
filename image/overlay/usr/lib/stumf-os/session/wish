@@ -1,0 +1,5 @@
+#!/bin/bash
+# One word to STUMF's desktop from a key or the touchpad, without waiting for a bigger program to start.   wish ask | talk
+s="$XDG_RUNTIME_DIR/stumf-desktop.sock"
+if [ -S "$s" ] && command -v ncat >/dev/null; then printf '{"do": "%s", "t": %s}\n' "$1" "${EPOCHREALTIME/,/.}" | ncat -U -w 2 "$s" >/dev/null 2>&1 && exit 0; fi
+exec /usr/bin/stumf-os desk "$1"

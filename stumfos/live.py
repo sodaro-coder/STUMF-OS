@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import tempfile
+import urllib.request
 import zipfile
 import zlib
 from contextlib import contextmanager
@@ -278,6 +279,31 @@ def zone(v3: Path) -> str:
     return ""
 
 
+def network_zone() -> str:
+    """Where the network says this is: the same service Fedora's own installer asks. '' without an answer."""
+    try:
+        with urllib.request.urlopen("https://geoip.fedoraproject.org/city", timeout=6) as r:
+            z = str(json.load(r).get("time_zone") or "")
+    except (OSError, ValueError):
+        return ""
+    return z if re.fullmatch(r"[A-Za-z_]+(/[A-Za-z_+-]+){1,2}", z) and (Path("/usr/share/zoneinfo") / z).is_file() else ""
+
+
+def beside_windows() -> bool:
+    """Is Windows on this PC? It keeps the PC's own clock in local time."""
+    return any((x.get("fstype") or "") in ("ntfs", "BitLocker") for d in drives() if not is_stick(d) for x in _names(d))
+
+
+def clock() -> None:
+    """The PC's clock is only read, never set, so whatever is installed on the PC keeps its time. With Windows on it, it shows local time."""
+    f = Path("/etc/chrony.conf")
+    if f.is_file():
+        write_text(f, re.sub(r"(?m)^(rtcsync|rtcfile|hwclockfile)", r"#\1", f.read_text()))
+    if beside_windows():
+        write_text("/etc/adjtime", "0.0 0 0.0\n0\nLOCAL\n")
+        run("hwclock", "--hctosys", "--localtime", timeout=20)
+
+
 def place(home: Path) -> str:
     app = home / "stumf"
     try:
@@ -288,14 +314,25 @@ def place(home: Path) -> str:
     if why:
         note("live", "STUMF V3 isn't loaded.", False, why)
         return why
-    write_json(INSTALL, {"user": USER, "uid": 1000, "live": True, "v3": True, "v3_dir": str(app / "STUMF.v2")})
-    zone(app / "STUMF.v2")
+    write_json(INSTALL, {"user": USER, "uid": 1000, "live": True, "v3": True, "v3_dir": str(app / "STUMF.v2"), "zone": zone(app / "STUMF.v2")})
     write_text(home / ".config/systemd/user/stumf.service", UNIT)
     w = home / ".config/systemd/user/default.target.wants"
     w.mkdir(parents=True, exist_ok=True)
     if not (w / "stumf.service").is_symlink():
         (w / "stumf.service").symlink_to("../stumf.service")
     return ""
+
+
+def find_zone() -> int:
+    """Once the network is there, and only when his STUMF didn't name his time zone."""
+    if (read_json(INSTALL, {}) or {}).get("zone") or not is_live():
+        return 0
+    z = network_zone()
+    if z:
+        run("timedatectl", "set-timezone", z)
+        write_json(INSTALL, {**(read_json(INSTALL, {}) or {}), "zone": z})
+        note("live", f"The clock shows the time of {z.split('/')[-1].replace('_', ' ')}.", True)
+    return 0
 
 
 def load() -> str:
@@ -330,6 +367,7 @@ def setup() -> int:
     write_json(INSTALL, {"user": USER, "uid": 1000, "live": True, "v3": False})
     # STUMF himself may be on the stick, beside the system: the zip that GitHub's own Download button makes, copied over as it is
     place(home)
+    clock()
     run("chown", "-R", f"{USER}:{USER}", home)
     run("restorecon", "-RF", home)
     write_text("/etc/greetd/config.toml", f'[terminal]\nvt = 1\n[default_session]\ncommand = "/usr/lib/stumf-os/session/greeter"\nuser = "greetd"\n'

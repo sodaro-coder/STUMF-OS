@@ -38,6 +38,7 @@ zstd
 xz
 rsync
 curl
+nmap-ncat                   # a key press reaches STUMF at once
 which
 file
 findutils

@@ -20,5 +20,6 @@ stumf-ydotoold.service
 stumf-os-finish.service
 stumf-os-first.service
 stumf-os-live.service
+stumf-os-zone.service
 stumf-os-hardware.timer
 stumf-os-hardware-answers.path

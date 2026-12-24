@@ -8,5 +8,8 @@ rm -f "$out"; truncate -s 7G "$out"; l=$(losetup -fP --show "$out"); trap 'umoun
 (cd "$w/ventoy-$v" && printf 'y\ny\n' | bash Ventoy2Disk.sh -I -g "$l" >"$w/log" 2>&1) || { cat "$w/log"; exit 1; }
 partprobe "$l" 2>/dev/null || true; partx -u "$l" || true; for _ in $(seq 30); do [ -b "${l}p1" ] && break; sleep .3; done
 mkdir "$w/m"; mount -t exfat "${l}p1" "$w/m" 2>/dev/null || mount.exfat-fuse "${l}p1" "$w/m"
-head -c 500M /dev/urandom >"$w/m/Win11_25H2_English_x64.iso"; cp "$iso" "$w/m/"; [ -z "$more" ] || cp "$more" "$w/m/"; (cd "$w/m" && sha256sum Win11*.iso >"$out.windows")
+head -c 500M /dev/urandom >"$w/m/Win11_25H2_English_x64.iso"; cp "$iso" "$w/m/"; if [ -n "$more" ]; then cp "$more" "$w/m/"; else (cd "$w/m" && python3 -c '
+import zipfile
+with zipfile.ZipFile("STUMF.v2-MAIN-BRANCH.zip","w") as z:
+    for n in ("stumf.py","launcher.py"): z.writestr("STUMF.v2-MAIN-BRANCH/"+n,"import time\nZONE = \"America/New_York\"\nprint(\"a stand-in\",flush=True)\ntime.sleep(99999)\n")'); fi; (cd "$w/m" && sha256sum Win11*.iso >"$out.windows")
 sync; ls -la "$w/m"

@@ -20,7 +20,7 @@ def reason() -> str:
     no = (read_json(RUN / "live-v3.json", {}) or {}).get("why")
     if no:
         return no
-    said = [ln.strip() for ln in run("journalctl", "--user", "-b", "-q", "-o", "cat", "-n", "40", "-u", "stumf-desktop.service", timeout=20).stdout.splitlines()]
+    said = [ln.strip() for ln in run("journalctl", "-b", "-q", "-o", "cat", "-n", "40", "_SYSTEMD_USER_UNIT=stumf-desktop.service", "+", "USER_UNIT=stumf-desktop.service", timeout=20).stdout.splitlines()]
     said = [ln for ln in said if ln and not ln.startswith(("Started ", "Starting ", "Stopped ", "Scheduled ", "stumf-desktop.service", "Traceback", "File ", "Failed to start", "Triggering", "Dependency"))]
     return "It said: " + said[-1][:300] if said else ""
 

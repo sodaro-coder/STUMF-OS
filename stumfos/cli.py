@@ -106,10 +106,11 @@ def record(_a: List[str]) -> int:
         return 0
     d = os.path.expanduser("~/Videos")
     os.makedirs(d, exist_ok=True)
-    if shutil.disk_usage(d).free < 3 << 30:
-        say("There's less than 3 GB free, so nothing is recorded.")
+    room = shutil.disk_usage(d).free - (300 << 20)                # a film takes about 1.4 GB an hour, and never the last of the room
+    if room < 40 << 20:
+        say("There's no room for a recording.")
         return 1
-    r = subprocess.run(["systemd-run", "--user", "--quiet", "--collect", f"--unit={unit}", "--description=Records the screen", "-p", "RuntimeMaxSec=7200", "-p", "KillSignal=SIGINT", "-p", "TimeoutStopSec=20",
+    r = subprocess.run(["systemd-run", "--user", "--quiet", "--collect", f"--unit={unit}", "--description=Records the screen", "-p", f"RuntimeMaxSec={min(7200, room // 420000)}", "-p", "KillSignal=SIGINT", "-p", "TimeoutStopSec=20",
                         f"--setenv=WAYLAND_DISPLAY={os.environ.get('WAYLAND_DISPLAY', 'wayland-0')}", "wf-recorder", "-D", "-f", f"{d}/{time.strftime('Screen %Y-%m-%d %H.%M.%S')}.webm",
                         "-c", "libvpx", "-r", "24", "-p", "deadline=realtime", "-p", "cpu-used=8", "-p", "b=3M"])
     say("Recording the screen. Ctrl and Print stops it." if r.returncode == 0 else "This screen couldn't be recorded.")
@@ -220,9 +221,9 @@ def main(argv: Any = None) -> int:
         "bring": lambda: undo_cmd(["bring", *r]), "snapshot": lambda: text(__import__("stumfos.snapshots", fromlist=["x"]).make("hourly" if "--auto" in r else "by-hand")), "open": lambda: open_cmd(r),
         "apps": lambda: show(__import__("stumfos.apps", fromlist=["x"]).listing()), "menu": lambda: text(__import__("stumfos.apps", fromlist=["x"]).menu_xml()), "health": simple("health", "look"),
         "bench": simple("bench", "go", "--full" in r), "security": simple("security", "go"), "hardware": simple("hardware", "ask"), "hardware-auto": simple("hardware", "main", r), "fedora": fedora, "history": lambda: show(__import__("stumfos.common", fromlist=["x"]).history(50)),
-        "space": simple("space", "main", r), "install-pc": simple("onto", "main", r), "first": simple("onto", "first"), "daemon": simple("daemon", "main"), "check-start": simple("health", "check_start"), "finish": simple("osupdate", "finish"), "finish-labels": simple("labels", "finish"), "live-setup": simple("live", "setup"), "rescue": simple("rescue", "main"), "repair-pc": simple("live", "repair", r),
+        "space": simple("space", "main", r), "install-pc": simple("onto", "main", r), "first": simple("onto", "first"), "daemon": simple("daemon", "main"), "check-start": simple("health", "check_start"), "finish": simple("osupdate", "finish"), "finish-labels": simple("labels", "finish"), "live-setup": simple("live", "setup"), "live-zone": simple("live", "find_zone"), "rescue": simple("rescue", "main"), "repair-pc": simple("live", "repair", r),
         "v3-path": lambda: text(str(__import__("stumfos.v3", fromlist=["x"]).path())), "desk": desk, "eyes": lambda: text(__import__("stumfos.desk", fromlist=["x"]).eyes(r[0] if r else "toggle")), "screens": simple("desk", "screens"), "screenshot": lambda: screenshot(r), "record": lambda: record(r), "stop-stumf": lambda: stop_stumf(r), "go-stumf": lambda: go_stumf(r),
-        "carry": carried, "mcp": mcp, "help": lambda: text(HELP),
+        "carry": carried, "input": simple("inputs", "main", r), "mcp": mcp, "help": lambda: text(HELP),
     }
     fn = cmds.get(c)
     if fn is None:

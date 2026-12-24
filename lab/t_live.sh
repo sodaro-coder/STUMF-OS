@@ -20,9 +20,22 @@ t "apps can be found on Flathub" 'as sh -c "flatpak remote-add --user --if-not-e
 sleep 3
 say "@@shot live-desktop"; sleep 2
 t "a desktop is on the screen" 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service'
+if grep -q '"v3": true' /etc/stumf-os/install.json; then          # the Ventoy stick with STUMF's zip on it, in a PC whose clock Windows keeps in New York's time
+t "STUMF's zip on the stick was loaded" 'as systemctl --user is-active stumf && ls /home/stumf/stumf/STUMF.v2/launcher.py'
+t "the time zone is the one STUMF names" '[ "$(readlink -f /etc/localtime)" = /usr/share/zoneinfo/America/New_York ]'
+t "the clock was right before the network came" 'python3 -c "
+import json,time;u=float(open(\"/proc/uptime\").read().split()[0]);L=[json.loads(x) for x in open(\"/var/lib/stumf-os/history.jsonl\")]
+t=[x[\"t\"] for x in L if x[\"title\"].startswith(\"Started from\")][0];d=t-(time.time()-u);print(d);assert -30<d<300"'
+t "and is right now" 'python3 -c "
+import time,email.utils as e,urllib.request as r;d=e.parsedate_to_datetime(r.urlopen(\"https://fedoraproject.org\").headers[\"Date\"]).timestamp()-time.time();print(d);assert abs(d)<20"'
+t "the PC's own clock still shows Windows' time" 'python3 -c "
+import subprocess,time;t=open(\"/sys/class/rtc/rtc0/since_epoch\").read();d=time.time()-int(t);print(d);assert abs(d-18000)<60"'
+else
 t "the plain desktop says why STUMF isn't loaded" 'grep -q "zip isn.t on the stick" /run/stumf-os/live-v3.json'
-t "his logs can be read" 'as journalctl --user -b -q -n 3 | grep -q .'
 t "STUMF is loaded when his zip comes later" 'as mkdir -p /home/stumf/Downloads && as python3 -c "import zipfile;z=zipfile.ZipFile(\"/home/stumf/Downloads/STUMF.v2-MAIN-BRANCH.zip\",\"w\");[z.writestr(\"S/\"+n,\"import time;time.sleep(9999)\") for n in (\"stumf.py\",\"launcher.py\")]" && as env PYTHONPATH=/usr/lib/stumf-os python3 -c "from stumfos import daemon as d;print(d.ask(\"load\",timeout=200))" | grep -q "True" && sleep 3 && as systemctl --user is-active stumf && ls /home/stumf/stumf/STUMF.v2/launcher.py'
+fi
+t "the PC's own clock is only read" '! grep -q "^rtcsync" /etc/chrony.conf && systemctl is-active chronyd'
+t "his logs can be read" 'as journalctl -b -q -o cat _SYSTEMD_USER_UNIT=stumf-desktop.service + USER_UNIT=stumf-desktop.service | grep -q .'
 t "the browser opens a page" 'as env HOME=/home/stumf timeout 90 chromium-browser --headless=new --dump-dom "data:text/html,<p id=x>hello-from-page</p>" 2>/dev/null | grep -q hello-from-page'
 t "a terminal opens as a window" 'as env WAYLAND_DISPLAY=wayland-0 stumf-os open terminal && sleep 6 && as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi foot'
 say "@@shot live-terminal"; sleep 2
