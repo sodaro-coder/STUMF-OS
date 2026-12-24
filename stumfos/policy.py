@@ -113,8 +113,8 @@ def judge(argv: List[str]) -> Tuple[str, str]:
     return "boxed", ""
 
 
-HIDDEN = ("/etc/shadow", "/etc/shadow-", "/etc/gshadow", "/etc/gshadow-", "/etc/NetworkManager/system-connections", "/var/lib/tailscale", "/var/lib/bluetooth", "/run/dbus",
-          "/run/systemd/private", "/run/systemd/io.systemd.ManagedOOM", "/run/stumf-os", "/run/podman", "/run/user", "/boot", "/sysroot", "/var/lib/systemd/credential.secret")
+HIDDEN = ("/etc/shadow", "/etc/shadow-", "/etc/gshadow", "/etc/gshadow-", "/etc/NetworkManager/system-connections", "/var/lib/tailscale", "/var/lib/bluetooth", "/boot", "/sysroot",
+          "/var/lib/systemd/credential.secret")
 FIXED = ("/usr", "/etc/passwd", "/etc/group", "/etc/subuid", "/etc/subgid", "/etc/sudoers", "/etc/sudoers.d", "/etc/pam.d", "/etc/security", "/etc/polkit-1", "/etc/selinux", "/etc/systemd",
          "/etc/stumf-os", "/etc/greetd", "/etc/firewalld", "/etc/ssh", "/etc/fstab", "/etc/ld.so.preload", "/etc/ld.so.conf", "/etc/ld.so.conf.d", "/etc/profile", "/etc/profile.d", "/etc/environment",
          "/etc/dracut.conf.d", "/etc/dnf", "/etc/yum.repos.d", "/etc/pki", "/etc/rpm", "/etc/xdg", "/etc/cron.d", "/etc/crontab", "/etc/udev", "/etc/modprobe.d", "/etc/modules-load.d", "/etc/sysctl.d",
@@ -131,6 +131,8 @@ def box(home: str, cwd: str = "/") -> List[str]:
          "SystemCallArchitectures=native", "SystemCallFilter=~@mount @module @raw-io @reboot @swap @debug @obsolete bpf", "SystemCallErrorNumber=EPERM", f"CapabilityBoundingSet={CAPS}",
          "MemoryMax=4G", "TasksMax=512", "RuntimeMaxSec=3600", "CPUWeight=50"]
     out = [x for s in p for x in ("-p", s)]
+    # /run is where every service, the service manager itself and the owner's session listen. In the box it's empty, except for name look-ups
+    out += ["-p", "TemporaryFileSystem=/run:mode=755", "-p", "BindReadOnlyPaths=-/run/systemd/resolve"]
     for f in HIDDEN:
         out += ["-p", f"InaccessiblePaths=-{f}"]
     for f in FIXED:
