@@ -16,7 +16,7 @@ jobs:
           diskpart /s C:\d.txt
           Get-Volume | Format-Table
           Set-Content V:\Win11.iso 'Windows'
-          curl.exe -L --fail -s -o C:\good.iso https://github.com/${{ github.repository }}/releases/download/try-3/STUMF-OS.iso
+          curl.exe -L --fail -s -o C:\good.iso https://github.com/${{ github.repository }}/releases/download/next/STUMF-OS.iso
           Copy-Item C:\good.iso V:\STUMF-OS.iso
           $f = [IO.File]::Open('V:\STUMF-OS.iso', 'Open', 'ReadWrite'); $f.Position = 66545664; $f.Write((New-Object byte[] 4000000), 0, 4000000); $f.Close()
       - name: Damaged on the stick, nothing downloaded
@@ -30,8 +30,8 @@ jobs:
         run: |
           $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path; $dl
           Get-ChildItem V:\ -Include *.old, STUMF* -Recurse | Remove-Item
-          Rename-Item "$dl\STUMF-OS-3.iso" 'STUMF-OS (1).iso'
-          function robocopy { [IO.File]::WriteAllBytes("V:\STUMF-OS-3.iso", (New-Object byte[] 5000)) }
-          function curl.exe { throw 'it should not download' }
+          Get-ChildItem "$dl\STUMF-OS-*.iso" | Rename-Item -NewName 'STUMF-OS (1).iso'
+          function robocopy { [IO.File]::WriteAllBytes("V:\$($args[2])", (New-Object byte[] 5000)) }
+          function curl.exe { if ($args -contains '-o') { throw 'it should not download' }; & "$env:SystemRoot\System32\curl.exe" @args }
           $o = Get-Content -Raw tools/stick.ps1 | iex 6>&1; $o
           if (-not ("$o" -match 'THE STICK IS THE PROBLEM') -or -not ("$o" -match 'earlier is good')) { throw 'wrong words' }

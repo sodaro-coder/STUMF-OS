@@ -2,13 +2,15 @@
 # Nothing is erased: a damaged copy only gets another name, and Windows' own file and everything else stay.
 # In Windows PowerShell:  irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/stick.ps1 | iex
 & {
-  $name = 'STUMF-OS-3.iso'
-  $want = '7b2a3b127428c0587f0e640a36d2cd9dd0e07ce1aa86fccb1eed0d947b8d4a88'
-  $size = 1704318976
-  $url = 'https://github.com/sodaro-coder/STUMF-OS/releases/download/try-3/STUMF-OS.iso'
+  # the newest file whose test starts all passed; its size and fingerprint come from beside it
+  $url = 'https://github.com/sodaro-coder/STUMF-OS/releases/download/next/STUMF-OS.iso'
+  $want = "$(curl.exe -sL --fail --retry 3 "$url.sha256")".Split(' ')[0].Trim()
+  $size = [int64]"0$(((@(curl.exe -sIL --fail --retry 3 $url) -match '^content-length:\s*[1-9]') | Select-Object -Last 1) -replace '\D')"      # 0 when it isn't told
+  if ($want.Length -ne 64) { Write-Host 'GitHub does not answer. Check the internet, then run this again.' -ForegroundColor Red; return }
+  $name = "STUMF-OS-$($want.Substring(0, 4)).iso"
   function Say($t, $c = 'White') { Write-Host ''; Write-Host $t -ForegroundColor $c }
   function Whole($f) {
-    if (-not (Test-Path -LiteralPath $f) -or (Get-Item -LiteralPath $f).Length -ne $size) { return $false }
+    if (-not (Test-Path -LiteralPath $f) -or ($size -and (Get-Item -LiteralPath $f).Length -ne $size)) { return $false }
     try { return (Get-FileHash -LiteralPath $f -Algorithm SHA256 -ErrorAction Stop).Hash -eq $want } catch { return $false }
   }
 
@@ -22,7 +24,7 @@
   foreach ($f in $old) {
     if (Whole $f.FullName) { Say "GOOD. $($f.Name) on the stick is whole. Eject the stick, then start the laptop from it and pick $($f.Name)." Green; return }
   }
-  if ($old.Count) { Say "$($old.Count) STUMF OS file(s) on the stick, and none is a whole copy of file 3. A good one goes there now." Yellow } else { Say 'No STUMF OS file is on the stick yet.' }
+  if ($old.Count) { Say "$($old.Count) STUMF OS file(s) on the stick, and none is a whole copy of the newest one. It goes there now." Yellow } else { Say 'No STUMF OS file is on the stick yet.' }
 
   Say '2 of 3: getting a good file ready on this PC.'
   $dl = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
@@ -32,7 +34,7 @@
     if ($got) { if (Test-Path -LiteralPath $here) { Remove-Item -LiteralPath $here }; Rename-Item -LiteralPath $got.FullName -NewName $name; Say 'The file you downloaded earlier is good.' Green }
     else {
       foreach ($n in 1, 2) {
-        Say 'Downloading it (1.7 GB).'
+        Say 'Downloading it (about 1.7 GB).'
         if (Test-Path -LiteralPath $here) { Remove-Item -LiteralPath $here }        # only this script's own unfinished download
         curl.exe -L --fail --retry 5 --retry-delay 3 -o $here $url
         if (Whole $here) { break }
@@ -47,7 +49,7 @@
     foreach ($f in @(Get-ChildItem -LiteralPath $stick -Recurse -File -Filter *.iso -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'STUMF*' })) {
       Rename-Item -LiteralPath $f.FullName -NewName ("{0}.{1:HHmmss}.old" -f $f.Name, (Get-Date))
     }
-    if ((Get-Volume -DriveLetter $stick[0]).SizeRemaining -lt $size + 50MB) { Say "The stick is full. Delete the files on $stick that end in .old, then run this again." Yellow; return }
+    if ((Get-Volume -DriveLetter $stick[0]).SizeRemaining -lt (Get-Item -LiteralPath $here).Length + 50MB) { Say "The stick is full. Delete the files on $stick that end in .old, then run this again." Yellow; return }
     robocopy $dl $stick $name /J /R:1 /W:1 /NJH /NJS /NDL | Out-Host
     $global:LASTEXITCODE = 0                  # robocopy says 1 for "copied"
     Say 'Reading it back from the stick.'
