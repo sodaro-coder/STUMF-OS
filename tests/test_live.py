@@ -25,5 +25,17 @@ class Released(unittest.TestCase):
                 self.assertTrue(live.released())
 
 
+class Clock(unittest.TestCase):
+    def test_a_clock_that_shows_local_time_is_read_as_local_time(self):
+        import time
+        with mock.patch.dict("os.environ", {"TZ": "America/New_York"}):
+            for real in (1798119275, 1782900000):                       # winter and summer
+                time.tzset()
+                shown = real + time.localtime(real).tm_gmtoff
+                self.assertAlmostEqual(live.local_clock(shown, shown + .5), real + .5, 3)
+                self.assertEqual(live.local_clock(shown, real), 0.0, "the system already knows better")
+        time.tzset()
+
+
 if __name__ == "__main__":
     unittest.main()

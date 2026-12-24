@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import shutil
 import tempfile
 import urllib.request
@@ -299,9 +300,24 @@ def clock() -> None:
     f = Path("/etc/chrony.conf")
     if f.is_file():
         write_text(f, re.sub(r"(?m)^(rtcsync|rtcfile|hwclockfile)", r"#\1", f.read_text()))
+    run("udevadm", "settle", "-t", "10")            # what is on a drive is only known once udev has looked at it
     if beside_windows():
         write_text("/etc/adjtime", "0.0 0 0.0\n0\nLOCAL\n")
-        run("hwclock", "--hctosys", "--localtime", timeout=20)
+        try:
+            t = local_clock(int(Path("/sys/class/rtc/rtc0/since_epoch").read_text()), time.time())
+            if t:
+                time.clock_settime(time.CLOCK_REALTIME, t)
+            note("live", "Windows is on this PC, so its clock was read as local time.", True, "Set right." if t else "It was right already.")
+        except (OSError, ValueError) as e:
+            note("live", "The PC's clock couldn't be read as local time.", False, str(e))
+
+
+def local_clock(shown: int, now: float) -> float:
+    """What time it really is when the PC's clock (`shown`, as if it were world time) shows local time; 0 when the system doesn't go by it."""
+    time.tzset()                                      # the zone was set a moment ago, in this same run
+    if abs(now - shown) > 120:
+        return 0.0
+    return time.mktime((*time.gmtime(shown)[:6], 0, 0, -1)) + (now - shown)
 
 
 def place(home: Path) -> str:

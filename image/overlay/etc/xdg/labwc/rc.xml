@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <labwc_config>
   <core><gap>6</gap><adaptiveSync>no</adaptiveSync><xwaylandPersistence>no</xwaylandPersistence></core>
-  <margin top="46"/>
+  <margin top="50"/>
   <placement><policy>cascade</policy></placement>
   <theme>
     <name>Stumf</name><cornerRadius>12</cornerRadius><keepBorder>yes</keepBorder><dropShadows>no</dropShadows>
