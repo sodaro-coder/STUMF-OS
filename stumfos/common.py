@@ -5,6 +5,7 @@ import fcntl
 import json
 import os
 import re
+import stat
 import subprocess
 import time
 from contextlib import contextmanager
@@ -75,6 +76,33 @@ def drop(p: Path, why: str) -> None:
     for q in [*(top / x for x in sorted(inner, key=len, reverse=True) if top), p]:
         run("btrfs", "property", "set", "-ts", q, "ro", "false")
         must("btrfs", "subvolume", "delete", q, why=why)
+
+
+def cannot_read(root: Path) -> List[str]:
+    """Every file of one system read from the drive itself, not from memory. -> the ones it can't give back. (The drive's own count of errors
+    can't tell this: it also grows when something else on it, damaged long ago, is read again.)"""
+    os.sync()
+    try:
+        Path("/proc/sys/vm/drop_caches").write_text("1")
+    except OSError:
+        pass
+    bad, dev = [], os.lstat(root).st_dev
+
+    def lost(e: OSError) -> None:
+        bad.append(str(e.filename))
+    for d, dirs, names in os.walk(root, onerror=lost):
+        dirs[:] = [x for x in dirs if not os.path.islink(os.path.join(d, x)) and os.lstat(os.path.join(d, x)).st_dev == dev]
+        for f in names:
+            p = os.path.join(d, f)
+            try:
+                if stat.S_ISREG(os.lstat(p).st_mode):
+                    with open(p, "rb", buffering=0) as o:
+                        while o.read(1 << 20):
+                            pass
+            except OSError as e:
+                if e.errno == 5:
+                    bad.append(p)
+    return [os.path.relpath(x, root) for x in bad]
 
 
 def put(src: Any, dst: Any, why: str, fresh: bool = False, as_root: bool = False, only_new: bool = False) -> None:

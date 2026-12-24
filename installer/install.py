@@ -29,7 +29,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from stumfos import boot  # noqa: E402
-from stumfos.common import Stop, drop, must, read_json, run, write_json, write_text  # noqa: E402
+from stumfos.common import Stop, cannot_read, drop, must, read_json, run, write_json, write_text  # noqa: E402
 
 NEED = 9 << 30                # room: the system (about 4 GB unpacked), one more for the first update, and air
 GROUPS = ("wheel", "video", "audio", "input", "render", "stumf-owner", "gamemode", "dialout", "lp")
@@ -278,12 +278,11 @@ class Install:
                 bad += self.try_v3(n)
             finally:
                 run("umount", n / "var")
+            lost = cannot_read(self.d.path(self.version)) if not bad else []
         if bad:
             raise Stop("The new system didn't pass its checks: " + "; ".join(bad[:4]))
-        os.sync()
-        n, _ = drive_report(self.i["device"])
-        if n > self.errors:
-            raise Stop(f"The drive reported {n - self.errors} new damaged spots while the system was written, so it isn't used.")
+        if lost:
+            raise Stop(f"The drive can't give back {len(lost)} files of the new system it just wrote, so it isn't used: " + ", ".join(lost[:4]))
 
     def try_v3(self, n: Path) -> List[str]:
         """His own start test and his desktop's, inside the new system, with an empty data folder and no network."""

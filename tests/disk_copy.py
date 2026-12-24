@@ -223,6 +223,21 @@ class Copy(unittest.TestCase):
             now = carry.compare(rec, root / "home/aj")
         self.assertTrue(now["ok"], now["differ"])
 
+    def test_old_damage_does_not_count_against_a_new_system(self):
+        self.spoil(".stumf/facts.json")
+        m = self.t / "m"
+        sh("mount", self.p, m)
+        try:
+            (m / "new/usr").mkdir(parents=True)
+            (m / "new/usr/a").write_bytes(os.urandom(50000))
+            with self.assertRaises(OSError):
+                (m / "home/aj/.stumf/facts.json").read_bytes()
+            self.assertNotRegex(sh("btrfs", "device", "stats", m), r"corruption_errs\s+0\b")       # the drive's own count went up
+            self.assertEqual(common.cannot_read(m / "new"), [])
+            self.assertEqual(common.cannot_read(m / "home"), ["aj/.stumf/facts.json"])
+        finally:
+            sh("umount", m)
+
     def test_his_settings_with_every_key(self):
         self.spoil(".stumf/config.json", b"g", 2)                            # the text lies there whole: one letter was written with the same value, its check wasn't
         answers = iter(["MEND"])
