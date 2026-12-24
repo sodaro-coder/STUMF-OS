@@ -1,0 +1,11 @@
+{
+ "name": "linux-mint",
+ "system": "Linux Mint 27",
+ "download_gb": 3.32,
+ "installed_gb": 15.6,
+ "memory_mb": 940,
+ "cpu_percent_of_all": 0.0,
+ "seconds_to_desktop": 33,
+ "programs": 213,
+ "services": 27
+}

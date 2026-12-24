@@ -1,0 +1,11 @@
+{
+ "name": "ubuntu-desktop",
+ "system": "Ubuntu 26.04.1 LTS",
+ "download_gb": 6.48,
+ "installed_gb": 20.4,
+ "memory_mb": 1440,
+ "cpu_percent_of_all": 0.0,
+ "seconds_to_desktop": 63,
+ "programs": 259,
+ "services": 30
+}

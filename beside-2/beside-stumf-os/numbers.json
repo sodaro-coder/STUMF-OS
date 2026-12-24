@@ -1,0 +1,11 @@
+{
+ "name": "stumf-os",
+ "system": "STUMF OS 0.1.0 (Fedora 44)",
+ "download_gb": 1.7,
+ "installed_gb": 1.7,
+ "memory_mb": 625,
+ "cpu_percent_of_all": 0.0,
+ "seconds_to_desktop": 12,
+ "programs": 179,
+ "services": 22
+}
