@@ -1,6 +1,6 @@
 {
- "qwen3.5-2b": {"name": "Qwen3.5 2B", "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf", "bytes": 1280835840, "licence": "Apache 2.0", "licence_at": "https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE"},
- "minicpm5-2b": {"name": "MiniCPM5 2B", "url": "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_K_M.gguf", "bytes": 1561318368, "licence": "Apache 2.0", "licence_at": "https://huggingface.co/openbmb/MiniCPM5-2B"},
- "granite-4.2-3b": {"name": "Granite 4.2 3B", "url": "https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF/resolve/main/granite-4.2-3b-Q4_K_M.gguf", "bytes": 2244011552, "licence": "Apache 2.0", "licence_at": "https://huggingface.co/ibm-granite/granite-4.2-3b"},
+ "qwen3.5-2b": {"name": "Qwen3.5 2B", "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf", "bytes": 1214873856, "licence": "Apache 2.0", "licence_at": "https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE"},
+ "minicpm5-2b": {"name": "MiniCPM5 2B", "url": "https://huggingface.co/bartowski/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_0.gguf", "bytes": 1516997856, "licence": "Apache 2.0", "licence_at": "https://huggingface.co/openbmb/MiniCPM5-2B"},
+ "granite-4.2-3b": {"name": "Granite 4.2 3B", "url": "https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF/resolve/main/granite-4.2-3b-Q4_0.gguf", "bytes": 2129118752, "licence": "Apache 2.0", "licence_at": "https://huggingface.co/ibm-granite/granite-4.2-3b"},
  "gemma-4-e2b": {"name": "Gemma 4 E2B", "url": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf", "bytes": 2841481184, "licence": "Apache 2.0", "licence_at": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf"}
 }
