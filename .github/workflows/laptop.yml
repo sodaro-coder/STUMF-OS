@@ -37,9 +37,34 @@ jobs:
           tail -c 3000 /tmp/lab/console.log | tr -d '\000\033' | tail -20; grep "=+=" /tmp/lab/test.log || echo "=+= it never got up"
       - uses: actions/upload-artifact@v7
         with: {name: "laptop-${{ strategy.job-index }}", path: /tmp/lab}
+  copy:
+    name: The locked copy on a Ventoy stick
+    if: "contains(github.event.head_commit.message, 'safecopy')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: old
+        with:
+          path: /tmp/old.img.zst
+          key: oldfedora-${{ hashFiles('lab/oldfedora.sh', 'lab/standin/**') }}
+          fail-on-cache-miss: true
+      - env: {GH_TOKEN: "${{ github.token }}", F: "51654638377"}
+        run: |
+          mkdir -p /tmp/in /tmp/lab; gh run download "$F" -n iso -D /tmp/in; sha256sum /tmp/in/STUMF-OS.iso
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools parted exfat-fuse exfatprogs ntfs-3g >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img; sudo chown "$USER" /tmp/v.img; zstd -dq /tmp/old.img.zst -o /tmp/old.img
+          python3 lab/vm.py --stick /tmp/v.img --drive /tmp/old.img --script lab/t_copy.sh --file lab/lib.sh --out /tmp/lab --seconds 900 --mem 3686 --start-keys "25 ret,6 ret" || r=1
+          grep -aE '^(PASS|FAIL|[0-9]+ checks)|safe copy' /tmp/lab/test.log || true
+          l=$(sudo losetup -rfP --show /tmp/v.img); sudo mkdir -p /tmp/w; sudo mount -t exfat -o ro "${l}p1" /tmp/w || sudo mount.exfat-fuse -o ro "${l}p1" /tmp/w; ls -la /tmp/w; (cd /tmp/w && sudo sha256sum -c /tmp/v.img.windows && cmp STUMF-OS.iso /tmp/in/STUMF-OS.iso) || r=1
+          exit ${r:-0}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "laptop-copy", path: /tmp/lab}
   keep:
-    needs: start
-    if: always() && needs.start.result != 'skipped'
+    needs: [start, copy]
+    if: always() && (needs.start.result != 'skipped' || needs.copy.result != 'skipped')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
