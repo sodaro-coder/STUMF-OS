@@ -24,7 +24,7 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
-2026-12-24, 08:10 New York, first start on a real PC: the owner's laptop (4 GB, eMMC, Windows 11 inside, Ventoy stick with exFAT) started the try file, locked the PC's own drive and wrote its report.
+2026-12-24, 07:50 New York, first start on a real PC: the owner's laptop (4 GB, eMMC, Windows 11 inside, Ventoy stick with exFAT) started the try file, locked the PC's own drive and wrote its report.
 STUMF's desktop wasn't there because the stick held this repository's zip instead of STUMF.v2's. From the next file on, `live.bring()` finds his zip however it was put there, `/run/stumf-os/live-v3.json`
 holds the reason, and the plain desktop shows it with a Load STUMF button. The install story got through the power cut and the whole install for the first time; its second run was wrongly let through for the account "nobody".
 

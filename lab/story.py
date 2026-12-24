@@ -87,7 +87,8 @@ def main() -> int:
             print("       ", f[:300], flush=True)
         if not ok:
             print("       last lines: " + " | ".join(log.splitlines()[-6:])[:900], flush=True)
-            if a.stop_at_failure:
+            if a.stop_at_failure or r == "timeout" or (len(rows) > 1 and not rows[-2]["ok"]):
+                print("Stopped here: what follows stands on this.", flush=True)
                 break
     (out / "story.json").write_text(json.dumps(rows, indent=1))
     print(f"{len(rows) - bad} of {len(rows)} starts went as they should")

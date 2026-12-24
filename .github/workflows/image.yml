@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["image/**", "stumfos/**", "installer/**", "lab/**", ".github/workflows/image.yml"]
+    paths: ["image/**", "stumfos/**", "installer/**", "lab/**", "!lab/story*", "!lab/story/**", "!lab/replace/**", "!lab/standin/**", ".github/workflows/image.yml"]
   pull_request:
     paths: ["image/**", "stumfos/**", "installer/**", "lab/**"]
   schedule:
