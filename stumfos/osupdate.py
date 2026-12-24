@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
 from . import boot, labels, pkg
-from .common import RUN, VAR, Stop, must, note, put, only_one, read_json, redact, run, settings, write_json
+from .common import RUN, VAR, Stop, must, note, put, only_one, read_json, redact, run, settings, write_json, write_text
 
 NEW = RUN / "new"
 KEEP_ETC = ["passwd", "passwd-", "group", "group-", "shadow", "shadow-", "gshadow", "gshadow-", "subuid", "subgid", "hostname", "localtime", "adjtime", "machine-id", "vconsole.conf",
@@ -57,7 +57,10 @@ def opened(root: Path) -> Iterator[Path]:
         must("mount", "-t", "tmpfs", "-o", "mode=755", "tmpfs", NEW / "run", why="The new system couldn't be opened")
         done.append(NEW / "run")
         (NEW / "run/systemd/resolve").mkdir(parents=True, exist_ok=True)
-        shutil.copy("/etc/resolv.conf", NEW / "run/systemd/resolve/stub-resolv.conf")
+        try:
+            shutil.copy("/etc/resolv.conf", NEW / "run/systemd/resolve/stub-resolv.conf")
+        except OSError:                              # installed from the stick, that Fedora isn't running, so its resolver's file isn't there; nothing here needs one
+            write_text(NEW / "run/systemd/resolve/stub-resolv.conf", "nameserver 127.0.0.53\n")
         yield NEW
     finally:
         for p in reversed(done):
