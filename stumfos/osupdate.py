@@ -94,11 +94,16 @@ def layer(new: Path, src: Path) -> str:
     return (src / "VERSION").read_text().strip()
 
 
-BOX = "usr/share/stumf-os/box.cil"
+BOX, WHOLE = "usr/share/stumf-os/box.cil", "usr/lib/dracut/modules.d/95stumf-os/whole.sh"
 
 
 def wanted(src: Path) -> List[str]:
     return [ln.split("#")[0].strip() for ln in (src / "image/packages.txt").read_text().splitlines() if ln.split("#")[0].strip()]
+
+
+def looks_first(new: Path, kernel: str) -> bool:
+    """Do these startup files look whether the system can start before they go on into it (whole.sh)?"""
+    return not (new / WHOLE).is_file() or "99-whole.sh" in run("chroot", new, "lsinitrd", f"/usr/lib/modules/{kernel}/initramfs.img", timeout=300).stdout
 
 
 def first_files(new: Path) -> None:
@@ -106,7 +111,7 @@ def first_files(new: Path) -> None:
     mods = sorted((p for p in (new / "usr/lib/modules").iterdir() if (p / "vmlinuz").is_file()), key=lambda p: [int(x) for x in re.findall(r"\d+", p.name)])
     for p in mods[-1:]:
         f = p / "initramfs.img"
-        if not f.is_file() or f.stat().st_size < 1_000_000:
+        if not f.is_file() or f.stat().st_size < 1_000_000 or not looks_first(new, p.name):
             must("chroot", new, "dracut", "--force", "--no-hostonly", "--zstd", "--kver", p.name, "--add", "btrfs dmsquash-live",
                  "--omit", "plymouth nfs iscsi multipath lvm mdraid crypt dm-raid", f"/usr/lib/modules/{p.name}/initramfs.img", timeout=1800, why="The startup files couldn't be made")
 
@@ -120,6 +125,9 @@ def validate(new: Path, v3: Optional[Path] = None) -> List[str]:
     ks = [p for p in (new / "usr/lib/modules").glob("*") if (p / "vmlinuz").is_file()]
     if not any((p / "initramfs.img").is_file() and (p / "initramfs.img").stat().st_size > 5_000_000 for p in ks):
         bad.append("there's no kernel with its startup files")
+    for p in ks:
+        if (p / "initramfs.img").is_file() and not looks_first(new, p.name):
+            bad.append("its startup files can't tell a broken system")
     if (new / "etc/shadow").exists() and (new / "etc/shadow").stat().st_mode & 0o077:
         bad.append("the password file is readable by others")
     if (new / "etc/selinux/config").is_file() and not re.search(r"^SELINUX=enforcing", (new / "etc/selinux/config").read_text(), re.M):
