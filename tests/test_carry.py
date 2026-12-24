@@ -79,6 +79,18 @@ class Carry(unittest.TestCase):
             self.before()
         self.assertIn("the file that unlocks them is missing", self.text())
 
+    def test_locked_keys_that_nothing_here_can_open(self):
+        """The list names each one, and afterwards they are checked where they can be opened."""
+        full(self.home, sealed=True)
+        with mock.patch.object(carry, "OPENER", 'print("{\\"none\\": 1}")'):
+            self.assertRaises(Stop, self.before)
+            self.assertIn("  Groq key: it couldn't be tested here", self.text())
+            r = self.before(ask=lambda q: "GO")
+            self.assertNotIn(".stumf/config.json", r["accepted"])
+            self.assertFalse(self.after()["ok"])
+        with mock.patch.object(carry, "OPENER", 'import json,sys;print(json.dumps({"out":{k:"f" for k in json.load(sys.stdin)["sealed"]}}))'):
+            self.assertTrue(self.after()["ok"], self.after()["differ"])
+
     def test_a_damaged_file_stops_it_before_anything_is_changed(self):
         full(self.home)
         f = self.home / ".stumf/memory_v3.db"

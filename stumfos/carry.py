@@ -163,7 +163,7 @@ def inventory(home: Path, app: Optional[Path] = None, more: Iterable[str] = (), 
         for k in sealed:
             r["keys"][k] = got.get(k, "")
             if lock and got.get(k, "") in ("", "?"):
-                wrong.append({"name": key_name(k), "path": ".stumf/config.json", "why": "it can't be unlocked" if got.get(k) == "" else "it couldn't be tested here"})
+                wrong.append({"name": key_name(k), "path": ".stumf/config.json", "key": k, "why": "it can't be unlocked" if got.get(k) == "" else "it couldn't be tested here"})
     # files; a folder the drive can't list is never passed over in silence
     def gone(e: OSError) -> None:
         if e.errno != 2:
@@ -234,7 +234,7 @@ def show(r: Dict[str, Any], say: Callable[[str], None] = print, after: Optional[
 
 
 def problems(r: Dict[str, Any]) -> str:
-    L = [f"  {x['path']}: {x['why']}" + (f". A good copy is in {x['copy']}" if x.get("copy") else "") for x in r["wrong"]]
+    L = [f"  {x['name'] if x.get('key') else x['path']}: {x['why']}" + (f". A good copy is in {x['copy']}" if x.get("copy") else "") for x in r["wrong"]]
     return "\n".join(L[:20] + ([f"  and {len(L) - 20} more"] if len(L) > 20 else []))
 
 
@@ -248,7 +248,7 @@ def before(home: Path, app: Optional[Path], more: Iterable[str] = (), pythons: I
         say(f"\nTHIS CAN'T BE READ ({len(r['wrong'])})\n{problems(r)}")
         if not anyway and not (ask and ask("\nType GO to go on without these (they stay where they are), or press Enter to stop: ").strip() == "GO"):
             raise Stop(f"{_n(len(r['wrong']), 'thing')} of STUMF's can't be read, so nothing was installed or changed. They are listed above.")
-        r["accepted"] = [x["path"] for x in r["wrong"]]
+        r["accepted"] = [x["path"] for x in r["wrong"] if not x.get("key")]          # one key that didn't open doesn't excuse the whole settings file
     return r
 
 
@@ -261,7 +261,10 @@ def compare(was: Dict[str, Any], home: Path, pythons: Iterable[Sequence[str]] = 
     was_bad = set(was.get("accepted") or [])
     for k, f in was["keys"].items():
         g = now["keys"].get(k)
-        if g != f and f:
+        if f == "?":                  # it couldn't be opened there; here it can, or something is wrong
+            if not g or g == "?":
+                differ.append({"group": KEYS, "name": key_name(k), "why": "it's missing" if g is None else "it can't be unlocked"})
+        elif g != f and f:
             differ.append({"group": KEYS, "name": key_name(k), "why": "it's missing" if g is None else "it can't be unlocked" if not g else "it isn't the same"})
     for rel, w in was["files"].items():
         if rel in was_bad or w.get("bad"):
