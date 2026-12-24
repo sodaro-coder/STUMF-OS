@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Connect to my STUMF
+Comment=This laptop shows your one STUMF from your PC at home, over your own Tailscale
+Exec=stumf-os setup home
+Icon=network-vpn
+Terminal=false
+StartupWMClass=stumf-home
+Categories=System;
+Keywords=tailscale;beelink;home;connect;real;

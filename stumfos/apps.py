@@ -50,7 +50,7 @@ def read(f: Path) -> Optional[Dict[str, Any]]:
             "group": next((g for g, k in GROUPS if any(x in cats for x in k)), "System"), "words": (e.get("Keywords") or "").replace(";", " ")}
 
 
-STICK_ONLY = ("stumf-install-pc", "stumf-safe-copy")               # they work on the PC the stick was put into
+STICK_ONLY = ("stumf-install-pc", "stumf-safe-copy", "stumf-home")               # they work on the PC the stick was put into, or from it
 
 
 def listing(hidden: bool = False) -> List[Dict[str, Any]]:

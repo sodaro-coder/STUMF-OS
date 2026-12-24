@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DrabScan
+Comment=See what fills your drive, as a ring, and find any file by name. It changes nothing
+Exec=drabscan-window
+Icon=io.github.drabsnarg.drabscan
+Terminal=false
+Categories=System;Filesystem;
+Keywords=disk;space;storage;ring;files;search;
+StartupWMClass=io.github.drabsnarg.drabscan

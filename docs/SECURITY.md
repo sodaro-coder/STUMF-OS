@@ -25,3 +25,13 @@ Also:
 * Installing and erasing: STUMF can't start the installer from his service, can't read or press its window, and the word ERASE is typed by the owner.
 
 **What this doesn't do:** the drive isn't encrypted unless the old Fedora's already is. A program the owner installs runs with his account's rights, as on any Fedora.
+
+## The way to the owner's STUMF at home (`stumfos/home.py`)
+* Only from the stick, only on the owner's own steps: Tailscale's sign-in on its own page, STUMF's passcode, and the yes on a device STUMF already knows.
+* The passcode is handed over once and never kept. STUMF's sign-in is in a file only this account can read, in memory. Tailscale's keys are in memory too. All of it is gone when the laptop is off, and STUMF is told to forget the laptop.
+* The door on the laptop listens on 127.0.0.1 only, refuses other websites (Origin, Host), never passes the sign-in to the browser, and checks the certificate of the PC at home against its full name.
+* STUMF at home can't be updated or repaired through it.
+* His helper on the laptop runs without any way to become root, and the laptop's drives stay locked.
+
+## DrabScan
+Built from one pinned commit (`image/drabscan.sh`) with its author's own lock file. Its source was read first: no network, no file changed, moved or deleted, nothing started but the file manager. The build stops if network code ever appears in it.

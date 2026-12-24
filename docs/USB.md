@@ -35,6 +35,12 @@ Pick **Try STUMF OS**. The first start from a stick takes a minute or two. If th
 On that PC, started from the stick: **Apps**, **Save a copy of STUMF**. Pick a passphrase and write it down. Everything of STUMF is copied from the PC's own drive onto the stick, locked, and read back; the PC isn't changed.
 Files the drive can't read are named. The copy opens on any computer with the free program restic; how is in the folder's READ ME.
 
+## Show your own STUMF from your PC at home
+With Wi-Fi on: **Apps**, **Connect to my STUMF**. Point your phone's camera at the code and sign in to Tailscale with your own account. The laptop finds the PC that runs STUMF. Type his passcode, then let the laptop in on your phone.
+From then on the desktop, the chat and the voice are your real STUMF, and he can open things on the laptop when you ask him to. The STUMF on the stick is stopped meanwhile.
+Your PC at home must be on. Nothing of this is kept: switch the laptop off and it's signed out. The same window signs it out by hand.
+If the STUMF at home is older than the desktop on the stick, pages he doesn't have yet say so.
+
 ## 4. What to try
 1. Connect to Wi-Fi (the sign at the top right).
 2. Open **Apps**, **Check this PC**. It plays two notes, listens to your microphone and warms the processor up for a minute.
