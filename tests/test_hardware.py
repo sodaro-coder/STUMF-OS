@@ -46,6 +46,20 @@ class Report(unittest.TestCase):
             r = h.auto(0)["rows"]
         self.assertTrue([x for x in r if "couldn't be checked (ValueError)" in x[2]])
 
+    def test_answer_times_are_read_and_judged(self):
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t, "aj/.stumf/memory/answer_times.json")
+            f.parent.mkdir(parents=True)
+            real = Path.glob
+            with mock.patch.object(Path, "glob", lambda self, pat: real(Path(t), pat) if str(self) == "/home" else real(self, pat)):
+                self.assertIsNone(h.answer_times())
+                f.write_text(json.dumps([{"t": 1, "words_ms": 1800, "voice_ms": 2600, "done_ms": 4000}] * 19 + [{"t": 2, "told_ms": 900, "words_ms": 9000, "done_ms": 9900}, {"t": 3}, 7]))
+                self.assertEqual(h.answer_times()[1:], ("ok", "the last 20: first words after 1.8 s, slowest 1.8 s, first sound after 2.6 s"))
+                f.write_text(json.dumps([{"t": 1, "words_ms": 31000, "done_ms": 40000}]))
+                self.assertEqual(h.answer_times()[1], "look")
+                f.write_text("[{")
+                self.assertIsNone(h.answer_times())
+
     def test_tone_and_loudness(self):
         h.tone(self.d / "a.wav")
         self.assertGreater(h.loudness(self.d / "a.wav"), 1000)

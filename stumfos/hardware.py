@@ -184,6 +184,21 @@ def heat(seconds: int = 60) -> Row:
     return "Heat", "bad" if stopped else "look" if top >= 88 or cut > 0 else "ok", f"{before:.0f}° at rest, {top:.0f}° after {'less than ' if stopped else ''}{seconds} s of full work" + (f", slowed itself down {cut} times" if cut > 0 else "")
 
 
+def answer_times() -> Optional[Row]:
+    """How long STUMF's last answers took on this PC, from the numbers he keeps himself (no words of any answer are in that file)."""
+    for f in sorted(Path("/home").glob("*/.stumf/memory/answer_times.json")):
+        if f.is_symlink() or f.stat().st_size > 1 << 20:
+            continue
+        rows = [r for r in (read_json(f, []) or []) if isinstance(r, dict) and isinstance(r.get("done_ms"), int)][-20:]
+        first = sorted(min(x for x in (r.get("words_ms"), r.get("told_ms"), r["done_ms"]) if isinstance(x, int)) for r in rows)
+        voice = sorted(r["voice_ms"] for r in rows if isinstance(r.get("voice_ms"), int))
+        if first:
+            late = sum(1 for x in first if x > 5000)
+            return "STUMF's answers", "look" if late * 20 > len(first) or (voice and voice[len(voice) // 2] > 5000) else "ok", \
+                f"the last {len(first)}: first words after {first[len(first) // 2] / 1000:.1f} s, slowest {first[-1] / 1000:.1f} s" + (f", first sound after {voice[len(voice) // 2] / 1000:.1f} s" if voice else "")
+    return None
+
+
 def stick() -> Optional[Row]:
     if not live.is_live():
         return None
@@ -201,7 +216,7 @@ def kernel_words() -> List[Row]:
 
 def auto(load: int = 60) -> Dict[str, Any]:
     rows: List[Row] = []
-    one: List[Callable[[], Any]] = [computer, firmware, stick, start_time, graphics, wifi, wired, internet, tailscale, bluetooth, sound, camera, drives, battery, lambda: heat(load), kernel_words]
+    one: List[Callable[[], Any]] = [computer, firmware, stick, start_time, graphics, wifi, wired, internet, tailscale, bluetooth, sound, camera, drives, battery, answer_times, lambda: heat(load), kernel_words]
     for f in one:
         try:
             r = f()
@@ -237,7 +252,10 @@ def main(a: Optional[List[str]] = None) -> int:
     with only_one("hardware"):
         if "--answers" not in (a or []) or not OUT.exists():
             write_json(OUT, auto(10 if "--short" in (a or []) else 60))
-        t = text(read_json(OUT))
+        d = read_json(OUT)
+        now = answer_times()                                    # he may have talked with STUMF since the measuring
+        d["rows"] = [x for x in d["rows"] if x[0] != "STUMF's answers"] + ([now] if now else [])
+        t = text(d)
         write_text(RUN / NAME, t)
         if live.is_live():
             note("hardware", "The hardware report is on the USB stick." if live.write_to_stick(NAME, t) else "The hardware report couldn't be written to the stick.", True, NAME)

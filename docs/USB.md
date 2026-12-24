@@ -32,7 +32,8 @@ Pick **Try STUMF OS**. The first start from a stick takes a minute or two. If th
 ## 4. What to try
 1. Connect to Wi-Fi (the sign at the top right).
 2. Open **Apps**, **Check this PC**. It plays two notes, listens to your microphone and warms the processor up for a minute.
-3. The report is on the screen and on the stick as `STUMF-OS-REPORT.txt`.
+3. With STUMF on the stick: ask him a few things, by voice too, then open **Check this PC** again. The report then says how fast he answered.
+4. The report is on the screen and on the stick as `STUMF-OS-REPORT.txt`.
 
 Take the stick out and restart: the PC is as it was.
 
