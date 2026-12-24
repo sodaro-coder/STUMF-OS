@@ -19,7 +19,7 @@ jobs:
         run: |
           sudo mkdir -p /work && sudo chmod 777 /work
           sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work registry.fedoraproject.org/fedora:44 bash -ec '
-            dnf -y -q install python3-pip git-core erofs-utils zip policycoreutils xz findutils >/dev/null 2>&1
+            dnf -y -q install python3-pip git-core erofs-utils zip policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
             git config --global --add safe.directory /src
             /src/image/build.sh /work/out && /src/image/pack.sh /work/out'
           sudo chown -R "$USER" /work/out/stick /work/out/*.zip /work/out/*.json /work/out/*.lst /work/out/*.log
@@ -70,3 +70,15 @@ jobs:
           name: live-${{ strategy.job-index }}
           path: /tmp/lab
           retention-days: 14
+  results:
+    name: Keep the pictures and logs
+    needs: live
+    if: always() && needs.live.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {pattern: "live-*", path: /tmp/r}
+      - run: lab/keep.sh /tmp/r "image-${{ github.run_number }}"
