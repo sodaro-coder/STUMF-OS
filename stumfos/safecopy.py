@@ -261,7 +261,7 @@ def _digest(repo: Path, phrase: str, rel: str, tag: str) -> str:
 
 
 def gb(n: float) -> str:
-    return f"{n / 1e9:.1f} GB" if n >= 1e9 else f"{max(1, round(n / 1e6))} MB"
+    return f"{n / 1e9:.1f} GB" if n >= 1e9 else f"{round(n / 1e6)} MB" if n >= 1e6 else f"{max(1, round(n / 1e3))} KB"
 
 
 def save(i: Dict[str, Any], phrase: str, say: Callable[[str], None] = print, opened: Any = None) -> Dict[str, Any]:
