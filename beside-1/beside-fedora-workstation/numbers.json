@@ -1,0 +1,11 @@
+{
+ "name": "fedora-workstation",
+ "system": "Fedora Linux 44 (Workstation Edition)",
+ "download_gb": 2.85,
+ "installed_gb": 0.1,
+ "memory_mb": 2005,
+ "cpu_percent_of_all": 0.1,
+ "seconds_to_desktop": 30,
+ "programs": 265,
+ "services": 40
+}
