@@ -11,31 +11,65 @@ BdsDxe: starting Boot0002 "UEFI QEMU QEMU USB HARDDRIVE 1-0000:00:03.0-3" from P
 PASS the desktop session started
 PASS no failed services
 PASS the admin helper answers
+PASS more than half of the memory may hold new files
+PASS a closed laptop sleeps only on its battery
 PASS SELinux is enforcing
 PASS the network service runs
 PASS the internet is reachable
 PASS tailscale's service runs and isn't signed in
 PASS the sound service answers
 PASS the firewall is on
+PASS locked keys can be opened here
+PASS the small AI's program starts on this processor
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+PASS the screen can be recorded
+PASS the night light runs
+PASS apps can be found on Flathub
 @@shot live-desktop
 PASS a desktop is on the screen
+PASS STUMF's zip on the stick was loaded
+PASS the time zone is the one STUMF names
+PASS the clock was right before the network came
+PASS and is right now
+PASS the PC's own clock still shows Windows' time
+PASS the PC's own clock is only read
+PASS his logs can be read
 PASS the browser opens a page
 PASS a terminal opens as a window
 @@shot live-terminal
 PASS the PC's own drive /dev/sda is locked
-FAIL the hardware report is written on the stick ::     return io.open(self, mode, buffering, encoding, errors, newline)            ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ FileNotFoundError: [Errno 2] No such file or directory: '/run/initramfs/live/STUMF-OS-REPORT.txt' 
-the stick is /dev/sdb | Ventoy: False | on the PC: []
-Traceback (most recent call last):
-  File [35m"/run/report.py"[0m, line [35m4[0m, in [35m<module>[0m
-    with live.stick_files() as d: print([31m(d/"STUMF-OS-REPORT.txt").read_text[0m[1;31m()[0m)
-                                        [31m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m[1;31m^^[0m
-  File [35m"/usr/lib64/python3.14/pathlib/__init__.py"[0m, line [35m787[0m, in [35mread_text[0m
-    with [31mself.open[0m[1;31m(mode='r', encoding=encoding, errors=errors, newline=newline)[0m as f:
-         [31m~~~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-  File [35m"/usr/lib64/python3.14/pathlib/__init__.py"[0m, line [35m771[0m, in [35mopen[0m
-    return [31mio.open[0m[1;31m(self, mode, buffering, encoding, errors, newline)[0m
-           [31m~~~~~~~[0m[1;31m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-[1;35mFileNotFoundError[0m: [35m[Errno 2] No such file or directory: '/run/initramfs/live/STUMF-OS-REPORT.txt'[0m
+PASS the hardware report is written on the stick
+the stick is /dev/sdb | Ventoy: True | on the PC: []
+STUMF OS HARDWARE REPORT
+2026-12-24 11:54, version f44-20261224-1644
+This is a virtual machine (kvm). It proves nothing about a real PC.
+No problems found.
+
+OK       Computer: QEMU Standard PC (Q35 + ICH9, 2009), Westmere E56xx/L56xx/X56xx (Nehalem-C), 4 threads, 3.8 GB memory
+OK       How it started: UEFI, Secure Boot off
+OK       The system on the stick: every file is whole, started through Ventoy
+LOOK     Start time: the start isn't finished yet
+OK       Graphics: virtio-pci, with help from the graphics chip; screens: Virtual-1 1920x1080
+NOT HERE  Wi-Fi: no Wi-Fi adapter found (or it has no driver)
+OK       Network cable: in use, -1 Mbit
+OK       Internet: reachable (0.4 s)
+OK       Tailscale: its service runs. The stick isn't signed in on purpose: your phone's address belongs to the installed STUMF.
+NOT HERE  Bluetooth: no adapter found
+OK       Sound: speakers or HDMI: found; microphone: found
+NOT HERE  Camera: none found
+OK       PC's own drive: QEMU HARDDISK, 9 GB: the drive says it's healthy, read-only while the stick runs
+OK       USB stick: QEMU HARDDISK, 8 GB, reads 1674 MB/s
+LOOK     PC's own drive: drive, 0 GB: the drive doesn't say how it is, read-only while the stick runs
+NOT HERE  Heat: this PC shows no temperature
+LOOK     Missing drivers: [    4.064632] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
+LOOK     Complaints from the hardware: virt/tdx: TDX not supported by the host platform | [33B blob data]
+LOOK     Sound from the speakers: not tried yet: open "Check this PC"
+LOOK     Microphone: not tried yet: open "Check this PC"
+LOOK     Screen, keyboard and touchpad: not tried yet: open "Check this PC"
+
+Memory: 838 MB in use of 3892
+
 PASS the stick is known, so nothing is ever installed on it
 PASS a PC without his STUMF isn't offered an install
 
@@ -45,21 +79,15 @@ Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMono
 Please try again later.
 Hint: Use 'systemctl list-jobs' to see active jobs
                total        used        free      shared  buff/cache   available
-Mem:            3892         688         991          65        2513        3204
+Mem:            3892         822         607         192        2896        3070
 Swap:           1945           0        1945
 failed: 
-Dec 24 09:59:31 stumf systemd[1277]: stumf-desktop.service: Failed with result 'exit-code'.
-Dec 24 09:59:31 stumf wireplumber[1509]: default: Failed to get percentage from UPower: org.freedesktop.DBus.Error.NameHasNoOwner
-Dec 24 09:59:31 stumf wireplumber[1509]: spa.bluez5: BlueZ system service is not available
-Dec 24 09:59:32 stumf systemd[1277]: stumf-desktop.service: Failed with result 'exit-code'.
-Dec 24 09:59:33 stumf systemd[1277]: stumf-desktop.service: Failed with result 'exit-code'.
-Dec 24 09:59:34 stumf systemd[1277]: stumf-desktop.service: Start request repeated too quickly.
-Dec 24 09:59:34 stumf systemd[1277]: stumf-desktop.service: Failed with result 'exit-code'.
-Dec 24 09:59:34 stumf systemd[1277]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-Dec 24 09:59:25 stumf kernel: virt/tdx: TDX not supported by the host platform
-Dec 24 09:59:26 stumf kernel: [33B blob data]
-Dec 24 09:59:29 stumf alsactl[1118]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
-Dec 24 09:59:29 stumf dbus-broker-launch[1116]: Activation request for 'org.freedesktop.home1' failed.
-Dec 24 09:59:34 stumf systemd[1277]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-17 checks, 1 failed
-@@done failed
+No journal files were found.
+-- No entries --
+Dec 24 06:53:35 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 06:53:36 stumf kernel: [33B blob data]
+Dec 24 06:53:39 stumf alsactl[1123]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 11:53:40 stumf dbus-broker-launch[1121]: Activation request for 'org.freedesktop.home1' failed.
+Dec 24 11:53:44 stumf systemd[1293]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+31 checks, 0 failed
+@@done ok
