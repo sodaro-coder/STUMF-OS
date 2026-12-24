@@ -64,5 +64,6 @@
   <mouse><default/>
     <context name="Root"><mousebind button="Right" action="Press"><action name="ShowMenu" menu="root-menu"/></mousebind></context>
   </mouse>
-  <libinput><device category="default"><naturalScroll>no</naturalScroll><tap>yes</tap></device></libinput>
+  <libinput><device category="default"><naturalScroll>no</naturalScroll><tap>yes</tap></device>
+    <device category="ydotoold virtual device"><accelProfile>flat</accelProfile><pointerSpeed>0.0</pointerSpeed></device></libinput>
 </labwc_config>

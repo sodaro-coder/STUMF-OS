@@ -1,0 +1,46 @@
+#!/bin/bash
+# STUMF V3's fixed list of admin jobs (his core/rootops.py), as a part of the system. No shell, no paths, no names from the caller.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin
+[ "$#" -le 2 ] || { echo "too many arguments" >&2; exit 2; }
+arg="${2:-}"
+usage() { echo "usage: stumf-root status | restart-tailscale | cpu-cap 50|60|70|80|90|100 | power-profile power-saver|balanced|performance | fan auto|max | install-tools | reboot" >&2; exit 2; }
+fans() { compgen -G '/sys/class/hwmon/hwmon*/pwm[0-9]_enable' || true; }
+case "${1:-}" in
+  status)
+    d=/sys/devices/system/cpu/cpu0/cpufreq; [ -r $d/scaling_max_freq ] && echo "cpu_max_khz=$(cat $d/scaling_max_freq) of $(cat $d/cpuinfo_max_freq)"
+    echo "power_profile=$(powerprofilesctl get 2>/dev/null || echo unknown)"; echo "fans=$(fans | grep -c . || true)"; echo ok ;;
+  restart-tailscale)
+    systemctl restart tailscaled; sleep 3
+    u="$(python3 -I -c 'import json;print(json.load(open("/etc/stumf-os/install.json")).get("user",""))' 2>/dev/null || true)"
+    if [ -n "$u" ]; then tailscale set --operator="$u" || true; fi
+    echo "tailscale restarted" ;;
+  cpu-cap)
+    case "$arg" in 50|60|70|80|90|100) ;; *) usage ;; esac
+    any=0
+    for d in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do
+      [ -w "$d/scaling_max_freq" ] || continue
+      want=$(( $(cat "$d/cpuinfo_max_freq") * arg / 100 )); min=$(cat "$d/cpuinfo_min_freq"); [ "$want" -lt "$min" ] && want=$min
+      echo "$want" >"$d/scaling_max_freq"; any=1
+    done
+    [ $any = 1 ] || { echo "this computer doesn't let software cap the CPU speed" >&2; exit 3; }
+    echo "cpu capped at ${arg}%" ;;
+  power-profile)
+    case "$arg" in power-saver|balanced|performance) ;; *) usage ;; esac
+    powerprofilesctl set "$arg"; echo "power profile ${arg}" ;;
+  fan)
+    case "$arg" in auto|max) ;; *) usage ;; esac
+    any=0
+    for e in $(fans); do
+      keep="/run/stumf-fan$(echo "$e" | tr / _)"; any=1
+      if [ "$arg" = max ]; then [ -e "$keep" ] || cat "$e" >"$keep"; echo 1 >"$e"; echo 255 >"${e%_enable}"
+      else old=$(cat "$keep" 2>/dev/null || echo 2); case "$old" in [0-5]) ;; *) old=2 ;; esac; echo "$old" >"$e" || echo 2 >"$e"; rm -f "$keep"; fi
+    done
+    [ $any = 1 ] || { echo "no fan here that software can control (the BIOS runs it)" >&2; exit 3; }
+    echo "fan ${arg}" ;;
+  install-tools) echo "the tools are part of STUMF OS" ;;
+  reboot)
+    [ "$(cut -d. -f1 /proc/uptime)" -ge 1800 ] || { echo "refused: this PC has been up less than 30 minutes" >&2; exit 4; }
+    systemctl reboot ;;
+  *) usage ;;
+esac
