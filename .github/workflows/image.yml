@@ -15,18 +15,24 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: same
+        with:
+          path: /tmp/built
+          key: image-${{ hashFiles('image/**', 'stumfos/**', 'installer/**', 'docs/STICK.txt', 'VERSION') }}
       - name: Build inside Fedora
+        if: steps.same.outputs.cache-hit != 'true'
         run: |
           sudo mkdir -p /work && sudo chmod 777 /work
           sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work registry.fedoraproject.org/fedora:44 bash -ec '
             dnf -y -q install python3-pip git-core erofs-utils zip policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
             git config --global --add safe.directory /src
             /src/image/build.sh /work/out && /src/image/pack.sh /work/out'
-          sudo chown -R "$USER" /work/out/stick /work/out/*.zip /work/out/*.json /work/out/*.lst /work/out/*.log
+          mkdir -p /tmp/built && sudo cp /work/out/*.zip /work/out/*.json /work/out/*.lst /work/out/*.log /tmp/built/ && sudo chown -R "$USER" /tmp/built
       - uses: actions/upload-artifact@v7
         with:
           name: stick
-          path: /work/out/stumf-os-usb.zip
+          path: /tmp/built/stumf-os-usb.zip
           compression-level: 0
           retention-days: 5
       - uses: actions/upload-artifact@v7
@@ -34,9 +40,9 @@ jobs:
         with:
           name: build-info
           path: |
-            /work/out/manifest.json
-            /work/out/*.log
-            /work/out/packages.lst
+            /tmp/built/manifest.json
+            /tmp/built/*.log
+            /tmp/built/packages.lst
           retention-days: 14
   live:
     name: Start it from a stick (${{ matrix.name }})
@@ -55,7 +61,7 @@ jobs:
         with: {name: stick, path: /tmp/in}
       - name: Test machine
         run: |
-          sudo apt-get install -y -qq qemu-system-x86 ovmf mtools >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools >/dev/null 2>&1; sudo chmod 666 /dev/kvm
           mkdir -p /tmp/stick && cd /tmp/stick && unzip -q /tmp/in/stumf-os-usb.zip && sha256sum --quiet -c SHA256SUMS && cd - >/dev/null
           python3 -c "import sys;sys.path.insert(0,'lab');from pathlib import Path;import vm;vm.stick_image(Path('/tmp/stick'),Path('/tmp/stick.img'))"
           truncate -s 8G /tmp/pc.img; printf 'label: gpt\nsize=100M,type=U\ntype=L\n' | sfdisk -q /tmp/pc.img

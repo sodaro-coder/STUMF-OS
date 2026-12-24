@@ -3,7 +3,8 @@
 #     lab/keep.sh FOLDER NAME        the ten newest runs of a kind stay
 set -euo pipefail
 from="$1"; name="$2"; kind="${name%-*}"
-sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+[ -d "$from" ] || { echo "nothing to keep"; exit 0; }
+sudo apt-get update -qq; sudo apt-get install -y -qq imagemagick >/dev/null 2>&1
 git config user.name sodaro-coder; git config user.email "$(git log -1 --format=%ae main 2>/dev/null || git log -1 --format=%ae)"
 for try in 1 2 3; do
   git fetch -q origin lab 2>/dev/null && git checkout -q -B lab origin/lab || { git checkout -q --orphan lab; git rm -rqf . ; }

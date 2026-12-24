@@ -156,7 +156,8 @@ def job_next(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
 
 JOBS: Dict[str, Callable[[int, Dict[str, Any], List[int]], Dict[str, Any]]] = {
     "ping": job_ping, "status": job_status, "judge": job_judge, "run": job_run, "stop": job_stop, "go": job_go, "setting": job_setting, "back": job_back,
-    "next": job_next, "update": _cli("update", "--now"), "check": _cli("update", "--look"), "bench": _cli("bench"), "audit": _cli("security"),
+    "next": job_next, "update": _cli("update", "--now"), "check": _cli("update", "--look"), "look": _cli("update", "--look"), "update-os": _cli("update", "--now", "--os-only"),
+    "update-v3": _cli("update", "--now", "--v3-only"), "v3-undo": _cli("v3", "undo"), "snapshot": _cli("snapshot"), "bench": _cli("bench"), "audit": _cli("security"),
 }
 
 
