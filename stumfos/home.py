@@ -26,7 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from .common import INSTALL, Stop, read_json, run, write_text
+from .common import INSTALL, Stop, read_json, run, settings, write_text
 
 NAME = "STUMF OS laptop"
 AGENT = "Mozilla/5.0 (X11; Linux x86_64) STUMF-OS"
@@ -170,7 +170,8 @@ def sign_in() -> Dict[str, Any]:
     if t.get("BackendState") == "Running":
         return t
     run("sudo", "stumf-os", "home", "ready", timeout=60)
-    p = subprocess.Popen(["sudo", "tailscale", "up", "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", "--hostname=stumf-os-laptop"],
+    own = str(settings()["tailscale_server"])
+    p = subprocess.Popen(["sudo", "tailscale", "up", "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", "--hostname=stumf-os-laptop", *([f"--login-server={own}"] if own else [])],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace")
     said: List[str] = []
     threading.Thread(target=lambda: [said.append(x.rstrip("\n")) for x in p.stdout or ()], daemon=True).start()
