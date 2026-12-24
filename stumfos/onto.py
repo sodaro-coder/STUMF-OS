@@ -107,7 +107,8 @@ def opened(i: Dict[str, Any], write: bool) -> Iterator[Path]:
     finally:
         os.sync()
         for p in reversed(m):
-            run("umount", "-R", "-l", p)
+            if run("umount", p).returncode:              # really closed where it can be, so the drive can be opened with other rules after this
+                run("umount", "-R", "-l", p)
 
 
 def gb(n: float) -> str:
@@ -234,7 +235,7 @@ def hand_over(i: Dict[str, Any], s: Dict[str, Any]) -> None:
         write_json(v / "space.json", s, 0o600)
 
 
-def whole_ones(i: Dict[str, Any], wrong: List[Dict[str, Any]]) -> None:
+def whole_ones(i: Dict[str, Any], wrong: List[Dict[str, Any]], say: Callable[[str], None] = print) -> None:
     """For each file that can't be trusted: is there a whole one to put in its place? First what lies on the drive past its own check, when
     that makes sense from end to end (nothing is newer), then the newest whole copy in STUMF's own backups."""
     shutil.rmtree(FOUND, ignore_errors=True)
@@ -248,8 +249,8 @@ def whole_ones(i: Dict[str, Any], wrong: List[Dict[str, Any]]) -> None:
                         x["from"], x["is"] = str(FOUND / x["path"]), "the same file, read past the drive's own check: it's whole"
                     else:
                         (FOUND / x["path"]).unlink(missing_ok=True)
-        except Stop:
-            pass
+        except Stop as e:
+            say(str(e))
     for x in wrong:
         if not x.get("from") and x.get("copy"):
             x["from"], x["is"] = x["copy"], "a whole copy from " + time.strftime("%b %-d, %-I:%M %p", time.localtime(x["copy_t"]))
@@ -274,7 +275,7 @@ def comes_along(i: Dict[str, Any], ask: Callable[..., Any] = Words().ask, say: C
             say("\n" + safecopy.code_line(code))
         if not r["wrong"]:
             break
-        whole_ones(i, r["wrong"])
+        whole_ones(i, r["wrong"], say)
         can = [x for x in r["wrong"] if x.get("from")]
         say(f"\nTHIS CAN'T BE READ ({len(r['wrong'])})")
         L = [{"name": x["name"] if x.get("key") else x["path"], "why": x["why"], "is": x.get("is", "")} for x in r["wrong"]]
