@@ -155,9 +155,7 @@ jobs:
           (cd /tmp/i && sha256sum -c STUMF-OS.iso.sha256)
           printf '%s\n' "For looking at STUMF OS from a USB stick. It changes nothing on the PC and can't install itself: that copy comes after the install tests." "" \
             "It started in a virtual machine from an ordinary stick and from a Ventoy stick, with Secure Boot off and on. Not tested on a real PC yet." "" "How: docs/USB.md" "" "Checksum (SHA256): $(cut -c1-64 /tmp/i/STUMF-OS.iso.sha256)" >/tmp/n
-          gh release delete try-next --yes --cleanup-tag 2>/dev/null || true
+          # `next`: the file under `try` is one a person may be downloading right now, so it only changes by hand (the workflow "Use the next file for trying")
           # on `lab`, because GitHub lets no workflow put a tag on a commit that changes workflow files; the title says which commit it is
-          gh release create try-next --target lab --prerelease --title "STUMF OS for trying, build ${GITHUB_SHA:0:8}" --notes-file /tmp/n /tmp/i/STUMF-OS.iso /tmp/i/STUMF-OS.iso.sha256
-          # the old file stays until the new one is up, so the link never leads nowhere for longer than a moment
-          gh release delete try --yes --cleanup-tag 2>/dev/null || true
-          gh release edit try-next --tag try --target lab; git push -q origin :refs/tags/try-next 2>/dev/null || true
+          gh release delete next --yes --cleanup-tag 2>/dev/null || true
+          gh release create next --target lab --prerelease --title "STUMF OS for trying, next build ${GITHUB_SHA:0:8}" --notes-file /tmp/n /tmp/i/STUMF-OS.iso /tmp/i/STUMF-OS.iso.sha256
