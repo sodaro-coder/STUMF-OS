@@ -1,0 +1,43 @@
+[
+ {
+  "start": "r1-a-full-pc",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 21,
+  "passed": 2,
+  "failed": []
+ },
+ {
+  "start": "r2-stick-replaces",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 75,
+  "passed": 13,
+  "failed": []
+ },
+ {
+  "start": "r3-first-start-power-cut",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 923,
+  "passed": 2,
+  "failed": [
+   "the power was cut while the systems were removed"
+  ]
+ },
+ {
+  "start": "r4-goes-on-after-the-cut",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 1220,
+  "passed": 30,
+  "failed": [
+   "after the power cut STUMF OS starts by itself ::  ",
+   "it went on and finished",
+   "every key and all of STUMF.s data came along, checked before anything was erased :: bash: line 6: stumf-os: command not found ",
+   "every counted thing is still there ::     import json;r=json.load(open(\"/var/lib/stumf-os/space.json\"))[\"result\"];print(r);assert not r[\"keys_missing\"] and not r[\"databases_missing\"] and not r[\"put_back\"] and r[\"keys\"]>=2 and r[\"databases\"]>=1                             ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ FileNotFoundError: [Errno 2] ",
+   "only STUMF OS and the home folder are on the drive ::  ",
+   "the other Linux's room belongs to STUMF OS now :: bash: line 6: [: too many arguments "
+  ]
+ }
+]

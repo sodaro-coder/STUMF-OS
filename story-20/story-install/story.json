@@ -1,0 +1,72 @@
+[
+ {
+  "start": "01-fedora-before",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 18,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "02-install-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 20,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "03-fedora-unharmed",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 4,
+  "failed": []
+ },
+ {
+  "start": "04-install",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 37,
+  "passed": 8,
+  "failed": []
+ },
+ {
+  "start": "05-first-start",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 60,
+  "passed": 21,
+  "failed": []
+ },
+ {
+  "start": "06-fedora-is-default",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "07-back-in-stumfos",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 387,
+  "passed": 15,
+  "failed": [
+   "STUMF changes a settings file as administrator :: CompletedProcess(args=['/usr/lib/stumf-os/shims/sudo', 'touch', '/etc/hostname-test'], returncode=1, stdout='', stderr='Failed to start transient service unit: Connection reset by peer\\n')",
+   "words come and go through pipes and files :: CompletedProcess(args='echo piped | /usr/lib/stumf-os/shims/sudo tee /etc/one.test; /usr/lib/stumf-os/shims/sudo tee /etc/two.test </home/tester/words.txt; /usr/lib/stumf-os/shims/sudo cat /etc/two.test >/home/tester/words.txt.out; /usr/lib/stumf-os/shims/sudo rm /etc/one.test', returncode=1, stdout"
+  ]
+ },
+ {
+  "start": "08-system-update",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 54,
+  "passed": 3,
+  "failed": [
+   "a new system was built beside this one",
+   "the desktop's bar can say a restart is needed ::  "
+  ]
+ }
+]
