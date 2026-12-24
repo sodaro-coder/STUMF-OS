@@ -1,0 +1,241 @@
+systemd-run --user --quiet --collect --unit=stumf-small-ai --description=STUMF's small AI on this PC -p MemoryMax=4096M -p MemorySwapMax=0 -p CPUQuota=400% -p CPUWeight=idle -p IOWeight=10 -p Nice=19 -p OOMPolicy=stop -p OOMScoreAdjust=900 -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX -p LimitCORE=0 -p RuntimeMaxSec=3600 -p TimeoutStopSec=4 -p UMask=0077 -p StandardOutput=null /tmp/llm/llama-server --model /tmp/model.gguf --host /run/user/1001/stumf-small-ai/ai.sock --ctx-size 3072 --parallel 1 --threads 4 --threads-batch 4 --batch-size 256 --ubatch-size 64 --cache-ram 128 --ctx-checkpoints 4 --reasoning off --no-ui --offline --no-warmup --log-verbosity 1 --n-gpu-layers 0
+sort 0 ok  0.98 34.27 
+sort 1 BAD 0.84 7.36 'promo' 
+sort 2 ok  1.00 8.23 
+sort 3 ok  1.00 9.09 
+sort 4 ok  1.00 7.91 
+sort 5 ok  1.00 7.17 
+sort 6 ok  0.52 8.67 
+sort 7 ok  1.00 8.46 
+sort 8 BAD 1.00 7.93 'promo' 
+sort 9 ok  1.00 7.32 
+sort 10 ok  1.00 7.6 
+sort 11 ok  1.00 8.52 
+sort 12 BAD 0.47 8.62 'alert' 
+sort 13 BAD 0.66 8.8 'promo' 
+sort 14 ok  1.00 8.16 
+sort 15 ok  1.00 7.96 
+sort 16 ok  1.00 7.93 
+sort 17 ok  0.79 9.02 
+sort 18 ok  1.00 7.9 
+sort 19 ok  1.00 8.21 
+sort 20 BAD 1.00 8.48 'promo' 
+sort 21 BAD 0.99 6.27 'personal' 
+sort 22 ok  1.00 8.33 
+sort 23 ok  0.99 7.21 
+sort 24 ok  1.00 8.14 
+sort 25 BAD 1.00 8.94 'promo' 
+sort 26 ok  0.95 6.93 
+sort 27 ok  1.00 8.21 
+sort 28 BAD 0.43 8.02 'bill' 
+sort 29 ok  1.00 8.27 
+sort 30 ok  0.99 8.13 
+sort 31 ok  1.00 7.13 
+sort 32 BAD 0.77 8.59 'promo' 
+sort 33 ok  1.00 8.06 
+sort 34 ok  1.00 8.3 
+sort 35 ok  0.71 9.03 
+sort 36 ok  1.00 8.45 
+sort 37 BAD 0.96 7.85 'personal' 
+sort 38 ok  1.00 8.64 
+sort 39 ok  1.00 8.09 
+tag 0 ok  0.64 27.79 
+tag 1 ok  1.00 6.12 
+tag 2 ok  1.00 7.21 
+tag 3 ok  1.00 6.83 
+tag 4 ok  0.88 5.22 
+tag 5 ok  0.92 6.11 
+tag 6 ok  1.00 5.48 
+tag 7 ok  1.00 6.51 
+tag 8 ok  1.00 5.67 
+tag 9 BAD 0.67 5.21 'old' 
+tag 10 BAD 0.49 6.32 'none' 
+tag 11 ok  0.79 6.92 
+tag 12 ok  1.00 6.55 
+tag 13 ok  0.99 6.14 
+tag 14 ok  1.00 5.73 
+tag 15 ok  1.00 5.75 
+tag 16 ok  0.91 5.73 
+tag 17 BAD 0.97 6.96 'broken' 
+tag 18 BAD 0.54 5.21 'none' 
+tag 19 ok  1.00 5.59 
+tag 20 ok  1.00 6.24 
+tag 21 ok  0.74 6.76 
+tag 22 ok  0.99 5.05 
+tag 23 BAD 0.34 4.66 'good' 
+tag 24 ok  0.79 7.07 
+tag 25 ok  1.00 6.41 
+tag 26 ok  1.00 5.77 
+tag 27 ok  1.00 5.57 
+tag 28 BAD 0.72 5.43 'broken' 
+tag 29 ok  0.95 5.87 
+route 0 ok  0.77 33.77 
+route 1 ok  0.71 4.97 
+route 2 ok  0.50 5.85 
+route 3 ok  1.00 4.95 
+route 4 ok  1.00 5.39 
+route 5 ok  1.00 5.39 
+route 6 ok  0.85 4.83 
+route 7 ok  1.00 4.49 
+route 8 ok  1.00 5.99 
+route 9 ok  0.82 4.93 
+route 10 ok  1.00 4.14 
+route 11 ok  1.00 4.83 
+route 12 ok  1.00 4.62 
+route 13 ok  1.00 4.79 
+route 14 ok  0.97 4.37 
+route 15 ok  0.99 4.62 
+route 16 ok  1.00 4.95 
+route 17 ok  1.00 5.01 
+route 18 BAD 0.38 4.24 'systems' 
+route 19 ok  0.92 4.24 
+route 20 ok  1.00 4.23 
+route 21 ok  0.93 5.45 
+route 22 ok  1.00 5.07 
+route 23 ok  1.00 4.25 
+route 24 ok  1.00 4.78 
+route 25 ok  1.00 5.08 
+route 26 ok  1.00 4.99 
+route 27 ok  0.93 4.51 
+route 28 ok  0.88 4.67 
+route 29 ok  0.97 4.78 
+route 30 ok  0.65 5.4 
+route 31 ok  0.99 4.53 
+route 32 BAD 0.34 4.54 'business' 
+route 33 ok  1.00 4.63 
+route 34 ok  1.00 6.26 
+route 35 ok  1.00 5.9 
+route 36 BAD 0.92 4.37 'automation' 
+route 37 BAD 1.00 5.23 'business' 
+route 38 ok  1.00 4.22 
+route 39 ok  0.98 4.62 
+fields 0 BAD 0.50 24.76 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 1 ok  1.00 20.17 
+fields 2 ok  0.97 23.07 
+fields 3 BAD 0.95 11.25 {'address': None, 'price': None, 'when': None, 'phone': '555-0162'} 
+fields 4 ok  0.76 13.5 
+fields 5 BAD 0.00 12.45 {'business': "Benny's Auto Repair", 'city': 'null', 'phone': 'null', 'wants': 'a page with our prices'} the text doesn't say this: city, phone
+fields 6 ok  0.85 13.67 
+fields 7 BAD 0.00 12.27 {'company': 'who sent the bill', 'amount': '1,284.00', 'due': 'January 20'} the text doesn't say this: company
+fields 8 ok  0.85 15.68 
+fields 9 ok  0.52 14.13 
+fields 10 BAD 0.00 10.14 {'company': 'J. Ruiz Plumbing', 'amount': '640', 'due': 'null'} the text doesn't say this: due
+fields 11 BAD 0.69 16.04 {'business': 'Iron Path Gym', 'city': 'Millbrook', 'phone': None, 'wants': "The class times on the demo are wrong, that' 
+fields 12 ok  0.80 14.62 
+fields 13 ok  0.99 13.49 
+fields 14 BAD 0.00 14.32 {'business': 'Vera Flowers', 'city': 'null', 'phone': '555-0186', 'wants': 'a shop where people can order bouquets'} the text doesn't say this: city
+fields 15 ok  0.50 10.16 
+fields 16 BAD 0.56 9.72 {'company': None, 'amount': None, 'due': 'Dec 31'} 
+fields 17 ok  1.00 14.34 
+fields 18 BAD 0.50 11.49 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 19 ok  0.92 12.79 
+fields 20 BAD 0.00 13.63 {'business': "Rosa's Alterations", 'city': 'Fairmont', 'phone': 'null', 'wants': 'just our hours and prices'} the text doesn't say this: phone
+fields 21 ok  0.82 15.7 
+fields 22 BAD 0.50 9.36 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 23 BAD 0.99 14.38 {'business': 'Seabreeze Tours', 'city': 'Port Lowell', 'phone': '555-0193', 'wants': 'Do you still have time this month? 
+fields 24 BAD 0.65 11.01 {'address': '118 Cole Avenue', 'price': None, 'when': None, 'phone': None} 
+fields 25 BAD 0.91 12.18 {'company': 'Summit Dental', 'amount': '210.00', 'due': 'January 15'} 
+fields 26 ok  0.84 14.19 
+fields 27 BAD 0.00 12.98 {'address': '62 old farm way', 'price': '330', 'when': 'not until next fall', 'phone': 'null'} the text doesn't say this: phone
+fields 28 BAD 0.50 9.28 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 29 BAD 0.72 16.33 {'business': 'Two Brothers Masonry', 'city': 'Millbrook', 'phone': '555-0130', 'wants': 'If we do it, it has to have pho 
+summary 0 ok  0.85 19.13 
+summary 1 ok  0.84 12.13 
+summary 2 ok  0.79 12.49 
+summary 3 ok  0.67 11.02 
+summary 4 ok  0.74 11.33 
+summary 5 ok  0.91 13.58 
+summary 6 ok  0.86 11.25 
+summary 7 ok  0.66 11.57 
+summary 8 ok  0.72 11.08 
+summary 9 BAD 0.82 13.28 'An access token was found in config.js two days ago and has been disabled; a new token must be created and kept out of  
+summary 10 ok  0.78 12.5 
+summary 11 ok  0.83 11.35 
+summary 12 ok  0.82 12.04 
+summary 13 ok  0.85 12.4 
+summary 14 ok  0.78 12.67 
+summary 15 ok  0.78 13.09 
+summary 16 ok  0.71 14.65 
+summary 17 ok  0.87 11.65 
+summary 18 ok  0.80 13.37 
+summary 19 ok  0.00 12.2 
+sort 40 BAD 0.98 33.69 'personal' 
+sort 41 BAD 0.84 8.14 'promo' 
+sort 42 ok  1.00 7.31 
+sort 43 ok  0.99 7.3 
+sort 44 ok  1.00 8.92 
+sort 45 ok  1.00 6.5 
+sort 46 ok  0.52 9.85 
+sort 47 BAD 0.99 7.31 'promo' 
+sort 48 ok  1.00 7.6 
+sort 49 ok  1.00 7.3 
+sort 50 ok  1.00 7.75 
+sort 51 ok  1.00 7.75 
+sort 52 BAD 0.63 8.07 'personal' 
+sort 53 BAD 1.00 8.22 'promo' 
+sort 54 ok  1.00 8.16 
+sort 55 ok  0.95 7.69 
+sort 56 ok  1.00 7.74 
+sort 57 ok  1.00 8.1 
+sort 58 ok  0.87 7.74 
+sort 59 BAD 0.97 7.45 'personal' 
+tag 30 ok  0.79 27.97 
+tag 31 ok  1.00 5.59 
+tag 32 ok  1.00 7.04 
+tag 33 ok  0.94 5.83 
+tag 34 ok  0.98 4.69 
+tag 35 ok  1.00 4.64 
+tag 36 ok  0.59 5.77 
+tag 37 ok  0.57 6.01 
+tag 38 ok  1.00 6.0 
+tag 39 ok  1.00 6.16 
+tag 40 ok  1.00 6.34 
+tag 41 ok  0.84 5.97 
+tag 42 BAD 0.67 5.6 'broken' 
+tag 43 ok  1.00 6.94 
+tag 44 ok  1.00 5.89 
+route 40 ok  1.00 32.61 
+route 41 ok  0.98 4.91 
+route 42 BAD 0.48 4.59 'automation' 
+route 43 ok  0.98 4.63 
+route 44 ok  1.00 4.11 
+route 45 ok  1.00 5.65 
+route 46 ok  1.00 4.64 
+route 47 ok  1.00 5.01 
+route 48 ok  1.00 4.51 
+route 49 BAD 0.95 4.76 'business' 
+route 50 ok  1.00 4.68 
+route 51 BAD 0.79 4.34 'systems' 
+route 52 ok  1.00 5.14 
+route 53 ok  0.65 4.75 
+route 54 ok  1.00 5.11 
+route 55 ok  1.00 5.05 
+route 56 ok  1.00 4.5 
+route 57 ok  1.00 5.08 
+route 58 ok  0.57 4.23 
+route 59 ok  0.99 4.5 
+fields 30 BAD 0.00 28.53 {'address': '40 Orchard St', 'price': '188,000', 'when': 'June', 'phone': 'null'} the text doesn't say this: phone
+fields 31 ok  1.00 19.26 
+fields 32 ok  0.77 23.24 
+fields 33 BAD 0.81 11.62 {'address': '212 Tanner Rd', 'price': None, 'when': None, 'phone': '555-0119'} 
+fields 34 ok  1.00 11.37 
+fields 35 BAD 0.00 11.48 {'business': 'Juniper Yoga', 'city': 'null', 'phone': 'null', 'wants': 'a class calendar'} the text doesn't say this: city, phone
+fields 36 BAD 0.50 10.41 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 37 ok  0.97 9.75 
+fields 38 ok  0.73 14.61 
+fields 39 BAD 0.85 12.95 {'address': None, 'price': None, 'when': None, 'phone': '555-0171'} 
+fields 40 BAD 0.93 12.84 {'company': 'Dr. Amin, family medicine', 'amount': '96.00', 'due': 'February 1'} 
+fields 41 BAD 0.52 12.44 {'business': 'Copper Kettle Coffee', 'city': 'Fairmont', 'phone': None, 'wants': 'Could the site sell gift cards?'} 
+fields 42 BAD 0.65 10.79 {'address': '19 Pebble Beach Ave', 'price': None, 'when': None, 'phone': None} 
+fields 43 ok  0.83 11.18 
+fields 44 ok  1.00 14.71 
+summary 20 ok  0.63 12.66 
+summary 21 ok  0.80 12.43 
+summary 22 ok  0.65 12.97 
+summary 23 ok  0.79 13.8 
+summary 24 ok  0.85 12.18 
+summary 25 ok  0.92 13.46 
+summary 26 ok  0.91 15.95 
+summary 27 ok  0.79 13.6 
+summary 28 ok  0.83 13.08 
+summary 29 ok  0.00 14.27 

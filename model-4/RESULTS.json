@@ -1,0 +1,289 @@
+{
+ "winner": "gemma-4-e2b",
+ "models": [
+  {
+   "id": "gemma-4-e2b",
+   "name": "Gemma 4 E2B",
+   "url": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_0.gguf",
+   "bytes": 2841481184,
+   "licence": "Apache 2.0",
+   "licence_at": "https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf",
+   "sha256": "8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52",
+   "real_bytes": 2841481184,
+   "start_s": 5.7,
+   "memory": {
+    "mb": 3063,
+    "peak_mb": 3063,
+    "own_mb": 336,
+    "cpu_s": 4380
+   },
+   "jobs": {
+    "sort": {
+     "keep": 0.9,
+     "of": 20,
+     "sure": 15,
+     "sure_right": 14,
+     "all_right": 16,
+     "valid": 1.0,
+     "passed": true
+    },
+    "tag": {
+     "keep": 0.95,
+     "of": 15,
+     "sure": 11,
+     "sure_right": 11,
+     "all_right": 14,
+     "valid": 1.0,
+     "passed": true
+    },
+    "route": {
+     "keep": 0.5,
+     "of": 20,
+     "sure": 20,
+     "sure_right": 18,
+     "all_right": 18,
+     "valid": 1.0,
+     "passed": true
+    },
+    "fields": {
+     "keep": 0.5,
+     "of": 15,
+     "sure": 14,
+     "sure_right": 12,
+     "all_right": 12,
+     "valid": 1.0,
+     "passed": true
+    },
+    "summary": {
+     "keep": null,
+     "of": 10,
+     "sure": 0,
+     "sure_right": 0,
+     "all_right": 10,
+     "valid": 1.0,
+     "passed": false
+    }
+   },
+   "passed": 4,
+   "sure_right": 55,
+   "of": 80,
+   "seconds": 1103,
+   "write_per_s": 7.6,
+   "read_per_s": 36.8,
+   "fits": true
+  },
+  {
+   "id": "granite-4.2-3b",
+   "name": "Granite 4.2 3B",
+   "url": "https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF/resolve/main/granite-4.2-3b-Q4_0.gguf",
+   "bytes": 2129118752,
+   "licence": "Apache 2.0",
+   "licence_at": "https://huggingface.co/ibm-granite/granite-4.2-3b",
+   "sha256": "d34a4a7c0b230d3f544eca502beb7e04efc3a0ebd59e2f2df50058f23cc20711",
+   "real_bytes": 2129118752,
+   "start_s": 5.7,
+   "memory": {
+    "mb": 2483,
+    "peak_mb": 2483,
+    "own_mb": 437,
+    "cpu_s": 8633
+   },
+   "jobs": {
+    "sort": {
+     "keep": null,
+     "of": 20,
+     "sure": 0,
+     "sure_right": 0,
+     "all_right": 14,
+     "valid": 1.0,
+     "passed": false
+    },
+    "tag": {
+     "keep": 0.8,
+     "of": 15,
+     "sure": 11,
+     "sure_right": 11,
+     "all_right": 14,
+     "valid": 1.0,
+     "passed": true
+    },
+    "route": {
+     "keep": 0.95,
+     "of": 20,
+     "sure": 16,
+     "sure_right": 15,
+     "all_right": 17,
+     "valid": 1.0,
+     "passed": true
+    },
+    "fields": {
+     "keep": null,
+     "of": 15,
+     "sure": 0,
+     "sure_right": 0,
+     "all_right": 7,
+     "valid": 1.0,
+     "passed": false
+    },
+    "summary": {
+     "keep": 0.85,
+     "of": 10,
+     "sure": 3,
+     "sure_right": 3,
+     "all_right": 10,
+     "valid": 1.0,
+     "passed": false
+    }
+   },
+   "passed": 2,
+   "sure_right": 26,
+   "of": 80,
+   "seconds": 2211,
+   "write_per_s": 5.2,
+   "read_per_s": 7.3,
+   "fits": true
+  },
+  {
+   "id": "minicpm5-2b",
+   "name": "MiniCPM5 2B",
+   "url": "https://huggingface.co/bartowski/MiniCPM5-2B-GGUF/resolve/main/MiniCPM5-2B-Q4_0.gguf",
+   "bytes": 1516997856,
+   "licence": "Apache 2.0",
+   "licence_at": "https://huggingface.co/openbmb/MiniCPM5-2B",
+   "sha256": "5f6870f31c6d8bb814865cceb5ed01c4945006e1477622c6426b10c31d477d10",
+   "real_bytes": 1516997856,
+   "start_s": 2.0,
+   "memory": {
+    "mb": 1767,
+    "peak_mb": 1767,
+    "own_mb": 307,
+    "cpu_s": 4819
+   },
+   "jobs": {
+    "sort": {
+     "keep": null,
+     "of": 20,
+     "sure": 0,
+     "sure_right": 0,
+     "all_right": 15,
+     "valid": 1.0,
+     "passed": false
+    },
+    "tag": {
+     "keep": 0.99,
+     "of": 15,
+     "sure": 10,
+     "sure_right": 10,
+     "all_right": 12,
+     "valid": 1.0,
+     "passed": true
+    },
+    "route": {
+     "keep": 0.99,
+     "of": 20,
+     "sure": 5,
+     "sure_right": 4,
+     "all_right": 16,
+     "valid": 1.0,
+     "passed": false
+    },
+    "fields": {
+     "keep": null,
+     "of": 15,
+     "sure": 0,
+     "sure_right": 0,
+     "all_right": 0,
+     "valid": 0.978,
+     "passed": false
+    },
+    "summary": {
+     "keep": 0.85,
+     "of": 10,
+     "sure": 1,
+     "sure_right": 1,
+     "all_right": 5,
+     "valid": 1.0,
+     "passed": false
+    }
+   },
+   "passed": 1,
+   "sure_right": 10,
+   "of": 80,
+   "seconds": 1211,
+   "write_per_s": 7.8,
+   "read_per_s": 12.4,
+   "fits": true
+  },
+  {
+   "id": "qwen3.5-2b",
+   "name": "Qwen3.5 2B",
+   "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_0.gguf",
+   "bytes": 1214873856,
+   "licence": "Apache 2.0",
+   "licence_at": "https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE",
+   "sha256": "cd70221bebaee0503e0f6717e174250cd7825aa88438b3aabec9ad55731d9bb1",
+   "real_bytes": 1214873856,
+   "start_s": 4.1,
+   "memory": {
+    "mb": 1531,
+    "peak_mb": 1531,
+    "own_mb": 359,
+    "cpu_s": 6430
+   },
+   "jobs": {
+    "sort": {
+     "keep": 0.99,
+     "of": 20,
+     "sure": 6,
+     "sure_right": 6,
+     "all_right": 14,
+     "valid": 1.0,
+     "passed": false
+    },
+    "tag": {
+     "keep": 0.5,
+     "of": 15,
+     "sure": 13,
+     "sure_right": 13,
+     "all_right": 15,
+     "valid": 1.0,
+     "passed": true
+    },
+    "route": {
+     "keep": 0.99,
+     "of": 20,
+     "sure": 2,
+     "sure_right": 2,
+     "all_right": 16,
+     "valid": 1.0,
+     "passed": false
+    },
+    "fields": {
+     "keep": 0.8,
+     "of": 15,
+     "sure": 1,
+     "sure_right": 1,
+     "all_right": 11,
+     "valid": 1.0,
+     "passed": false
+    },
+    "summary": {
+     "keep": 0.7,
+     "of": 10,
+     "sure": 2,
+     "sure_right": 2,
+     "all_right": 9,
+     "valid": 1.0,
+     "passed": false
+    }
+   },
+   "passed": 1,
+   "sure_right": 13,
+   "of": 80,
+   "seconds": 1620,
+   "write_per_s": 6.8,
+   "read_per_s": 16.6,
+   "fits": true
+  }
+ ]
+}

@@ -1,0 +1,241 @@
+systemd-run --user --quiet --collect --unit=stumf-small-ai --description=STUMF's small AI on this PC -p MemoryMax=4096M -p MemorySwapMax=0 -p CPUQuota=400% -p CPUWeight=idle -p IOWeight=10 -p Nice=19 -p OOMPolicy=stop -p OOMScoreAdjust=900 -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX -p LimitCORE=0 -p RuntimeMaxSec=3600 -p TimeoutStopSec=4 -p UMask=0077 -p StandardOutput=null /tmp/llm/llama-server --model /tmp/model.gguf --host /run/user/1001/stumf-small-ai/ai.sock --ctx-size 3072 --parallel 1 --threads 4 --threads-batch 4 --batch-size 256 --ubatch-size 64 --cache-ram 128 --ctx-checkpoints 4 --reasoning off --no-ui --offline --no-warmup --log-verbosity 1 --n-gpu-layers 0
+sort 0 ok  0.95 20.49 
+sort 1 BAD 0.98 4.61 'promo' 
+sort 2 ok  1.00 4.89 
+sort 3 ok  1.00 5.16 
+sort 4 ok  1.00 4.91 
+sort 5 ok  1.00 4.33 
+sort 6 BAD 0.41 5.16 'personal' 
+sort 7 ok  0.83 4.74 
+sort 8 BAD 0.86 4.94 'promo' 
+sort 9 ok  1.00 4.36 
+sort 10 ok  1.00 4.49 
+sort 11 ok  1.00 5.16 
+sort 12 ok  0.75 5.32 
+sort 13 BAD 0.95 5.33 'promo' 
+sort 14 ok  0.99 4.43 
+sort 15 BAD 0.57 4.65 'bill' 
+sort 16 ok  1.00 4.75 
+sort 17 ok  0.88 5.51 
+sort 18 ok  1.00 4.84 
+sort 19 BAD 1.00 4.98 'alert' 
+sort 20 BAD 0.81 5.17 'promo' 
+sort 21 BAD 0.89 3.76 'personal' 
+sort 22 ok  0.66 4.4 
+sort 23 ok  1.00 4.34 
+sort 24 ok  0.90 5.22 
+sort 25 BAD 0.70 5.41 'promo' 
+sort 26 BAD 0.48 4.18 'bill' 
+sort 27 ok  1.00 4.9 
+sort 28 ok  0.54 4.78 
+sort 29 ok  1.00 4.66 
+sort 30 ok  1.00 4.92 
+sort 31 ok  1.00 4.4 
+sort 32 BAD 0.75 5.3 'promo' 
+sort 33 ok  0.99 4.74 
+sort 34 ok  0.93 4.95 
+sort 35 ok  0.70 5.42 
+sort 36 ok  1.00 5.09 
+sort 37 BAD 0.69 4.61 'promo' 
+sort 38 ok  1.00 4.98 
+sort 39 ok  0.77 4.84 
+tag 0 BAD 0.86 16.68 'good' 
+tag 1 ok  1.00 3.89 
+tag 2 ok  0.94 4.21 
+tag 3 ok  1.00 4.2 
+tag 4 BAD 0.95 3.37 'good' 
+tag 5 ok  0.84 3.81 
+tag 6 ok  1.00 3.46 
+tag 7 ok  1.00 4.02 
+tag 8 ok  1.00 3.46 
+tag 9 BAD 0.99 3.23 'old' 
+tag 10 BAD 0.77 3.88 'none' 
+tag 11 ok  0.52 4.05 
+tag 12 ok  1.00 3.89 
+tag 13 BAD 0.36 3.81 'old' 
+tag 14 ok  1.00 3.56 
+tag 15 ok  1.00 3.6 
+tag 16 ok  0.66 3.63 
+tag 17 ok  0.98 4.17 
+tag 18 BAD 0.77 3.23 'old' 
+tag 19 ok  1.00 3.41 
+tag 20 ok  1.00 3.88 
+tag 21 BAD 0.50 3.73 'old' 
+tag 22 ok  1.00 3.0 
+tag 23 BAD 0.68 2.94 'old' 
+tag 24 ok  0.97 4.33 
+tag 25 ok  0.95 3.85 
+tag 26 ok  1.00 3.45 
+tag 27 ok  1.00 3.46 
+tag 28 BAD 0.43 3.38 'old' 
+tag 29 ok  1.00 3.53 
+route 0 ok  0.95 19.85 
+route 1 ok  1.00 3.1 
+route 2 ok  1.00 3.54 
+route 3 ok  0.65 3.05 
+route 4 ok  0.93 3.3 
+route 5 ok  0.60 3.3 
+route 6 ok  0.93 2.98 
+route 7 ok  1.00 2.84 
+route 8 ok  0.84 3.2 
+route 9 ok  0.94 3.05 
+route 10 ok  1.00 2.56 
+route 11 ok  1.00 2.98 
+route 12 ok  0.99 2.91 
+route 13 ok  1.00 2.98 
+route 14 BAD 0.74 2.76 'memory' 
+route 15 BAD 0.97 2.92 'memory' 
+route 16 BAD 0.45 3.12 'engineering' 
+route 17 BAD 0.60 3.1 'research' 
+route 18 ok  1.00 2.68 
+route 19 ok  0.99 2.68 
+route 20 ok  1.00 2.68 
+route 21 BAD 0.43 3.22 'automation' 
+route 22 BAD 0.42 3.16 'memory' 
+route 23 BAD 0.97 2.68 'memory' 
+route 24 ok  0.61 2.98 
+route 25 ok  1.00 3.05 
+route 26 ok  0.99 3.13 
+route 27 ok  0.95 2.85 
+route 28 BAD 0.52 3.04 'automation' 
+route 29 ok  1.00 2.97 
+route 30 ok  0.99 3.33 
+route 31 BAD 0.89 2.85 'qa' 
+route 32 BAD 0.50 2.82 'data' 
+route 33 ok  1.00 2.76 
+route 34 BAD 0.36 3.58 'memory' 
+route 35 BAD 0.74 3.55 'memory' 
+route 36 ok  0.49 2.75 
+route 37 ok  0.94 3.22 
+route 38 ok  0.70 2.78 
+route 39 BAD 0.25 2.89 'engineering' 
+fields 0 BAD 0.50 13.89 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 1 BAD 0.00 10.08 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 2 BAD 0.00 15.54 {'business': 'the name of the business', 'city': 'the town or city it is in', 'phone': 'its phone number', 'wants': 'wha the text doesn't say this: business, city, phone, wants
+fields 3 ok  0.81 6.07 
+fields 4 BAD 0.50 5.69 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 5 BAD 0.60 7.61 {'business': None, 'city': None, 'phone': None, 'wants': 'All I need is a page with our prices. No monthly fees.'} 
+fields 6 ok  0.78 7.42 
+fields 7 BAD 0.50 5.3 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 8 BAD 0.74 8.08 {'business': None, 'city': None, 'phone': None, 'wants': 'put our menu and a map on it'} 
+fields 9 BAD 0.57 6.53 {'address': '9 Sandpiper Ct.', 'price': None, 'when': None, 'phone': None} 
+fields 10 BAD 0.00 4.89 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 11 BAD 0.65 8.52 {'business': None, 'city': None, 'phone': None, 'wants': "The class times on the demo are wrong, that's the main thing I 
+fields 12 BAD 0.50 6.23 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 13 BAD 0.00 5.66 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 14 BAD 0.57 8.03 {'business': None, 'city': None, 'phone': None, 'wants': "I'd like a shop where people can order bouquets."} 
+fields 15 ok  0.50 5.31 
+fields 16 BAD 0.50 4.8 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 17 BAD 0.50 5.9 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+fields 18 BAD 0.50 5.34 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 19 BAD 0.50 5.38 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 20 BAD 0.00 9.7 {'business': 'the name of the business', 'city': 'the town or city it is in', 'phone': 'its phone number', 'wants': 'wha the text doesn't say this: business, city, phone, wants
+fields 21 BAD 0.00 10.43 {'address': "the property's street address", 'price': 'the price the owner wants, not our offer', 'when': 'when they wan the text doesn't say this: address, price, when
+fields 22 BAD 0.00 5.17 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 23 BAD 0.50 5.4 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+fields 24 BAD 0.50 5.46 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 25 BAD 0.50 5.6 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 26 ok  0.58 8.25 
+fields 27 BAD 0.50 5.05 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 28 BAD 0.50 4.94 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 29 BAD 0.81 9.87 {'business': 'Two Brothers Masonry', 'city': 'Millbrook', 'phone': '555-0130', 'wants': 'If we do it, it has to have pho 
+summary 0 ok  0.85 11.33 
+summary 1 ok  0.79 6.97 
+summary 2 BAD 0.72 6.39 'Prices need to change before going live.' 
+summary 3 ok  0.77 6.06 
+summary 4 ok  0.85 7.22 
+summary 5 ok  0.83 7.01 
+summary 6 BAD 0.85 5.94 'Exam moved from Tuesday to Thursday due to building closure.' 
+summary 7 ok  0.68 7.62 
+summary 8 BAD 0.78 6.79 'The phone number needs a 4 at the end.' 
+summary 9 BAD 0.76 6.28 'A token was turned off two days ago to protect access.' 
+summary 10 ok  0.72 7.52 
+summary 11 ok  0.77 6.42 
+summary 12 BAD 0.55 6.15 'Renewal cost and cancellation deadline.' 
+summary 13 ok  0.79 7.41 
+summary 14 ok  0.72 7.38 
+summary 15 ok  0.67 6.58 
+summary 16 ok  0.65 6.79 
+summary 17 ok  0.87 6.53 
+summary 18 BAD 0.69 6.84 'Town approved a sign, permit available from Jan 12, no cost.' 
+summary 19 BAD 0.60 6.37 'The user wants a refund for one lamp.' 
+sort 40 ok  0.84 5.15 
+sort 41 BAD 0.90 5.0 'promo' 
+sort 42 ok  1.00 4.35 
+sort 43 ok  0.92 4.27 
+sort 44 ok  0.95 5.54 
+sort 45 ok  0.94 4.02 
+sort 46 ok  0.53 5.23 
+sort 47 BAD 0.81 4.62 'promo' 
+sort 48 ok  1.00 4.43 
+sort 49 ok  1.00 4.5 
+sort 50 ok  0.62 4.65 
+sort 51 ok  1.00 4.85 
+sort 52 BAD 0.75 4.59 'personal' 
+sort 53 BAD 0.77 4.98 'promo' 
+sort 54 ok  0.78 4.54 
+sort 55 ok  0.99 4.59 
+sort 56 ok  0.95 4.62 
+sort 57 ok  0.98 5.02 
+sort 58 ok  0.77 4.77 
+sort 59 BAD 0.86 4.6 'promo' 
+tag 30 ok  0.91 4.31 
+tag 31 ok  1.00 3.52 
+tag 32 ok  1.00 4.47 
+tag 33 ok  0.99 3.6 
+tag 34 ok  1.00 2.97 
+tag 35 ok  1.00 3.01 
+tag 36 BAD 0.84 3.58 'good' 
+tag 37 BAD 0.48 3.71 'good' 
+tag 38 ok  0.99 3.72 
+tag 39 ok  0.99 3.36 
+tag 40 ok  1.00 3.91 
+tag 41 ok  0.53 3.67 
+tag 42 BAD 0.41 3.52 'old' 
+tag 43 ok  1.00 4.23 
+tag 44 ok  1.00 3.66 
+route 40 ok  1.00 2.78 
+route 41 ok  0.95 3.07 
+route 42 ok  0.62 2.8 
+route 43 ok  1.00 2.89 
+route 44 ok  0.51 2.7 
+route 45 ok  0.92 3.51 
+route 46 BAD 0.99 2.92 'memory' 
+route 47 BAD 0.89 3.18 'memory' 
+route 48 ok  0.99 2.85 
+route 49 ok  0.70 2.99 
+route 50 ok  1.00 2.92 
+route 51 ok  0.91 2.77 
+route 52 BAD 0.75 2.76 'memory' 
+route 53 ok  0.99 3.0 
+route 54 ok  0.96 3.09 
+route 55 ok  1.00 3.19 
+route 56 ok  0.94 2.83 
+route 57 ok  0.96 3.19 
+route 58 ok  0.95 2.67 
+route 59 BAD 0.99 2.9 'engineering' 
+fields 30 BAD 0.50 6.24 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 31 BAD 0.00 5.5 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 32 BAD 0.50 6.41 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+fields 33 BAD 0.86 5.85 {'address': None, 'price': None, 'when': None, 'phone': '555-0119'} 
+fields 34 BAD 0.00 4.95 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 35 BAD 0.50 5.16 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+fields 36 BAD 0.50 5.55 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 37 BAD 0.00 4.57 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 38 BAD 0.48 6.93 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+fields 39 BAD 0.00 24.46 None the answer wasn't valid JSON
+fields 40 BAD 0.50 5.54 {'company': None, 'amount': None, 'due': None} it found nothing
+fields 41 BAD 0.79 6.61 {'business': None, 'city': None, 'phone': None, 'wants': 'Could the site sell gift cards?'} 
+fields 42 BAD 0.50 5.28 {'address': None, 'price': None, 'when': None, 'phone': None} it found nothing
+fields 43 BAD 0.64 5.58 {'company': None, 'amount': '$88.90', 'due': 'Dec 29'} 
+fields 44 BAD 0.50 5.84 {'business': None, 'city': None, 'phone': None, 'wants': None} it found nothing
+summary 20 BAD 0.75 8.52 'A buyer offered 5,000 more than the original price, and the seller must match it or give up the deal.' 
+summary 21 BAD 0.71 6.99 'The user wants to know if porch fixing and leaving old furniture in the basement are required.' 
+summary 22 ok  0.69 8.1 
+summary 23 BAD 0.62 6.17 'Three failed charges, account closes Friday.' 
+summary 24 BAD 0.70 6.03 'Doctor Amin wants online form filling.' 
+summary 25 ok  0.88 8.61 
+summary 26 ok  0.78 7.86 
+summary 27 ok  0.73 7.5 
+summary 28 ok  0.81 7.37 
+summary 29 BAD 0.54 6.06 'New reviews and reported fake review.' 

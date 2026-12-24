@@ -1,0 +1,241 @@
+systemd-run --user --quiet --collect --unit=stumf-small-ai --description=STUMF's small AI on this PC -p MemoryMax=4096M -p MemorySwapMax=0 -p CPUQuota=400% -p CPUWeight=idle -p IOWeight=10 -p Nice=19 -p OOMPolicy=stop -p OOMScoreAdjust=900 -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX -p LimitCORE=0 -p RuntimeMaxSec=3600 -p TimeoutStopSec=4 -p UMask=0077 -p StandardOutput=null /tmp/llm/llama-server --model /tmp/model.gguf --host /run/user/1001/stumf-small-ai/ai.sock --ctx-size 3072 --parallel 1 --threads 4 --threads-batch 4 --batch-size 256 --ubatch-size 64 --cache-ram 128 --ctx-checkpoints 4 --reasoning off --no-ui --offline --no-warmup --log-verbosity 1 --n-gpu-layers 0
+sort 0 ok  0.96 8.61 
+sort 1 ok  0.64 3.54 
+sort 2 ok  1.00 4.01 
+sort 3 ok  1.00 4.03 
+sort 4 ok  1.00 3.51 
+sort 5 ok  1.00 3.39 
+sort 6 ok  0.93 3.98 
+sort 7 ok  1.00 3.66 
+sort 8 ok  0.86 3.58 
+sort 9 ok  1.00 3.65 
+sort 10 ok  1.00 3.62 
+sort 11 ok  0.99 3.82 
+sort 12 ok  0.80 4.01 
+sort 13 BAD 0.96 4.05 'seller' 
+sort 14 ok  1.00 3.6 
+sort 15 ok  0.98 3.6 
+sort 16 ok  1.00 3.78 
+sort 17 ok  1.00 4.08 
+sort 18 ok  1.00 3.83 
+sort 19 ok  0.95 3.85 
+sort 20 BAD 0.76 3.85 'seller' 
+sort 21 ok  0.99 3.31 
+sort 22 ok  1.00 3.77 
+sort 23 ok  0.95 3.54 
+sort 24 ok  0.99 3.73 
+sort 25 BAD 0.48 3.96 'seller' 
+sort 26 ok  0.99 3.42 
+sort 27 ok  0.99 3.82 
+sort 28 ok  0.96 3.7 
+sort 29 ok  0.99 3.6 
+sort 30 ok  0.94 3.72 
+sort 31 ok  1.00 3.43 
+sort 32 ok  0.57 3.7 
+sort 33 ok  1.00 3.69 
+sort 34 ok  1.00 3.68 
+sort 35 ok  0.99 4.0 
+sort 36 ok  1.00 3.57 
+sort 37 BAD 0.89 3.45 'seller' 
+sort 38 ok  1.00 3.91 
+sort 39 ok  1.00 3.63 
+tag 0 ok  1.00 7.38 
+tag 1 ok  1.00 3.33 
+tag 2 ok  0.99 3.45 
+tag 3 ok  1.00 3.36 
+tag 4 BAD 0.73 3.09 'broken' 
+tag 5 ok  1.00 3.33 
+tag 6 ok  1.00 3.17 
+tag 7 ok  0.99 3.43 
+tag 8 ok  1.00 3.22 
+tag 9 BAD 0.82 3.15 'old' 
+tag 10 BAD 0.91 3.4 'none' 
+tag 11 ok  1.00 3.42 
+tag 12 ok  0.95 3.43 
+tag 13 ok  0.71 3.44 
+tag 14 ok  1.00 3.19 
+tag 15 ok  1.00 3.24 
+tag 16 ok  1.00 3.23 
+tag 17 ok  0.83 3.52 
+tag 18 BAD 0.77 3.1 'none' 
+tag 19 ok  1.00 3.21 
+tag 20 ok  1.00 3.32 
+tag 21 ok  1.00 3.32 
+tag 22 ok  1.00 3.03 
+tag 23 ok  0.78 3.08 
+tag 24 ok  0.99 3.47 
+tag 25 BAD 0.97 3.39 'broken' 
+tag 26 ok  1.00 3.2 
+tag 27 ok  0.99 3.28 
+tag 28 BAD 0.49 3.15 'broken' 
+tag 29 ok  1.00 3.17 
+route 0 ok  1.00 8.09 
+route 1 ok  1.00 3.0 
+route 2 ok  1.00 3.36 
+route 3 ok  1.00 3.2 
+route 4 ok  1.00 3.06 
+route 5 ok  1.00 3.23 
+route 6 ok  0.92 3.09 
+route 7 ok  1.00 2.85 
+route 8 ok  1.00 3.09 
+route 9 ok  1.00 2.95 
+route 10 ok  1.00 2.75 
+route 11 ok  0.93 2.93 
+route 12 ok  0.96 2.89 
+route 13 ok  1.00 2.93 
+route 14 ok  1.00 2.86 
+route 15 ok  0.99 2.91 
+route 16 ok  1.00 2.95 
+route 17 BAD 0.83 2.92 'research' 
+route 18 ok  1.00 2.74 
+route 19 ok  1.00 2.79 
+route 20 ok  0.99 2.95 
+route 21 ok  0.97 2.87 
+route 22 ok  0.99 3.21 
+route 23 ok  1.00 2.8 
+route 24 ok  1.00 2.94 
+route 25 ok  1.00 3.16 
+route 26 ok  1.00 3.13 
+route 27 ok  0.99 2.85 
+route 28 ok  0.90 2.89 
+route 29 ok  1.00 3.06 
+route 30 ok  0.88 3.1 
+route 31 ok  0.94 2.83 
+route 32 BAD 0.65 2.9 'business' 
+route 33 ok  1.00 2.83 
+route 34 ok  0.59 3.24 
+route 35 ok  0.76 3.15 
+route 36 ok  0.97 2.96 
+route 37 ok  0.98 3.03 
+route 38 ok  1.00 2.77 
+route 39 ok  0.77 3.06 
+fields 0 ok  0.64 10.24 
+fields 1 ok  0.80 8.66 
+fields 2 ok  0.76 10.27 
+fields 3 ok  0.54 6.99 
+fields 4 ok  0.80 6.67 
+fields 5 ok  0.75 7.61 
+fields 6 ok  0.76 7.66 
+fields 7 ok  0.79 6.95 
+fields 8 ok  0.47 8.85 
+fields 9 ok  0.76 7.43 
+fields 10 ok  0.78 5.53 
+fields 11 BAD 0.78 9.22 {'business': 'Iron Path Gym', 'city': 'Millbrook', 'phone': None, 'wants': "The class times on the demo are wrong, that' 
+fields 12 ok  0.77 9.85 
+fields 13 ok  0.79 6.72 
+fields 14 ok  0.77 8.3 
+fields 15 ok  0.50 5.62 
+fields 16 ok  0.80 6.49 
+fields 17 ok  0.76 8.45 
+fields 18 ok  0.56 7.08 
+fields 19 ok  0.78 7.19 
+fields 20 ok  0.77 7.55 
+fields 21 ok  0.72 9.63 
+fields 22 ok  0.79 5.91 
+fields 23 ok  0.79 7.55 
+fields 24 ok  0.58 6.61 
+fields 25 ok  0.78 6.73 
+fields 26 ok  0.78 8.29 
+fields 27 ok  0.73 6.77 
+fields 28 ok  0.77 5.0 
+fields 29 ok  0.34 9.17 
+summary 0 ok  0.92 7.16 
+summary 1 ok  0.90 6.27 
+summary 2 ok  0.86 5.81 
+summary 3 ok  0.92 5.04 
+summary 4 ok  0.88 5.99 
+summary 5 ok  0.91 6.64 
+summary 6 ok  0.92 5.55 
+summary 7 ok  0.90 7.47 
+summary 8 ok  0.88 5.66 
+summary 9 BAD 0.90 5.16 'An access token found in config.js two days ago was turned off.' 
+summary 10 ok  0.90 5.86 
+summary 11 ok  0.90 5.65 
+summary 12 ok  0.89 6.53 
+summary 13 ok  0.91 6.76 
+summary 14 ok  0.83 6.23 
+summary 15 ok  0.86 5.56 
+summary 16 ok  0.85 7.25 
+summary 17 ok  0.93 5.0 
+summary 18 BAD 0.91 6.78 'The town approved the sign, which can be up to 6 feet wide and must not be lit after 11 at night.' 
+summary 19 ok  0.89 5.17 
+sort 40 ok  0.97 8.12 
+sort 41 BAD 0.69 3.54 'seller' 
+sort 42 ok  1.00 3.47 
+sort 43 ok  1.00 3.39 
+sort 44 BAD 0.71 3.98 'seller' 
+sort 45 ok  1.00 3.22 
+sort 46 ok  0.98 3.72 
+sort 47 BAD 0.69 3.44 'seller' 
+sort 48 ok  1.00 3.48 
+sort 49 ok  1.00 3.6 
+sort 50 ok  0.99 3.65 
+sort 51 ok  1.00 3.58 
+sort 52 ok  0.81 3.57 
+sort 53 BAD 0.96 3.61 'personal' 
+sort 54 ok  0.99 3.54 
+sort 55 ok  0.77 3.58 
+sort 56 ok  1.00 3.52 
+sort 57 ok  1.00 3.58 
+sort 58 ok  0.99 3.59 
+sort 59 ok  0.91 3.4 
+tag 30 ok  1.00 7.2 
+tag 31 ok  0.95 3.11 
+tag 32 ok  0.99 3.45 
+tag 33 ok  0.99 3.13 
+tag 34 ok  0.97 3.01 
+tag 35 ok  1.00 2.95 
+tag 36 ok  1.00 3.16 
+tag 37 ok  0.66 3.22 
+tag 38 ok  0.92 3.19 
+tag 39 ok  1.00 3.06 
+tag 40 ok  0.92 3.28 
+tag 41 ok  1.00 3.19 
+tag 42 BAD 0.50 2.49 'none' 
+tag 43 ok  1.00 3.41 
+tag 44 ok  1.00 3.18 
+route 40 ok  0.97 7.77 
+route 41 ok  0.99 3.1 
+route 42 ok  0.99 2.87 
+route 43 ok  1.00 2.9 
+route 44 ok  1.00 2.93 
+route 45 ok  1.00 3.12 
+route 46 ok  0.99 3.06 
+route 47 ok  0.98 2.94 
+route 48 ok  0.98 2.85 
+route 49 ok  0.98 3.06 
+route 50 BAD 0.66 2.87 'data' 
+route 51 ok  0.84 2.81 
+route 52 ok  0.99 2.79 
+route 53 ok  0.97 2.93 
+route 54 ok  1.00 2.99 
+route 55 ok  1.00 2.98 
+route 56 ok  0.99 3.06 
+route 57 ok  0.88 3.12 
+route 58 ok  0.99 2.93 
+route 59 BAD 0.98 2.86 'engineering' 
+fields 30 ok  0.52 10.34 
+fields 31 ok  0.74 8.58 
+fields 32 ok  0.77 11.24 
+fields 33 ok  0.77 7.71 
+fields 34 ok  0.79 6.21 
+fields 35 BAD 0.64 7.79 {'business': 'Juniper Yoga', 'city': None, 'phone': None, 'wants': "Is a class calendar possible? That's really all we m 
+fields 36 ok  0.75 7.12 
+fields 37 ok  0.80 5.72 
+fields 38 ok  0.78 8.61 
+fields 39 ok  0.75 7.8 
+fields 40 BAD 0.33 7.01 {'company': 'Dr. Amin, family medicine', 'amount': '$96.00', 'due': 'February 1'} 
+fields 41 BAD 0.78 7.16 {'business': 'Copper Kettle Coffee', 'city': 'Fairmont', 'phone': None, 'wants': 'Could the site sell gift cards?'} 
+fields 42 ok  0.78 6.53 
+fields 43 ok  0.80 6.5 
+fields 44 ok  0.78 8.44 
+summary 20 ok  0.85 8.07 
+summary 21 ok  0.91 6.1 
+summary 22 ok  0.90 5.87 
+summary 23 ok  0.89 4.82 
+summary 24 ok  0.89 5.14 
+summary 25 ok  0.90 7.05 
+summary 26 ok  0.95 7.4 
+summary 27 ok  0.85 7.42 
+summary 28 ok  0.92 5.73 
+summary 29 ok  0.90 7.16 

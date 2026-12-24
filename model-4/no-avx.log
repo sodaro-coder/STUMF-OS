@@ -1,0 +1,30 @@
+imitated processor: Snowridge
+/home/runner/work/_temp/cb4094d8-ea94-4b32-b4fb-4eee4fb960e3.sh: line 8:  2499 Illegal instruction        (core dumped) qemu-x86_64 -cpu "$cpu,-avx,-avx2" /tmp/llm/llama-server --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup > /tmp/log 2>&1
+curl: (7) Failed to connect to x over /tmp/ai.sock after 0 ms: Could not connect to server
+
+qemu-x86_64: warning: TCG doesn't support requested feature: CPUID[eax=07h,ecx=00h].ECX.gfni [bit 8]
+qemu-x86_64: warning: TCG doesn't support requested feature: CPUID[eax=07h,ecx=00h].ECX.cldemote [bit 25]
+qemu-x86_64: warning: TCG doesn't support requested feature: CPUID[eax=07h,ecx=00h].ECX.movdiri [bit 27]
+qemu-x86_64: warning: TCG doesn't support requested feature: CPUID[eax=07h,ecx=00h].ECX.movdir64b [bit 28]
+qemu-x86_64: warning: TCG doesn't support requested feature: CPUID[eax=07h,ecx=00h].EDX.core-capability [bit 30]
+qemu-x86_64: warning: TCG doesn't support requested feature: CPUID[eax=0Dh,ecx=01h].EAX.xsavec [bit 1]
+qemu-x86_64: warning: TCG doesn't support requested feature: MSR(CFh).split-lock-detect [bit 5]
+qemu: uncaught target signal 4 (Illegal instruction) - core dumped
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json;t=json.load(open('/tmp/answer'))['content'];print('it wrote:',t);assert len(t.split())>4
+                  ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/lib/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

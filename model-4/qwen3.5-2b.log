@@ -1,0 +1,241 @@
+systemd-run --user --quiet --collect --unit=stumf-small-ai --description=STUMF's small AI on this PC -p MemoryMax=4096M -p MemorySwapMax=0 -p CPUQuota=400% -p CPUWeight=idle -p IOWeight=10 -p Nice=19 -p OOMPolicy=stop -p OOMScoreAdjust=900 -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX -p LimitCORE=0 -p RuntimeMaxSec=3600 -p TimeoutStopSec=4 -p UMask=0077 -p StandardOutput=null /tmp/llm/llama-server --model /tmp/model.gguf --host /run/user/1001/stumf-small-ai/ai.sock --ctx-size 3072 --parallel 1 --threads 4 --threads-batch 4 --batch-size 256 --ubatch-size 64 --cache-ram 128 --ctx-checkpoints 4 --reasoning off --no-ui --offline --no-warmup --log-verbosity 1 --n-gpu-layers 0
+sort 0 BAD 0.39 16.53 'personal' 
+sort 1 BAD 0.73 4.09 'promo' 
+sort 2 ok  1.00 4.68 
+sort 3 ok  1.00 4.57 
+sort 4 ok  1.00 4.46 
+sort 5 ok  0.99 4.06 
+sort 6 BAD 0.64 4.92 'personal' 
+sort 7 ok  1.00 4.32 
+sort 8 BAD 0.45 4.43 'promo' 
+sort 9 ok  0.92 4.28 
+sort 10 ok  0.99 4.13 
+sort 11 ok  0.67 4.51 
+sort 12 BAD 0.34 4.47 'alert' 
+sort 13 BAD 0.44 4.55 'promo' 
+sort 14 ok  1.00 4.21 
+sort 15 ok  1.00 4.21 
+sort 16 ok  0.99 4.48 
+sort 17 BAD 0.76 4.86 'personal' 
+sort 18 ok  1.00 4.53 
+sort 19 ok  0.88 4.57 
+sort 20 BAD 0.60 4.65 'promo' 
+sort 21 BAD 0.57 3.61 'personal' 
+sort 22 ok  1.00 4.37 
+sort 23 BAD 0.97 4.13 'alert' 
+sort 24 ok  0.83 4.54 
+sort 25 ok  0.78 4.81 
+sort 26 ok  0.94 3.89 
+sort 27 ok  1.00 4.49 
+sort 28 BAD 0.56 4.38 'personal' 
+sort 29 ok  0.85 4.18 
+sort 30 BAD 0.94 4.7 'alert' 
+sort 31 ok  1.00 4.08 
+sort 32 BAD 0.34 4.62 'personal' 
+sort 33 ok  1.00 4.33 
+sort 34 ok  0.99 4.63 
+sort 35 BAD 0.59 4.78 'personal' 
+sort 36 ok  1.00 4.38 
+sort 37 ok  0.64 4.15 
+sort 38 ok  1.00 4.62 
+sort 39 ok  0.87 4.37 
+tag 0 ok  0.54 13.72 
+tag 1 ok  1.00 3.68 
+tag 2 ok  0.79 4.02 
+tag 3 ok  0.99 3.95 
+tag 4 BAD 0.59 3.33 'broken' 
+tag 5 ok  0.88 3.79 
+tag 6 ok  0.97 3.45 
+tag 7 ok  0.91 4.09 
+tag 8 ok  0.96 3.5 
+tag 9 ok  0.48 3.28 
+tag 10 BAD 0.44 3.63 'skip' 
+tag 11 ok  0.93 3.86 
+tag 12 ok  0.73 3.81 
+tag 13 ok  0.98 3.91 
+tag 14 ok  0.91 3.51 
+tag 15 ok  1.00 3.62 
+tag 16 ok  0.71 3.5 
+tag 17 ok  0.44 4.14 
+tag 18 ok  0.63 3.25 
+tag 19 ok  1.00 3.46 
+tag 20 ok  0.93 3.8 
+tag 21 ok  0.98 3.74 
+tag 22 ok  0.65 3.08 
+tag 23 BAD 0.45 3.09 'none' 
+tag 24 ok  0.92 4.07 
+tag 25 ok  0.51 3.9 
+tag 26 ok  0.97 3.53 
+tag 27 ok  1.00 3.55 
+tag 28 ok  0.81 3.37 
+tag 29 ok  0.98 3.57 
+route 0 BAD 0.83 15.98 'business' 
+route 1 ok  0.95 3.08 
+route 2 ok  1.00 3.45 
+route 3 ok  0.99 3.09 
+route 4 ok  1.00 3.28 
+route 5 ok  0.97 3.31 
+route 6 ok  0.92 3.05 
+route 7 ok  0.86 2.91 
+route 8 ok  0.83 3.19 
+route 9 BAD 0.68 3.11 'business' 
+route 10 ok  0.77 2.73 
+route 11 ok  0.93 3.04 
+route 12 ok  0.43 2.99 
+route 13 ok  0.94 3.02 
+route 14 ok  0.80 2.86 
+route 15 ok  0.47 2.98 
+route 16 ok  0.77 3.1 
+route 17 ok  0.99 3.11 
+route 18 ok  0.83 2.81 
+route 19 BAD 0.58 2.8 'business' 
+route 20 ok  0.62 2.83 
+route 21 ok  0.70 2.98 
+route 22 ok  0.66 3.17 
+route 23 ok  0.94 2.86 
+route 24 ok  0.99 3.04 
+route 25 ok  0.87 3.1 
+route 26 ok  1.00 3.09 
+route 27 ok  0.56 3.03 
+route 28 ok  0.63 2.96 
+route 29 ok  0.62 2.97 
+route 30 BAD 0.26 3.37 'security' 
+route 31 ok  0.47 2.91 
+route 32 BAD 0.94 3.02 'business' 
+route 33 ok  0.99 2.89 
+route 34 ok  0.94 3.58 
+route 35 BAD 0.40 3.39 'security' 
+route 36 ok  0.92 2.86 
+route 37 BAD 0.98 3.2 'business' 
+route 38 ok  0.59 2.79 
+route 39 BAD 0.35 2.97 'engineering' 
+fields 0 ok  0.57 16.16 
+fields 1 ok  0.93 14.09 
+fields 2 ok  0.96 16.09 
+fields 3 ok  0.90 15.05 
+fields 4 ok  0.55 14.3 
+fields 5 ok  0.54 15.3 
+fields 6 ok  0.73 16.18 
+fields 7 ok  0.76 14.33 
+fields 8 ok  0.51 17.06 
+fields 9 ok  0.73 16.06 
+fields 10 BAD 0.73 12.93 {'company': 'J. Ruiz Plumbing', 'amount': '$640', 'due': 'Dec 3'} 
+fields 11 BAD 0.47 15.66 {'business': 'Iron Path Gym', 'city': 'Millbrook', 'phone': None, 'wants': 'The class times on the demo are wrong'} 
+fields 12 ok  0.66 18.34 
+fields 13 ok  0.41 14.24 
+fields 14 ok  0.51 16.66 
+fields 15 ok  0.50 13.35 
+fields 16 ok  0.75 13.52 
+fields 17 ok  0.88 16.99 
+fields 18 BAD 0.69 14.19 {'address': '5 Mill Pond Rd.', 'price': None, 'when': None, 'phone': None} 
+fields 19 ok  0.76 14.82 
+fields 20 BAD 0.57 15.58 {'business': "Rosa's Alterations, Fairmont", 'city': None, 'phone': None, 'wants': 'just our hours and prices'} 
+fields 21 ok  0.55 18.84 
+fields 22 ok  0.89 12.87 
+fields 23 ok  0.52 15.56 
+fields 24 BAD 0.72 14.38 {'address': '118 Cole Avenue', 'price': None, 'when': None, 'phone': None} 
+fields 25 BAD 0.59 14.52 {'company': 'Summit Dental', 'amount': '$210.00', 'due': 'January 15'} 
+fields 26 ok  0.91 16.66 
+fields 27 BAD 0.46 14.29 {'address': '62 old farm way', 'price': None, 'when': 'next fall', 'phone': None} 
+fields 28 ok  0.51 11.84 
+fields 29 ok  0.72 17.14 
+summary 0 ok  0.72 11.61 
+summary 1 ok  0.69 8.57 
+summary 2 ok  0.67 8.01 
+summary 3 ok  0.65 7.05 
+summary 4 ok  0.65 7.97 
+summary 5 ok  0.79 10.21 
+summary 6 BAD 0.67 7.8 'The marketing exam moved from Tuesday to Thursday due to building closure, with no changes to the room, time, or calcul 
+summary 7 ok  0.69 8.88 
+summary 8 ok  0.00 7.26 
+summary 9 ok  0.68 7.55 
+summary 10 ok  0.66 9.0 
+summary 11 ok  0.68 8.13 
+summary 12 BAD 0.63 7.69 'Hosting plan renews for $96 until Feb 3, with no price changes since last year.' 
+summary 13 ok  0.62 8.43 
+summary 14 ok  0.65 8.31 
+summary 15 ok  0.65 8.52 
+summary 16 ok  0.66 10.59 
+summary 17 ok  0.72 6.9 
+summary 18 ok  0.64 7.89 
+summary 19 ok  0.64 7.26 
+sort 40 BAD 0.87 15.82 'personal' 
+sort 41 BAD 0.53 4.5 'promo' 
+sort 42 ok  0.88 4.33 
+sort 43 ok  1.00 4.18 
+sort 44 ok  0.84 4.88 
+sort 45 ok  1.00 3.84 
+sort 46 ok  0.72 4.72 
+sort 47 ok  0.77 4.21 
+sort 48 ok  1.00 4.15 
+sort 49 ok  1.00 4.63 
+sort 50 ok  0.98 4.53 
+sort 51 ok  1.00 4.51 
+sort 52 BAD 0.64 4.47 'personal' 
+sort 53 BAD 0.75 4.49 'personal' 
+sort 54 ok  1.00 4.33 
+sort 55 BAD 0.97 4.36 'alert' 
+sort 56 ok  0.96 4.39 
+sort 57 ok  0.87 4.54 
+sort 58 BAD 0.53 4.47 'promo' 
+sort 59 ok  0.54 4.23 
+tag 30 ok  0.95 13.49 
+tag 31 ok  0.75 3.5 
+tag 32 ok  0.89 4.19 
+tag 33 ok  0.89 3.55 
+tag 34 ok  0.97 3.02 
+tag 35 ok  0.90 3.02 
+tag 36 ok  0.76 3.48 
+tag 37 ok  0.48 3.73 
+tag 38 ok  0.49 3.6 
+tag 39 ok  0.89 3.33 
+tag 40 ok  0.94 3.71 
+tag 41 ok  0.91 3.6 
+tag 42 ok  0.80 3.41 
+tag 43 ok  0.95 4.13 
+tag 44 ok  1.00 3.56 
+route 40 ok  0.86 15.6 
+route 41 ok  0.30 3.09 
+route 42 ok  0.69 2.92 
+route 43 BAD 0.28 2.99 'research' 
+route 44 ok  0.93 2.73 
+route 45 ok  0.77 3.5 
+route 46 ok  0.90 2.97 
+route 47 BAD 0.34 3.15 'security' 
+route 48 ok  1.00 2.91 
+route 49 BAD 0.86 3.02 'business' 
+route 50 ok  0.90 2.96 
+route 51 ok  0.43 2.91 
+route 52 ok  0.65 2.84 
+route 53 BAD 0.46 3.05 'security' 
+route 54 ok  0.98 3.08 
+route 55 ok  0.68 3.17 
+route 56 ok  0.88 2.92 
+route 57 ok  1.00 3.17 
+route 58 ok  0.82 2.79 
+route 59 ok  0.41 2.91 
+fields 30 ok  0.38 16.49 
+fields 31 ok  0.78 13.93 
+fields 32 BAD 0.00 16.83 {'business': "Rico's Tacos", 'city': 'Ashford', 'phone': '555-0166', 'wants': 'their menu with pictures on there'} the text doesn't say this: wants
+fields 33 ok  0.93 15.97 
+fields 34 ok  0.63 13.31 
+fields 35 ok  0.57 14.05 
+fields 36 BAD 0.00 15.03 {'address': None, 'price': '$415,000', 'when': None, 'phone': None} 
+fields 37 ok  0.57 12.69 
+fields 38 ok  0.79 17.03 
+fields 39 ok  0.00 16.13 
+fields 40 BAD 0.54 13.75 {'company': 'your plan', 'amount': '$40.00', 'due': 'February 1'} 
+fields 41 ok  0.43 14.64 
+fields 42 BAD 0.56 14.14 {'address': '19 Pebble Beach Ave', 'price': None, 'when': None, 'phone': None} 
+fields 43 ok  0.68 13.64 
+fields 44 ok  0.54 16.84 
+summary 20 ok  0.62 13.89 
+summary 21 BAD 0.67 7.46 'The user is asking if they must fix the porch first and if they can leave old furniture in the basement.' 
+summary 22 ok  0.54 7.98 
+summary 23 ok  0.56 7.55 
+summary 24 ok  0.63 7.55 
+summary 25 ok  0.78 9.73 
+summary 26 ok  0.81 11.19 
+summary 27 ok  0.69 9.61 
+summary 28 ok  0.69 8.69 
+summary 29 ok  0.00 9.24 

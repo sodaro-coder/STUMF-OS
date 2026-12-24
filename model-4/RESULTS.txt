@@ -1,0 +1,19 @@
+SMALL AI TEST
+Made-up examples. Marks count only the new examples, which tuned nothing. Speed is GitHub's computer with AVX off, not the owner's PC.
+
+model               file   memory  start  read/s write/s   test                sort              tag            route           fields          summary  passed
+gemma-4-e2b       2.84GB   3063MB   5.7s    36.8     7.6  1103s      ok 14/15 of 20   ok 11/11 of 15   ok 18/20 of 20   ok 12/14 of 15     -- 0/0 of 10  4/5
+granite-4.2-3b    2.13GB   2483MB   5.7s     7.3     5.2  2211s        -- 0/0 of 20   ok 11/11 of 15   ok 15/16 of 20     -- 0/0 of 15     -- 3/3 of 10  2/5
+qwen3.5-2b        1.21GB   1531MB   4.1s    16.6     6.8  1620s        -- 6/6 of 20   ok 13/13 of 15     -- 2/2 of 20     -- 1/1 of 15     -- 2/2 of 10  1/5
+minicpm5-2b       1.52GB   1767MB   2.0s    12.4     7.8  1211s        -- 0/0 of 20   ok 10/10 of 15     -- 4/5 of 20     -- 0/0 of 15     -- 1/1 of 10  1/5
+
+A cell reads: right / sure, of how many. 'ok' = that job is passed. How sure it must be, and valid JSON:
+gemma-4-e2b     sort 0.9 (100% valid, 16/20 right if every answer counted)  tag 0.95 (100% valid, 14/15 right if every answer counted)  route 0.5 (100% valid, 18/20 right if every answer counted)  fields 0.5 (100% valid, 12/15 right if every answer counted)  summary None (100% valid, 10/10 right if every answer counted)
+granite-4.2-3b  sort None (100% valid, 14/20 right if every answer counted)  tag 0.8 (100% valid, 14/15 right if every answer counted)  route 0.95 (100% valid, 17/20 right if every answer counted)  fields None (100% valid, 7/15 right if every answer counted)  summary 0.85 (100% valid, 10/10 right if every answer counted)
+minicpm5-2b     sort None (100% valid, 15/20 right if every answer counted)  tag 0.99 (100% valid, 12/15 right if every answer counted)  route 0.99 (100% valid, 16/20 right if every answer counted)  fields None (98% valid, 0/15 right if every answer counted)  summary 0.85 (100% valid, 5/10 right if every answer counted)
+qwen3.5-2b      sort 0.99 (100% valid, 14/20 right if every answer counted)  tag 0.5 (100% valid, 15/15 right if every answer counted)  route 0.99 (100% valid, 16/20 right if every answer counted)  fields 0.8 (100% valid, 11/15 right if every answer counted)  summary 0.7 (100% valid, 9/10 right if every answer counted)
+
+WINNER: gemma-4-e2b  sha256 8e30dff3ac4c8434c49a7036fa15564bdbb6044e42bf04550bf1a096ad7e6a52  2841481184 bytes
+Jobs it passed: sort, tag, route, fields
+Jobs that stay with the bigger AIs: summary
+processor without AVX: failure
