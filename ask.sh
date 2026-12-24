@@ -1,7 +1,6 @@
-P=$(sed 's/#.*//' /a/packages.txt)
-cp -r /etc/yum.repos.d /tmp/r; curl -fsSL https://pkgs.tailscale.com/stable/fedora/tailscale.repo -o /etc/yum.repos.d/ts.repo
-D="dnf --installroot=/x --use-host-config --releasever=44 --setopt=install_weak_deps=False --nogpgcheck"
-$D -y -q install $P --exclude=grubby >/tmp/l 2>&1 || tail -5 /tmp/l
-for x in gammastep wf-recorder "gvfs gvfs-mtp" gvfs-smb NetworkManager-openvpn "ipp-usb sane-airscan" simple-scan "NetworkManager-wwan ModemManager" mesa-va-drivers cryptsetup orca speech-dispatcher fcitx5 gnome-disk-utility mpv blueman system-config-printer google-noto-sans-cjk-vf-fonts "amd-gpu-firmware amd-ucode-firmware brcmfmac-firmware iwlwifi-mld-firmware iwlbluetooth-firmware cirrus-audio-firmware nxpwireless-firmware" nvidia-gpu-firmware; do
- echo "=+= $x :: $($D --assumeno install $x 2>&1 | grep -iE 'total size|after this|Installing:|already' | tr '\n' ' ' | tr -s ' ')"; done
-du -xsm /x/usr/* | sort -n | tail -8 | sed 's/^/=+= /'; du -xsm /x/usr/lib64/* | sort -n | tail -14 | sed 's/^/=+= /'
+set -e; run=51581845887; sha=4d770a4
+gh run download $run -n iso -D /tmp/i; (cd /tmp/i && sha256sum -c STUMF-OS.iso.sha256)
+printf '%s\n' "For looking at STUMF OS from a USB stick. It changes nothing on the PC and can't install itself: that copy comes after the install tests." "" \
+ "It started in a virtual machine from an ordinary stick and from a Ventoy stick, with Secure Boot off and on. Not tested on a real PC yet." "" "How: docs/USB.md" "" "Checksum (SHA256): $(cut -c1-64 /tmp/i/STUMF-OS.iso.sha256)" >/tmp/n
+gh release delete try --yes --cleanup-tag 2>/dev/null || true
+gh release create try --target lab --prerelease --title "STUMF OS for trying, build $sha" --notes-file /tmp/n /tmp/i/STUMF-OS.iso /tmp/i/STUMF-OS.iso.sha256

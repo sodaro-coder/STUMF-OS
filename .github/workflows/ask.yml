@@ -1,10 +1,11 @@
-name: A question to Fedora
+name: Hand out one build by hand
 on: {push: {branches: [ask]}}
-permissions: {contents: read}
+permissions: {contents: write, actions: read}
 jobs:
   ask:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - run: podman run --rm -v "$PWD:/a:ro" registry.fedoraproject.org/fedora:44 bash /a/ask.sh
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: bash ask.sh
