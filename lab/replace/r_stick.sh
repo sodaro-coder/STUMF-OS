@@ -26,7 +26,7 @@ place() { local l; l=$(filefrag -v -b4096 "$1" | awk '$1=="0:"{print $4}' | tr -
 p1=$(place $H/.stumf/buyers.json); p2=$(place $H/.stumf/day.jsonl); umount /mnt/h; k=/dev/$(lsblk -no PKNAME $d | head -1); blockdev --setrw $k $d
 printf '\377\377\377\377' | dd of=$d bs=1 seek=$((p1+100)) conv=notrunc,fsync 2>/dev/null; printf 9 | dd of=$d bs=1 seek=$((p2+6)) conv=notrunc,fsync 2>/dev/null; blockdev --flushbufs $d; blockdev --setro $d $k; echo 3 >/proc/sys/vm/drop_caches
 mount -o ro,subvol=home,rescue=nologreplay $d /mnt/h; t "the drive really can't read them" "cat $H/.stumf/buyers.json 2>&1 >/dev/null | grep -q 'nput/output error' && ! cat $H/.stumf/day.jsonl >/dev/null"; umount /mnt/h
-printf '1\n\n' | stumf-os install-pc >/run/o6 2>&1; grep -A6 "THIS CAN" /run/o6 | tee -a $L
+grep btrfs /proc/mounts | tee -a $L; ls /sys/fs/btrfs | tee -a $L; printf '1\n\n' | stumf-os install-pc >/run/o6 2>&1; grep past /run/o6 | tee -a $L; grep -A6 "THIS CAN" /run/o6 | tee -a $L
 t "the installer names both and stops" "grep -q '.stumf/buyers.json: the drive can.t read it. Found: a whole copy from' /run/o6 && grep -q '.stumf/day.jsonl: the drive can.t read it. Found: the same file' /run/o6 && grep -q 'nothing was installed or changed' /run/o6 && [ \$(blockdev --getro $d) = 1 ]"
 printf '2\nMEND\nPictures/2025/keep me.jpg\nERASE\n' | stumf-os install-pc 2>&1 | tee /run/o4 | tee -a $L
 t "it shows what stays by name" 'grep -q "Documents/lease signed.pdf" /run/o4 && grep -q "Projects/roof site/" /run/o4 && grep -q "Downloads/sellers list.csv" /run/o4'

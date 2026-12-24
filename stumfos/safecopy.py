@@ -45,9 +45,18 @@ In STUMF OS:
 def raw_home(i: Dict[str, Any]) -> Iterator[Path]:
     """The PC's home folder the way it lies on the drive, also where a checksum doesn't match. Only for reading, and only while nothing else has that drive open."""
     RAW.mkdir(parents=True, exist_ok=True)
-    r = run("mount", "-o", f"ro,subvol={i['home_subvol']},rescue=nologreplay,rescue=ignoredatacsums", f"UUID={i['btrfs_uuid']}", RAW)
-    if r.returncode:
-        raise Stop("The drive couldn't be opened past its own check.")
+    why = ""
+    for _ in range(20):
+        r = run("mount", "-o", f"ro,subvol={i['home_subvol']},rescue=nologreplay,rescue=ignoredatacsums", f"UUID={i['btrfs_uuid']}", RAW)
+        if not r.returncode:
+            if "ignoredatacsums" in run("findmnt", "-n", "-o", "OPTIONS,FS-OPTIONS", RAW).stdout:
+                break
+            run("umount", RAW)
+        # the kernel still has the drive open the ordinary way, and a second look gets the same rules as the first
+        why = r.stderr.strip()[-160:] or "still open elsewhere: " + "; ".join(x.split(" - ")[0].split(" ", 4)[-1] for x in Path("/proc/self/mountinfo").read_text().splitlines() if " btrfs " in x)[:300]
+        time.sleep(.5)
+    else:
+        raise Stop(f"The drive couldn't be opened past its own check ({why}).")
     try:
         yield RAW / i["user"]
     finally:
@@ -336,7 +345,8 @@ def _save(i: Dict[str, Any], phrase: str, say: Callable[[str], None], opened: An
             if got:
                 with live.stick_files(True) as d:
                     _put(d / name, phrase, SAVED, sorted(got), "damaged", None)
-        except (Stop, OSError):                  # everything that can be read is in the copy already; the list says what isn't
+        except (Stop, OSError) as e:             # everything that can be read is in the copy already; the list says what isn't
+            say(str(e))
             got = {}
         finally:
             shutil.rmtree(SAVED, ignore_errors=True)
