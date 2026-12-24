@@ -134,8 +134,11 @@ submenu "STUMF OS: go back or repair" --id stumf-os-more --class stumf {{
 set timeout_style=menu
 if [ -z "${{timeout}}" -o "${{timeout}}" = "0" -o "${{timeout}}" = "1" ]; then set timeout=6; fi
 if [ "${{stumf_default}}" = "1" ]; then set default=stumf-os; fi
-# a trial that is under way goes on by itself, and "restart into ..." is used once
-if [ -n "${{stumf_try}}" ]; then set default=stumf-os; fi
+# a trial that is under way goes on by itself; when its tries are used up, the last good STUMF OS starts, or Fedora when there is none yet
+if [ -n "${{stumf_try}}" ]; then
+  if [ "${{stumf_left}}" = "0" -a -z "${{stumf_good}}" ]; then set default=0; else set default=stumf-os; fi
+fi
+# "restart into ..." is used once
 if [ -n "${{stumf_next}}" ]; then
   if [ "${{stumf_next}}" = "stumf" ]; then set default=stumf-os; fi
   if [ "${{stumf_next}}" = "fedora" ]; then set default=0; fi

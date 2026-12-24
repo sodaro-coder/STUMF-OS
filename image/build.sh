@@ -8,9 +8,10 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:?where to put the result}"; root="$out/root"; rel="${FEDORA:-44}"
 export SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -C "$here" log -1 --format=%ct 2>/dev/null || date +%s)}"
 mkdir -p "$root"
+step() { echo "$(date -u +%T) == $*"; }
 pk() { sed -e 's/#.*//' "$here/image/packages.txt" | xargs -n1; }
 
-echo "== packages"
+step "packages"
 mkdir -p "$root/etc/kernel/install.d" "$root/etc/dnf"
 # STUMF OS starts its kernels itself (stumfos/boot.py), so the packages must not write menu entries or a second initramfs
 for x in 20-grub 50-dracut 51-dracut-rescue 90-loaderentry 99-grub-mkconfig 92-crashkernel; do ln -sf /dev/null "$root/etc/kernel/install.d/$x.install"; done
@@ -19,12 +20,12 @@ dnf -y --installroot="$root" --releasever="$rel" --use-host-config --setopt=inst
 rpm --root "$root" -qa --qf '%{NAME} %{VERSION}-%{RELEASE} %{SIGPGP:pgpsig}%{RSAHEADER:pgpsig}\n' | sort >"$out/packages.lst"
 if grep -E '\(none\)\(none\)$' "$out/packages.lst" | grep -v '^gpg-pubkey'; then echo "unsigned package in the image"; exit 1; fi
 
-echo "== the screen toolkit for STUMF's native app"
+step "the screen toolkit for STUMF's native app"
 qt="$root/usr/lib/stumf-os/qt"; mkdir -p "$qt"
 python3 -m pip -q install --no-deps --target "$qt" --require-hashes --only-binary=:all: -r "$here/image/qt.txt"
 "$here/image/slim_qt.sh" "$qt"
 
-echo "== STUMF OS"
+step "STUMF OS"
 cp -a "$here/image/overlay/." "$root/"
 mkdir -p "$root/usr/lib/stumf-os/stumfos"
 cp "$here"/stumfos/*.py "$root/usr/lib/stumf-os/stumfos/"
@@ -41,7 +42,7 @@ J
 sed -i -e 's/^NAME=.*/NAME="STUMF OS"/' -e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"STUMF OS $(cat "$here/VERSION") (Fedora $rel)\"/" -e 's/^DEFAULT_HOSTNAME=.*/DEFAULT_HOSTNAME="stumf"/' "$root/usr/lib/os-release"
 echo 'VARIANT="STUMF OS"' >>"$root/usr/lib/os-release"
 
-echo "== services"
+step "services"
 systemd-sysusers --root="$root" >/dev/null 2>&1 || true
 systemctl --root="$root" preset-all >/dev/null 2>&1 || true
 systemctl --root="$root" enable $(cat "$here/image/enable.txt" | sed 's/#.*//') 2>&1 | grep -iv '^created' || true
@@ -52,7 +53,7 @@ rm -f "$root/etc/machine-id"; : >"$root/etc/machine-id"
 echo stumf >"$root/etc/hostname"
 ln -sf ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 
-echo "== first-start files (initramfs)"
+step "first-start files (initramfs)"
 for d in dev proc sys; do mount --rbind "/$d" "$root/$d"; done
 trap 'for d in dev proc sys; do umount -R -l "$root/$d" 2>/dev/null || true; done' EXIT
 chroot "$root" dracut --force --no-hostonly --reproducible --zstd --kver "$kv" --add "btrfs dmsquash-live" --add-drivers "erofs overlay vfat nls_cp437 nls_iso8859-1 nls_ascii usb-storage uas sd_mod nvme ahci" --omit "plymouth nfs iscsi multipath lvm mdraid crypt dm-raid" \
@@ -61,7 +62,7 @@ chroot "$root" dracut --force --no-hostonly --reproducible --zstd --kver "$kv" -
 mkdir -p "$out/boot-files"; cp "$root"/boot/efi/EFI/fedora/{shimx64.efi,mmx64.efi,grubx64.efi} "$out/boot-files/"
 rm -rf "$root"/boot/* "$root"/var/cache/* "$root"/var/log/dnf* "$root"/var/lib/dnf "$root"/tmp/* "$root"/usr/share/{doc,info,gtk-doc}/* "$root"/var/lib/systemd/random-seed
 find "$root/usr/share/locale" -mindepth 1 -maxdepth 1 ! -name 'en*' ! -name 'locale.alias' -exec rm -rf {} + 2>/dev/null || true
-echo "== security labels"
+step "security labels"
 chroot "$root" setfiles -F -e /proc -e /sys -e /dev /etc/selinux/targeted/contexts/files/file_contexts / >"$out/setfiles.log" 2>&1 || { tail "$out/setfiles.log"; exit 1; }
 trap - EXIT; for d in dev proc sys; do umount -R -l "$root/$d"; done
 

@@ -37,7 +37,7 @@ menuentry "Restart" { reboot }
 menuentry "This PC's firmware settings" { fwsetup }
 G
 cp "$s/EFI/BOOT/grub.cfg" "$s/EFI/fedora/grub.cfg"
-mkfs.erofs -zzstd,level=9 -C131072 -Efragments,dedupe -T"${SOURCE_DATE_EPOCH:-0}" --quiet "$s/LiveOS/rootfs.img" "$root" >"$out/erofs.log" 2>&1 || { tail "$out/erofs.log"; exit 1; }
+time mkfs.erofs -zzstd,level=7 -C65536 -Eztailpacking -T"${SOURCE_DATE_EPOCH:-0}" --quiet "$s/LiveOS/rootfs.img" "$root" >"$out/erofs.log" 2>&1 || { tail "$out/erofs.log"; exit 1; }
 cp "$here/docs/STICK.txt" "$s/READ ME FIRST.txt"
 cp "$out/manifest.json" "$s/LiveOS/manifest.json"
 (cd "$s" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS)
