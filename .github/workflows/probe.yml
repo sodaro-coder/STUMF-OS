@@ -14,5 +14,5 @@ jobs:
         run: |
           (gh run download 51604457241 -n iso -D /tmp/in; echo got) &
           sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null 2>&1; sudo chmod 666 /dev/kvm; wait
-          python3 lab/vm.py --stick /tmp/in/STUMF-OS.iso --script lab/probe.sh --file lab/lib.sh --file lab/box.sh --file image/overlay/usr/share/stumf-os/box.cil --file stumfos/unit.py --file stumfos/daemon.py --file stumfos/sudo_shim.py --file stumfos/security.py --out /tmp/lab --seconds 400 || true
+          python3 lab/vm.py --stick /tmp/in/STUMF-OS.iso --script lab/probe.sh --file lab/lib.sh --file lab/box.sh --file image/overlay/usr/share/stumf-os/box.cil --file stumfos/unit.py --file stumfos/daemon.py --file stumfos/sudo_shim.py --file stumfos/security.py --file stumfos/policy.py --out /tmp/lab --seconds 400 || true
           sed 's/^/=+= /' /tmp/lab/test.log | tail -300
