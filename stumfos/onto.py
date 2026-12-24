@@ -18,7 +18,7 @@ import sys
 import time
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, List
+from typing import Any, Callable, Dict, Iterable, Iterator, List
 
 from . import boot, carry, health, keep, live, safecopy, space
 from .common import RUN, Stop, must, note, read_json, run, write_json, write_text
@@ -187,8 +187,8 @@ class Window(Words):
         self._out(k=kind, **more)
 
 
-def replace_plan(i: Dict[str, Any], ask: Callable[..., Any] = Words().ask, say: Callable[[str], None] = Words().say) -> Dict[str, Any]:
-    """Show it, let him add files to keep, and take his ERASE. Nothing is changed here."""
+def replace_plan(i: Dict[str, Any], ask: Callable[..., Any] = Words().ask, say: Callable[[str], None] = Words().say, accept: Iterable[str] = ()) -> Dict[str, Any]:
+    """Show it, let him add files to keep, and take his ERASE. Nothing is changed here. `accept`: damaged files he went on without; they stay where they are."""
     extra: List[str] = []
     off: List[str] = []                              # systems he wants to keep (only the window offers that)
     while True:
@@ -203,19 +203,19 @@ def replace_plan(i: Dict[str, Any], ask: Callable[..., Any] = Words().ask, say: 
                 off = [str(x) for x in a.get("off") or []]
                 extra += more
                 if not more and a.get("word") == "ERASE":
-                    return space.confirm(lk["id"], True, [x["id"] for x in lk["systems"] if x["pick"] and x["id"] not in off], wait=True)
+                    return space.confirm(lk["id"], True, [x["id"] for x in lk["systems"] if x["pick"] and x["id"] not in off], accept, wait=True)
                 if not more:
                     raise Stop("Nothing was changed.")
                 continue
             a = a.strip()
             if a == "ERASE":
-                return space.confirm(lk["id"], True, [x["id"] for x in lk["systems"] if x["pick"]], wait=True)
+                return space.confirm(lk["id"], True, [x["id"] for x in lk["systems"] if x["pick"]], accept, wait=True)
             if a == "ALL":
                 for x in lk["home"]["remove"]:
                     say(f"    {gb(x['size']):>9}  {x['path']}")
                 a = ask("Type a place to keep, ERASE to go on, or press Enter to stop: ").strip()
                 if a == "ERASE":
-                    return space.confirm(lk["id"], True, [x["id"] for x in lk["systems"] if x["pick"]], wait=True)
+                    return space.confirm(lk["id"], True, [x["id"] for x in lk["systems"] if x["pick"]], accept, wait=True)
             if not a:
                 raise Stop("Nothing was changed.")
             r = keep.Keep(AT / "home" / i["user"], i["home_path"])._rel(a)
@@ -417,7 +417,7 @@ def talk(w: Words) -> int:
     if a == "2":
         boot.PC.clear()
         boot.PC.update(i)
-        s = replace_plan(i, w.ask, say)
+        s = replace_plan(i, w.ask, say, rec.get("accepted") or ())
     elif str(w.ask("Type INSTALL to go on: ", "install")).strip() != "INSTALL":
         say("Nothing was changed.")
         w.show("stop", t="Nothing was changed.")
