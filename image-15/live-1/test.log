@@ -8,68 +8,79 @@ error: ../../grub-core/commands/bli.c:set_loader_device_part_uuid:123:unable to 
 
 PASS the login service is up
 PASS the desktop session started
-FAIL no failed services ::  
-FAIL the admin helper answers ::     for where, dev, opts in ((top, i["btrfs_uuid"], "subvolid=5"), (bootp, i.get("boot_uuid") or "", "rw")):                                    ~^^^^^^^^^^^^^^ KeyError: 'btrfs_uuid' 
+PASS no failed services
+PASS the admin helper answers
 PASS SELinux is enforcing
 PASS the network service runs
 PASS the internet is reachable
 PASS tailscale's service runs and isn't signed in
-FAIL sound service :: Failed to connect to user scope bus via local transport: No such file or directory 
+PASS the sound service answers
 PASS the firewall is on
+PASS the small AI's program starts on this processor
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+FAIL the screen can be recorded :: ls: cannot access '/home/stumf/Videos/*.webm': No such file or directory stat: cannot statx '': No such file or directory bash: line 6: [: -gt: unary operator expected 
+PASS the night light runs
 @@shot live-desktop
-FAIL a desktop is on the screen :: Failed to connect to user scope bus via local transport: No such file or directory Failed to connect to user scope bus via local transport: No such file or directory 
+PASS a desktop is on the screen
 PASS the browser opens a page
-FAIL a terminal opens as a window :: wlrctl: ../main.c:177: main: Assertion `state.display' failed. Aborted (core dumped) 
+PASS a terminal opens as a window
 @@shot live-terminal
 PASS the PC's own drive /dev/sda is locked
+PASS the hardware report is written on the stick
+the stick is /dev/sdb | Ventoy: False | on the PC: []
+STUMF OS HARDWARE REPORT
+2026-12-24 12:35, version f44-20261224-1217
+This is a virtual machine (kvm). It proves nothing about a real PC.
+No problems found.
+
+OK       Computer: QEMU Standard PC (Q35 + ICH9, 2009), Westmere E56xx/L56xx/X56xx (Nehalem-C), 4 threads, 3.7 GB memory
+OK       How it started: UEFI, Secure Boot on
+OK       The system on the stick: every file is whole
+LOOK     Start time: the start isn't finished yet
+OK       Graphics: virtio-pci, with help from the graphics chip; screens: Virtual-1 1920x1080
+NOT HERE  Wi-Fi: no Wi-Fi adapter found (or it has no driver)
+OK       Network cable: in use, -1 Mbit
+OK       Internet: reachable (0.8 s)
+OK       Tailscale: its service runs. The stick isn't signed in on purpose: your phone's address belongs to the installed STUMF.
+NOT HERE  Bluetooth: no adapter found
+OK       Sound: speakers or HDMI: found; microphone: found
+NOT HERE  Camera: none found
+OK       PC's own drive: QEMU HARDDISK, 9 GB: the drive says it's healthy, read-only while the stick runs
+OK       USB stick: QEMU HARDDISK, 2 GB, reads 1274 MB/s
+LOOK     PC's own drive: drive, 0 GB: the drive doesn't say how it is, read-only while the stick runs
+NOT HERE  Heat: this PC shows no temperature
+LOOK     Missing drivers: [    4.333161] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
+LOOK     Complaints from the hardware: virt/tdx: TDX not supported by the host platform
+LOOK     Sound from the speakers: not tried yet: open "Check this PC"
+LOOK     Microphone: not tried yet: open "Check this PC"
+LOOK     Screen, keyboard and touchpad: not tried yet: open "Check this PC"
+
+Memory: 688 MB in use of 3812
+
+PASS the stick is known, so nothing is ever installed on it
+PASS a PC without his STUMF isn't offered an install
+
+Checking the stick itself first.
+Your STUMF isn't on this PC, so STUMF OS isn't installed here and nothing on it is erased. You can try everything from the stick.
 Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
 Please try again later.
 Hint: Use 'systemctl list-jobs' to see active jobs
                total        used        free      shared  buff/cache   available
-Mem:            3812         513        1644          41        1919        3299
+Mem:            3812         672         749          65        2685        3139
 Swap:           1905           0        1905
-failed: ldconfig.service  loaded failed failed Rebuild Dynamic Linker Cache;user@1000.service loaded failed failed User Manager for UID 1000;
-Dec 24 07:56:17 stumf systemd[891]: Trying to run as user instance, but $XDG_RUNTIME_DIR is not set.
-Dec 24 07:56:40 stumf systemd-coredump[1416]: Process 1414 (wlrctl) of user 1000 dumped core.
-                                              
-                                              Module libffi.so.8 from rpm libffi-3.5.2-2.fc44.x86_64
-                                              Module libxkbcommon.so.0 from rpm libxkbcommon-1.13.1-2.fc44.x86_64
-                                              Module libwayland-client.so.0 from rpm wayland-1.26.0-1.fc44.x86_64
-                                              Module wlrctl from rpm wlrctl-0.2.2-6.fc44.x86_64
-                                              Stack trace of thread 1414:
-                                              #0  0x00007f8720602c2c __pthread_kill_implementation (libc.so.6 + 0x74c2c)
-                                              #1  0x00007f87205a7e4e raise (libc.so.6 + 0x19e4e)
-                                              #2  0x00007f872058f7ab abort (libc.so.6 + 0x17ab)
-                                              #3  0x00007f87205907fc __libc_message_impl.cold (libc.so.6 + 0x27fc)
-                                              #4  0x00007f872059fd05 __assert_fail (libc.so.6 + 0x11d05)
-                                              #5  0x00005576721f1dda main (wlrctl + 0x1dda)
-                                              #6  0x00007f8720591681 __libc_start_call_main (libc.so.6 + 0x3681)
-                                              #7  0x00007f8720591798 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x3798)
-                                              #8  0x00005576721f1e45 _start (wlrctl + 0x1e45)
-                                              ELF object binary architecture: AMD x86-64
-Dec 24 07:56:08 stumf kernel: virt/tdx: TDX not supported by the host platform
-Dec 24 07:56:17 stumf systemd[1]: Failed to start ldconfig.service - Rebuild Dynamic Linker Cache.
-Dec 24 07:56:17 stumf alsactl[787]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
-Dec 24 07:56:17 stumf systemd[891]: Trying to run as user instance, but $XDG_RUNTIME_DIR is not set.
-Dec 24 07:56:17 stumf systemd[1]: Failed to start user@1000.service - User Manager for UID 1000.
-Dec 24 07:56:19 stumf greetd[1136]: PAM unable to dlopen(/usr/lib64/security/pam_systemd.so): /usr/lib64/security/pam_systemd.so: cannot open shared object file: No such file or directory
-Dec 24 07:56:19 stumf greetd[1136]: PAM adding faulty module: /usr/lib64/security/pam_systemd.so
-Dec 24 07:56:40 stumf systemd-coredump[1416]: Process 1414 (wlrctl) of user 1000 dumped core.
-                                              
-                                              Module libffi.so.8 from rpm libffi-3.5.2-2.fc44.x86_64
-                                              Module libxkbcommon.so.0 from rpm libxkbcommon-1.13.1-2.fc44.x86_64
-                                              Module libwayland-client.so.0 from rpm wayland-1.26.0-1.fc44.x86_64
-                                              Module wlrctl from rpm wlrctl-0.2.2-6.fc44.x86_64
-                                              Stack trace of thread 1414:
-                                              #0  0x00007f8720602c2c __pthread_kill_implementation (libc.so.6 + 0x74c2c)
-                                              #1  0x00007f87205a7e4e raise (libc.so.6 + 0x19e4e)
-                                              #2  0x00007f872058f7ab abort (libc.so.6 + 0x17ab)
-                                              #3  0x00007f87205907fc __libc_message_impl.cold (libc.so.6 + 0x27fc)
-                                              #4  0x00007f872059fd05 __assert_fail (libc.so.6 + 0x11d05)
-                                              #5  0x00005576721f1dda main (wlrctl + 0x1dda)
-                                              #6  0x00007f8720591681 __libc_start_call_main (libc.so.6 + 0x3681)
-                                              #7  0x00007f8720591798 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x3798)
-                                              #8  0x00005576721f1e45 _start (wlrctl + 0x1e45)
-                                              ELF object binary architecture: AMD x86-64
-14 checks, 5 failed
+failed: 
+Dec 24 12:34:58 stumf systemd[921]: stumf-desktop.service: Failed with result 'exit-code'.
+Dec 24 12:34:58 stumf wireplumber[1141]: default: Failed to get percentage from UPower: org.freedesktop.DBus.Error.NameHasNoOwner
+Dec 24 12:34:58 stumf wireplumber[1141]: spa.bluez5: BlueZ system service is not available
+Dec 24 12:34:59 stumf systemd[921]: stumf-desktop.service: Failed with result 'exit-code'.
+Dec 24 12:35:00 stumf systemd[921]: stumf-desktop.service: Failed with result 'exit-code'.
+Dec 24 12:35:03 stumf systemd[921]: stumf-desktop.service: Start request repeated too quickly.
+Dec 24 12:35:03 stumf systemd[921]: stumf-desktop.service: Failed with result 'exit-code'.
+Dec 24 12:35:03 stumf systemd[921]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+Dec 24 12:34:51 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 12:34:55 stumf alsactl[751]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 12:34:56 stumf dbus-broker-launch[749]: Activation request for 'org.freedesktop.home1' failed.
+Dec 24 12:35:03 stumf systemd[921]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+20 checks, 1 failed
 @@done failed
