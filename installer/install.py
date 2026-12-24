@@ -417,9 +417,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             ap.error("--image is needed")
         x = Install(Path(a.image), a.user, a.v3_dir, a.later, a.anyway, a.carried)
         x.go()
-        say(f"\nDONE. STUMF OS {x.version} is installed beside Fedora.")
-        say("Restart to try it. The first start is a test: if anything is wrong, the PC goes back to Fedora by itself.")
-        say("After that, pick STUMF OS or Fedora on the startup menu.")
+        if not a.carried:                     # started from the stick, that one says what comes next (Fedora may be about to go)
+            say(f"\nDONE. STUMF OS {x.version} is installed beside Fedora.")
+            say("Restart to try it. The first start is a test: if anything is wrong, the PC goes back to Fedora by itself.")
+            say("After that, pick STUMF OS or Fedora on the startup menu.")
         return 0
     except (Stop, OSError, subprocess.SubprocessError, KeyboardInterrupt) as e:
         say("\nSTOPPED: " + ("You stopped it." if isinstance(e, KeyboardInterrupt) else str(e)))
