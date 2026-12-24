@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     continue-on-error: true
+    if: github.event_name == 'workflow_dispatch'       # by hand: it's only a try, and it built well on 2026-12-24
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache@v5
@@ -85,6 +86,7 @@ jobs:
           chmod +x /tmp/llm/llama-server; mkdir -p /tmp/r
           curl -fsSL --retry 5 -C - -o /tmp/model.gguf "$(python3 -c "import json;print(json.load(open('lab/smallai/models.json'))['${{ matrix.id }}']['url'])")"
           curl -sIL "$(python3 -c "import json;print(json.load(open('lab/smallai/models.json'))['${{ matrix.id }}']['url'])")" | grep -i '^x-repo-commit' | head -1
+          sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null        # so the file's pages are counted where they're used
           sudo loginctl enable-linger "$USER"; sleep 3; export XDG_RUNTIME_DIR="/run/user/$(id -u)"
           set -o pipefail
           python3 lab/smallai/bench.py ${{ matrix.id }} /tmp/model.gguf /tmp/llm/llama-server /tmp/r 2>&1 | tee /tmp/r/${{ matrix.id }}.log || { journalctl --user -u stumf-small-ai --no-pager | tail -40 | tee -a /tmp/r/${{ matrix.id }}.log; exit 1; }

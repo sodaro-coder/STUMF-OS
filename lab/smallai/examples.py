@@ -1,7 +1,8 @@
 """Made-up examples in the shape of STUMF's real small jobs, each with its right answer. Every name, address and number here is invented.
 
-Written and answered by hand before any model was run. Every second example (0, 2, 4 ...) is used to find how sure an answer must be; only the
-others (1, 3, 5 ...) count for the marks, so no model is marked on what tuned it."""
+Written and answered by hand. The first lists tune (how sure an answer must be, how the questions are worded). Only the NEW_ lists count for the
+marks: they were written after the last change to the wording and before any model had seen them. Whoever changes a question or a check in
+stumfos/smallai.py writes new NEW_ lists first and moves the old ones up."""
 from __future__ import annotations
 
 # (right answer, text)
@@ -187,8 +188,106 @@ SUMMARY = [
 ]
 
 
+NEW_SORT = [
+    ("seller", "From: Walt Jensen\nSubject: 40 Orchard St\n\nMy brother and I inherited it. It needs a new kitchen and the oil tank has to go. Would you still want it and for how much?"),
+    ("website", "From: Paws & Claws\nSubject: Re: a new site for you\n\nLooks nice! Our groomer Mia left though, please take her photo off. Is hosting in the price?"),
+    ("bill", "From: accounts@peakwireless.example\nSubject: Your statement is ready\n\nTotal due $73.12. Autopay will run on the 14th."),
+    ("alert", "From: noreply@codehub.example\nSubject: [build] failed on main\n\n3 checks failed on your last push. See the details in the run."),
+    ("promo", "From: Dale @ RankRocket\nSubject: your site is losing customers\n\nHi, I found 14 SEO errors on your site. I can get you to page one in 30 days. Free audit if you answer today!"),
+    ("personal", "From: Grandma\nSubject: soup\n\nI made too much soup again. Come by after work and bring the blue pot back please. Love you"),
+    ("seller", "From: T. Nakamura\nSubject: Re: letter about my land\n\nThe two acres on Fox Hollow are still mine. No house on it, no water. I'd let it go for the right price."),
+    ("website", "From: Rico, Rico's Tacos\nSubject: website??\n\nyo saw you made the page for the barber on main. how much for something like that with our menu"),
+    ("alert", "From: security@mailhub.example\nSubject: Sign-in blocked\n\nSomeone used your password from a device we don't know. We blocked it. Change your password now."),
+    ("bill", "From: Greenway Tax Service\nSubject: Invoice 118\n\nThank you for coming in. For the 2025 return: $210, payable within 14 days."),
+    ("personal", "From: Student Affairs\nSubject: Your meeting with an advisor\n\nYou're booked with Ms. Hale on Monday at 2:30 PM in room 114. Bring your class list."),
+    ("promo", "From: Kettle & Co\nSubject: We miss you! Here's 15% off\n\nIt's been a while. Come back and save on anything in the shop until Sunday."),
+    ("seller", "From: Rosalind P.\nSubject: question\n\nBefore I say yes to your price for the house: do I have to fix the porch first, and can I leave the old furniture?"),
+    ("website", "From: Dr. Amin's office\nSubject: Re: Re: sample page\n\nThe doctor likes the sample. Can patients fill in forms online? If so we want to go ahead this month."),
+    ("alert", "From: backup@nimbus.example\nSubject: Last night's backup did not finish\n\n12 files could not be copied because the connection was lost. We will try again tonight."),
+    ("bill", "From: no-reply@streamnest.example\nSubject: We couldn't charge your card\n\nYour payment of $15.49 failed. Update your card by Friday to keep watching."),
+    ("personal", "From: Theo\nSubject: moving day\n\nMan can you help me carry the couch on the 3rd? Pizza is on me. Need to be out of the apartment by noon."),
+    ("promo", "From: Metro Realty News\nSubject: Home prices rose 4% this fall\n\nOur monthly market letter: what buyers want, five staging tips, and a word from our sponsor. Unsubscribe anytime."),
+    ("seller", "From: Ed\nSubject: Re: 212 Tanner Rd\n\nAnother buyer offered 5k more than you. Can you match it? If not I'm signing with him on Thursday."),
+    ("website", "From: Juniper Yoga\nSubject: cancel\n\nHi, we decided to keep our old site for now, so no need to finish the new one. Sorry for the trouble!"),
+]
+
+NEW_TAG = [
+    ("none", "Lou's Key Shop. Only a phone number in the directory. Typed the name and the town into search: a review page and nothing of its own."),
+    ("broken", "Tidewater Boat Rental. The site shows 'Parked domain' and a row of links to casinos."),
+    ("old", "Dr. Pell, eye doctor. Opens fine, but the text is tiny on a phone, music starts by itself and the news page ends in 2016."),
+    ("good", "Copper Kettle Coffee. Fast, looks good on a phone, order ahead works, new photos from last month."),
+    ("skip", "The owner wrote: 'Please remove us and don't contact us again.'"),
+    ("broken", "Marigold Day Spa. Database connection error on every page since Monday."),
+    ("none", "Sam does window cleaning. Customers book by calling his cell. His flyer has a phone number and an Instagram name."),
+    ("skip", "Burger place. It's one of 1,200 restaurants of a national brand; head office runs all the pages."),
+    ("old", "Penny's Fabric. Built with Flash buttons that no longer show, address of the old store, not made for phones."),
+    ("good", "Northside Climbing. Clean new design, day passes sold online, loads in under two seconds."),
+    ("broken", "Address on the sign: harborbikes.example. The browser says the server can't be found. The bike shop itself is open."),
+    ("none", "Mrs. Ito teaches piano at home. A post in the town group with her number, no page of her own."),
+    ("skip", "Went by in person: the store is empty, a 'For lease' sign is in the window."),
+    ("old", "Village Pharmacy, family owned. The page works but looks like 2008, you have to scroll sideways on a phone, and the hours are wrong."),
+    ("good", "Bluebird Nursery School. Modern pages, photos, a form for tours that answered at once, everything up to date."),
+]
+
+NEW_ROUTE = [
+    ("systems", "The computer took five minutes to start today. Find out why."),
+    ("research", "Which of these two printers do experts recommend, and why? Give me links."),
+    ("engineering", "Make the contact form send a copy to the customer as well."),
+    ("memory", "What was the name of the painter I told you about in October?"),
+    ("automation", "Send me the weather every morning at 7."),
+    ("data", "Here are 60 receipts in a table. How much did I spend on gas, month by month?"),
+    ("security", "Is any of my files shared with people who shouldn't see it?"),
+    ("qa", "Open every page of the new site on a phone screen and list what looks wrong."),
+    ("business", "How can the dog walking business get more regular customers this winter?"),
+    ("research", "Find out if the state really pays people back for heat pumps this year."),
+    ("systems", "The disk is almost full. Show me what takes the most room."),
+    ("engineering", "The total on the invoice page is rounded wrong. Repair it."),
+    ("automation", "Whenever somebody books a table, put it in my calendar."),
+    ("memory", "Stop saving what I say about my health, and delete what you have."),
+    ("security", "I got a strange sign-in mail. Check whether the account was broken into."),
+    ("qa", "Before we publish, make sure the login, the cart and the search still work."),
+    ("data", "Compare this year's visitors with last year's and draw it."),
+    ("business", "Should we give a discount for paying a year ahead? What would other shops do?"),
+    ("engineering", "Write a script that turns these pictures into small ones."),
+    ("systems", "Bluetooth stopped working after the last update, get it running again."),
+]
+
+NEW_FIELDS = [
+    (HOUSE, {"address": "40 Orchard St", "price": "$188,000", "when": "by June", "phone": None}, "40 Orchard St is ours now. We'd like it gone by June. $188,000 and it's yours, your letter said $160,000 which won't do."),
+    (BILL, {"company": "Peak Wireless", "amount": "$73.12", "due": "January 14"}, "Peak Wireless statement: plan $60.00, taxes and fees $13.12, total due $73.12. Please pay by January 14."),
+    (SHOP, {"business": "Rico's Tacos", "city": "Ashford", "phone": "555-0166", "wants": "our menu with pictures"}, "yo this is Rico from Rico's Tacos in Ashford, 555-0166. need our menu with pictures on there"),
+    (HOUSE, {"address": "212 Tanner Rd", "price": None, "when": "Thursday", "phone": "555-0119"}, "212 Tanner Rd: another buyer wants to sign on Thursday. If you can beat him call 555-0119."),
+    (BILL, {"company": "Greenway Tax Service", "amount": "$210", "due": "January 7"}, "Greenway Tax Service, invoice 118 of December 24. Your tax return: $210. Payable until January 7."),
+    (SHOP, {"business": "Juniper Yoga", "city": None, "phone": None, "wants": "a class calendar"}, "Hello! Juniper Yoga here. Is a class calendar possible? That's really all we miss."),
+    (HOUSE, {"address": "8 Lantern Court", "price": "$415,000", "when": None, "phone": None}, "We paid $390,000 for 8 Lantern Court three years ago. Give us $415,000 and we'll talk."),
+    (BILL, {"company": "StreamNest", "amount": "$15.49", "due": "Friday"}, "StreamNest: your payment of $15.49 failed. Please pay by Friday to keep watching."),
+    (SHOP, {"business": "Paws & Claws", "city": "Millbrook", "phone": "555-0128", "wants": "prices for every breed"}, "It's Paws & Claws, the groomer in Millbrook. People keep asking so we want prices for every breed. Phone is 555-0128."),
+    (HOUSE, {"address": None, "price": "95k", "when": "before winter", "phone": "555-0171"}, "I have two acres with no house on it. 95k. I want it sold before winter. 555-0171 is my cell, ask for Tom."),
+    (BILL, {"company": "Dr. Amin", "amount": "$40.00", "due": "February 1"}, "Dr. Amin, family medicine. Visit of December 2. Paid by your plan: $96.00. You pay: $40.00 by February 1."),
+    (SHOP, {"business": "Copper Kettle Coffee", "city": "Fairmont", "phone": None, "wants": "gift cards"}, "Copper Kettle Coffee, on the square in Fairmont. Could the site sell gift cards?"),
+    (HOUSE, {"address": "19 Pebble Beach Ave", "price": None, "when": "next year", "phone": None}, "Not now. Ask me again next year about 19 Pebble Beach Ave, my mother still lives there."),
+    (BILL, {"company": "Harbor Gas", "amount": "$88.90", "due": "Dec 29"}, "HARBOR GAS final notice. $88.90 is overdue. Pay by Dec 29 or service ends on January 5."),
+    (SHOP, {"business": "Northside Climbing", "city": "Port Lowell", "phone": "555-0190", "wants": "a waiver people can sign online"}, "We're Northside Climbing, Port Lowell, reach us at 555-0190. Most important: a waiver people can sign online."),
+]
+
+NEW_SUMMARY = [
+    ([["thursday"], ["buyer", "offer", "match", "5,000", "5k", "5000"]], "Thanks for calling me back about Tanner Road. I like you, but another buyer came yesterday and offered 5,000 more than you did. If you can match it I'll stay with you. If not, I sign with him on Thursday."),
+    ([["porch", "furniture"], ["price", "yes", "agree", "accept", "sell"]], "I talked to my son and we are fine with your price. I only have two questions before I say yes. Do I have to fix the porch first? And can I leave the old furniture in the basement?"),
+    ([["48"], ["disk", "drive", "space", "room", "gb"]], "The nightly check ran at 2:00. Memory and heat are normal. The disk is filling up: only 48 GB are left, last week it was 90 GB. Most of it is old video in the downloads folder. No service had to be restarted."),
+    ([["friday"], ["card", "payment", "pay"]], "We tried to charge your card three times for this month and it didn't work. Your account stays open until Friday. Please add another card before then, or we have to stop your plan. Your saved lists will not be deleted."),
+    ([["form"], ["month", "ahead", "go"]], "Doctor Amin looked at the sample page last night and likes it a lot. She has one wish: patients should be able to fill in their forms online before the visit. If that can be done she wants to go ahead this month."),
+    ([["monday"], ["2:30"]], "This is to confirm your meeting with Ms. Hale, academic advisor. It is on Monday at 2:30 PM in room 114 of the main hall. Please bring a list of the classes you want to take. If you can't come, tell us a day before."),
+    ([["200", "two hundred"], ["error", "fail", "slow", "down"]], "Between 9:10 and 9:40 this morning the shop was hard to reach. About 200 customers saw an error page. The cause was an update of the payment part, which we have taken back. Orders placed before 9:10 are safe."),
+    ([["oil", "tank"], ["kitchen", "cost", "8,000", "8000"]], "I walked through 40 Orchard with the contractor. The frame is solid. The kitchen has to be replaced and there is an old oil tank in the yard that must be dug out, about 8,000 dollars for the tank alone. Everything else is paint."),
+    ([["april 2", "2 april"], ["permit", "town", "hearing", "meeting"]], "Regarding your request for a second driveway: the town board needs to hear the neighbors first. The hearing is on April 2 at 7 PM. You don't have to come, but it helps. No work may start before the permit is given."),
+    ([["31"], ["review", "star", "rating"]], "Your page got 31 new reviews this month, 27 of them with five stars. Two people complained about waiting too long on Saturdays. One review looks fake and we have reported it. Your average is now 4.7."),
+]
+
+
 def all_examples():
-    """[(job, extra arguments for the request, right answer, text)], in a fixed order."""
-    out = [("sort", {}, a, t) for a, t in SORT] + [("tag", {}, a, t) for a, t in TAG] + [("route", {}, a, t) for a, t in ROUTE]
-    out += [("fields", {"fields": f}, a, t) for f, a, t in FIELDS] + [("summary", {}, a, t) for a, t in SUMMARY]
+    """[(job, extra arguments for the request, right answer, text, does it only tune?)], in a fixed order."""
+    out = []
+    for tune, (a, b, c, d, e) in ((True, (SORT, TAG, ROUTE, FIELDS, SUMMARY)), (False, (NEW_SORT, NEW_TAG, NEW_ROUTE, NEW_FIELDS, NEW_SUMMARY))):
+        out += [("sort", {}, x, t, tune) for x, t in a] + [("tag", {}, x, t, tune) for x, t in b] + [("route", {}, x, t, tune) for x, t in c]
+        out += [("fields", {"fields": f}, x, t, tune) for f, x, t in d] + [("summary", {}, x, t, tune) for x, t in e]
     return out

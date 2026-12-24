@@ -3,7 +3,7 @@
     python3 lab/smallai/bench.py MODEL_ID model.gguf llama-server OUT_DIR
     python3 lab/smallai/bench.py --score OUT_DIR            reads every result there, writes RESULTS.txt and RESULTS.json
 
-THE MARKS, set before any model was run. A job is passed when, on the examples that weren't used to tune it,
+THE MARKS, set before any model was run. A job is passed when, on the NEW examples, which tuned nothing,
   * at least 85 in 100 of the answers it was sure of are right (90 for sorting and tagging), and
   * it was sure of at least half of them (less than that saves too little), and
   * at least 99 in 100 of all its answers are valid JSON of the right form.
@@ -62,7 +62,7 @@ def test(mid: str, model: Path, server: str, out: Path) -> None:
     rows: List[Dict[str, Any]] = []
     seen: Dict[str, int] = {}
     try:
-        for job, more, want, text in all_examples():
+        for job, more, want, text, tune in all_examples():
             n = seen[job] = seen.get(job, -1) + 1
             t1 = time.time()
             try:
@@ -73,10 +73,12 @@ def test(mid: str, model: Path, server: str, out: Path) -> None:
                 j, sp, raw = {"value": None, "score": 0.0, "valid": False, "why": f"{type(e).__name__}: {e}"[:200]}, {}, ""
                 if not r.running():
                     r.start(wait=300)
-            rows.append({"job": job, "n": n, "tune": n % 2 == 0, "want": want, "got": j["value"], "right": right(job, want, j["value"]), "score": j["score"],
+            rows.append({"job": job, "n": n, "tune": tune, "want": want, "got": j["value"], "right": right(job, want, j["value"]), "score": j["score"],
                          "valid": j["valid"], "why": j["why"], "seconds": round(time.time() - t1, 2), **sp, **({} if j["valid"] else {"raw": raw[:300]})})
             print(job, n, "ok " if rows[-1]["right"] else "BAD", f"{j['score']:.2f}", rows[-1]["seconds"], "" if rows[-1]["right"] else f"{j['value']!r:.120} {j['why']}", flush=True)
         used = r.usage()
+        file_mb = model.stat().st_size >> 20            # the file's pages count too, also when the system had already read them for somebody else
+        used["peak_mb"] = max(used["peak_mb"], used["own_mb"] + file_mb)
     finally:
         r.stop()
     h = hashlib.sha256()
@@ -130,7 +132,7 @@ def score(out: Path) -> int:
     first = [d for d in fit if d["passed"] == top]
     best = max(d["sure_right"] / d["of"] for d in first)
     win = min((d for d in first if d["sure_right"] / d["of"] >= best - .03), key=lambda d: d["seconds"])
-    L = ["SMALL AI TEST", "Made-up examples. Marks count only the half that wasn't used for tuning. Speed is GitHub's computer with AVX off, not the owner's PC.", ""]
+    L = ["SMALL AI TEST", "Made-up examples. Marks count only the new examples, which tuned nothing. Speed is GitHub's computer with AVX off, not the owner's PC.", ""]
     L.append(f"{'model':<16}{'file':>8}{'memory':>9}{'start':>7}{'read/s':>8}{'write/s':>8}{'test':>7}   " + "".join(f"{j:>17}" for j in S.JOBS) + "  passed")
     for d in sorted(res, key=lambda d: (-d["passed"], -d["sure_right"])):
         cells = "".join(f"{('ok ' if m['passed'] else '-- ') + str(m['sure_right']) + '/' + str(m['sure']) + ' of ' + str(m['of']):>17}" for m in d["jobs"].values())

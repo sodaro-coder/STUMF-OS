@@ -28,6 +28,14 @@ class Checks(unittest.TestCase):
         self.assertTrue(S.judge("sort", r, "x", keep=.9)["sure"])
         self.assertFalse(S.judge("sort", r, "x", keep=.98)["sure"])
 
+    def test_a_pick_is_weighed_against_the_other_labels_only(self):
+        r = reply('{"pick": "bill"}', [('{"pick": "', .2), ('bill', .4), ('"}', .9)])
+        top = lambda **k: [{"token": t, "logprob": math.log(p)} for t, p in k.items()]      # noqa: E731
+        r["choices"][0]["logprobs"]["content"][1]["top_logprobs"] = top(bill=.4, The=.5, promo=.02, B=.05)
+        self.assertAlmostEqual(S.judge("sort", r, "x")["score"], .4 / .42, 3)
+        r["choices"][0]["logprobs"]["content"][1]["top_logprobs"] = top(bill=.4, promo=.4)
+        self.assertFalse(S.judge("sort", r, "x")["sure"])
+
     def test_numbers_and_words_must_stand_in_the_text(self):
         t = "We'd take $1,250.00 or 310k. Call 555-0108, 14 Birchwood Ln."
         for ok in ("1250", "$1,250", "310,000", "310k", "555-0108", "14 birchwood ln"):
@@ -40,7 +48,7 @@ class Checks(unittest.TestCase):
         self.assertFalse(S.judge("sort", {"choices": [{"message": {"content": "bill"}}]}, "x")["valid"])
 
     def test_every_job_makes_a_request_the_server_takes(self):
-        for job, more, _, text in all_examples():
+        for job, more, _, text, _t in all_examples():
             b = json.loads(json.dumps(S.request(job, text, **more)))
             self.assertEqual(b["response_format"]["json_schema"]["schema"]["additionalProperties"], False)
         with self.assertRaises(ValueError):

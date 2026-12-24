@@ -29,17 +29,17 @@ WORDS_MAX = 35                    # a summary's length
 CTX = 3072                        # its whole working space, in tokens
 
 # What each label means, in the words the model reads. Whoever calls may bring other labels.
-MAIL = {"seller": "someone answers about selling their house, land or property, or asks what we would pay for it",
-        "website": "a business answers about getting a website made or changed, or asks what one costs",
+MAIL = {"seller": "an owner of a house or land answers about selling that house or land to us, or says no to it",
+        "website": "a shop or a business answers about a website: the page we made, its price, what to change on it, or no thanks",
         "bill": "a bill, an invoice, a receipt, a payment that is due, failed or went through",
-        "alert": "a sign-in, a password, a security warning, or a problem with a service or an app",
+        "alert": "an automatic message about a sign-in, a password, security, or something that failed or stopped",
         "promo": "advertising, a newsletter, a sale, a survey, something sent to many people",
         "personal": "a real person writes about anything else: family, friends, school, plans, an appointment"}
 LEAD = {"none": "the business has no website of its own, only a social page or a directory entry",
         "broken": "its website doesn't open, shows an error or a security warning, or is parked",
         "old": "it has a website that works but is old, slow, hard to use on a phone, or out of date",
         "good": "it has a modern website that works well",
-        "skip": "it can't be a customer: closed for good, part of a big chain, or asked not to be contacted"}
+        "skip": "it can't be a customer, whatever its website is like: closed for good, part of a big chain, or asked not to be contacted"}
 AGENTS = {"research": "finds out what is true on the web, compares sources, prices and claims, writes a report with evidence",
           "engineering": "writes, changes and debugs software and websites",
           "qa": "runs tests, checks that something works after a change, looks for what broke",
@@ -83,13 +83,13 @@ def request(job: str, text: str, labels: Optional[Dict[str, str]] = None, fields
                + "\n".join(f"- {k}: {v}" for k, v in F.items()) + "\nAnswer as JSON with exactly these names.")
         schema, n = _schema({k: {"type": ["string", "null"]} for k in F}), 40 + 30 * len(F)
     elif job == SUMMARY:
-        sys = ("Say what matters in this text in one plain sentence of at most 25 words: who, what, any date or amount. Only what the text says."
+        sys = ("Say what matters in this text in one plain sentence of at most 25 words: what happened or is wanted, with the day, the amount and the number that matter. Only what the text says."
                ' Answer as JSON: {"summary": "..."}.')
         schema, n = _schema({"summary": {"type": "string"}}), 90
     else:
         raise ValueError(f"unknown job {job!r}")
     return {"messages": [{"role": "system", "content": sys + DATA}, {"role": "user", "content": f"<text>\n{clip(text)}\n</text>"}],
-            "max_tokens": n, "temperature": 0, "stream": False, "cache_prompt": True, "logprobs": True, "top_logprobs": 1,
+            "max_tokens": n, "temperature": 0, "stream": False, "cache_prompt": True, "logprobs": True, "top_logprobs": 10,
             "response_format": {"type": "json_schema", "json_schema": {"name": job, "strict": True, "schema": schema}}}
 
 
@@ -143,6 +143,34 @@ def _value_probabilities(content: str, toks: List[Tuple[str, float]], values: Se
     return out
 
 
+def _against_the_others(reply: Dict[str, Any], pick: str, labels: Sequence[str]) -> Optional[float]:
+    """How likely the picked label was, compared only with the other labels, piece by piece until no other one is left."""
+    lp = ((reply.get("choices") or [{}])[0].get("logprobs") or {}).get("content") or []
+    so_far, sure = "", 1.0
+    for x in lp:
+        so_far += str(x.get("token") or "")
+        m = re.search(r':\s*"([^"]*)', so_far)
+        if not m or not m.group(1):
+            continue
+        rest = m.group(1)
+        before = rest[:len(rest) - len(str(x.get("token") or "").lstrip(' ":'))]
+        mine = other = 0.0
+        for t in x.get("top_logprobs") or []:
+            w, p = before + str(t.get("token") or "").lstrip(' ":').rstrip('"}'), math.exp(min(0.0, float(t.get("logprob") or -99)))
+            if w == before:
+                continue
+            if pick.startswith(w):
+                mine += p
+            elif any(k.startswith(w) for k in labels):
+                other += p
+        if mine + other < .05:                  # it wanted to write something else altogether
+            return None
+        sure *= mine / (mine + other)
+        if not any(k != pick and k.startswith(rest) for k in labels):
+            return sure
+    return None
+
+
 def judge(job: str, reply: Dict[str, Any], text: str, labels: Optional[Dict[str, str]] = None, fields: Optional[Dict[str, str]] = None,
           keep: Optional[float] = None) -> Dict[str, Any]:
     """Is this answer usable? Checked by rules, never by another AI. A bigger AI's reply has no "logprobs": then only the rules count."""
@@ -175,6 +203,8 @@ def judge(job: str, reply: Dict[str, Any], text: str, labels: Optional[Dict[str,
     toks = _probabilities(reply)
     ps = _value_probabilities(content, toks, vals)
     score = 1.0 if not toks else (sum(ps) / len(ps) if job == SUMMARY else min(ps)) if ps else 0.0
+    if job in PICKS and toks:
+        score = next((x for x in [_against_the_others(reply, v, list(L))] if x is not None), score)
     out = {"value": v, "sure": False, "score": round(score, 4), "valid": True, "why": ""}
     src = clip(text)
     if job == FIELDS:
