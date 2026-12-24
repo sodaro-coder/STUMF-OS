@@ -34,7 +34,7 @@ jobs:
         if: steps.same.outputs.cache-hit != 'true' || github.event_name == 'schedule'
         run: |
           sudo mkdir -p /work && sudo chmod 777 /work
-          mkdir -p /tmp/llm; [ -x /tmp/llm/llama-server ] || podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out docker.io/library/ubuntu:24.04 /src/image/llm.sh /out plain
+          mkdir -p /tmp/llm; [ -x /tmp/llm/llama-server ] || podman run --rm -v "$PWD:/src:ro" -v /tmp/llm:/out registry.fedoraproject.org/fedora:44 /src/image/llm.sh /out plain
           sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /work:/work -v /tmp/llm:/llm -e LLM=/llm registry.fedoraproject.org/fedora:44 bash -ec '
             dnf -y -q install python3-pip git-core erofs-utils zip xorriso grub2-pc-modules grub2-tools-minimal grub2-tools mtools dosfstools policycoreutils xz findutils systemd util-linux tar >/dev/null 2>&1
             git config --global --add safe.directory /src
@@ -155,4 +155,5 @@ jobs:
           printf '%s\n' "For looking at STUMF OS from a USB stick. It changes nothing on the PC and can't install itself: that copy comes after the install tests." "" \
             "It started in a virtual machine from an ordinary stick and from a Ventoy stick, with Secure Boot off and on. Not tested on a real PC yet." "" "How: docs/USB.md" "" "Checksum (SHA256): $(cut -c1-64 /tmp/i/STUMF-OS.iso.sha256)" >/tmp/n
           gh release delete try --yes --cleanup-tag 2>/dev/null || true
-          gh release create try --target "$GITHUB_SHA" --prerelease --title "STUMF OS for trying, build ${GITHUB_SHA:0:8}" --notes-file /tmp/n /tmp/i/STUMF-OS.iso /tmp/i/STUMF-OS.iso.sha256
+          # on `lab`, because GitHub lets no workflow put a tag on a commit that changes workflow files; the title says which commit it is
+          gh release create try --target lab --prerelease --title "STUMF OS for trying, build ${GITHUB_SHA:0:8}" --notes-file /tmp/n /tmp/i/STUMF-OS.iso /tmp/i/STUMF-OS.iso.sha256
