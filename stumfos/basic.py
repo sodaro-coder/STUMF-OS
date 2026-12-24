@@ -10,9 +10,9 @@ from PySide6.QtWidgets import QApplication, QGridLayout, QHBoxLayout, QLabel, QP
 from . import apps, daemon
 from .common import RUN, read_json, run
 
-CSS = """* { font-family: "Noto Sans"; font-size: 15px; color: #e6f6fb; } QWidget#d { background: #03080c; }
+CSS = """* { font-family: "Noto Sans"; font-size: 18px; color: #e6f6fb; } QWidget#d { background: #03080c; }
 QPushButton { background: #0b1f2a; border: 1px solid #1c5a6c; border-radius: 12px; padding: 14px 16px; text-align: left; }
-QPushButton:hover, QPushButton:focus { border-color: #3fe0ff; background: #10303f; } QLabel#h { font-size: 26px; font-weight: 700; } QScrollArea { border: 0; background: transparent; }"""
+QPushButton:hover, QPushButton:focus { border-color: #3fe0ff; background: #10303f; } QLabel#h { font-size: 30px; font-weight: 700; } QScrollArea { border: 0; background: transparent; }"""
 
 
 def reason() -> str:

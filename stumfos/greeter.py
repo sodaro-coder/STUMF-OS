@@ -112,7 +112,7 @@ class Screen(QWidget):
         self.setStyleSheet(f"""* {{ font-family: Inter, "Noto Sans"; color: #eef9fd; }}
 QLineEdit {{ background: rgba(4,18,26,190); border: 1px solid rgba(120,220,245,90); border-radius: {px(50) // 2}px; padding: 0 {px(56)}px 0 {px(22)}px; font-size: {px(17)}px; selection-background-color: #1d6f86; }}
 QLineEdit:focus {{ border: 1px solid #4fe3ff; }} QLineEdit:disabled {{ color: #7f9aa5; }}
-QPushButton {{ background: transparent; border: 0; border-radius: {px(36) // 2}px; color: #a9c6d1; font-size: {px(14)}px; padding: 0 {px(16)}px; }}
+QPushButton {{ background: transparent; border: 0; border-radius: {px(36) // 2}px; color: #a9c6d1; font-size: {px(16)}px; padding: 0 {px(16)}px; }}
 QPushButton:hover, QPushButton:focus {{ color: #fff; background: rgba(120,220,245,28); }}
 QPushButton#go {{ background: #4fe3ff; color: #03222b; font-size: {px(19)}px; font-weight: 600; border-radius: {px(38) // 2}px; padding: 0; }} QPushButton#go:hover {{ background: #8deeff; }}""")
         self.clock.setStyleSheet(f'font-family: "Inter Display Light", "Inter Display", Inter, "Noto Sans"; font-size: {px(92)}px; font-weight: 300;')
