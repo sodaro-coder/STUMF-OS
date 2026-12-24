@@ -38,7 +38,7 @@ PASS the PC's own drive /dev/sda is locked
 PASS the hardware report is written on the stick
 the stick is /dev/sdb | Ventoy: False | on the PC: []
 STUMF OS HARDWARE REPORT
-2026-12-24 13:12, version f44-20261224-1756
+2026-12-24 16:58, version f44-20261224-2143
 This is a virtual machine (kvm). It proves nothing about a real PC.
 No problems found.
 
@@ -49,22 +49,22 @@ LOOK     Start time: the start isn't finished yet
 OK       Graphics: virtio-pci, with help from the graphics chip; screens: Virtual-1 1920x1080
 NOT HERE  Wi-Fi: no Wi-Fi adapter found (or it has no driver)
 OK       Network cable: in use, -1 Mbit
-OK       Internet: reachable (0.5 s)
+OK       Internet: reachable (0.0 s)
 OK       Tailscale: its service runs. The stick isn't signed in on purpose: your phone's address belongs to the installed STUMF.
 NOT HERE  Bluetooth: no adapter found
 OK       Sound: speakers or HDMI: found; microphone: found
 NOT HERE  Camera: none found
 OK       PC's own drive: QEMU HARDDISK, 9 GB: the drive says it's healthy, read-only while the stick runs
-OK       USB stick: QEMU HARDDISK, 2 GB, reads 938 MB/s
+OK       USB stick: QEMU HARDDISK, 2 GB, reads 1005 MB/s
 LOOK     PC's own drive: drive, 0 GB: the drive doesn't say how it is, read-only while the stick runs
 NOT HERE  Heat: this PC shows no temperature
-LOOK     Missing drivers: [    4.378199] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
+LOOK     Missing drivers: [    5.951382] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
 LOOK     Complaints from the hardware: virt/tdx: TDX not supported by the host platform
 LOOK     Sound from the speakers: not tried yet: open "Check this PC"
 LOOK     Microphone: not tried yet: open "Check this PC"
 LOOK     Screen, keyboard and touchpad: not tried yet: open "Check this PC"
 
-Memory: 855 MB in use of 3812
+Memory: 834 MB in use of 3812
 
 PASS the stick is known, so nothing is ever installed on it
 PASS a PC without his STUMF isn't offered an install
@@ -90,19 +90,26 @@ PASS and useradd evil asks for the password
 PASS and stumf-os space confirm asks for the password
 PASS the installer opens as a window
 @@shot installer
+PASS DrabScan reads a folder and finds a file in it
+PASS DrabScan opens as a window
+@@shot drabscan
+PASS Tailscale gives this laptop its sign-in, on the owner's button
+PASS the way to his STUMF opens as a window
+@@shot connect
+PASS Tailscale keeps its keys in memory on the stick
 Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
 Please try again later.
 Hint: Use 'systemctl list-jobs' to see active jobs
                total        used        free      shared  buff/cache   available
-Mem:            3812         832         507         195        2903        2980
+Mem:            3812         848         467         199        2931        2964
 Swap:           1905           0        1905
 failed: 
 No journal files were found.
 -- No entries --
-Dec 24 13:11:10 stumf kernel: virt/tdx: TDX not supported by the host platform
-Dec 24 13:11:14 stumf alsactl[745]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
-Dec 24 13:11:15 stumf dbus-broker-launch[743]: Activation request for 'org.freedesktop.home1' failed.
-Dec 24 13:11:22 stumf systemd[919]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-Dec 24 13:11:44 stumf systemd[919]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-46 checks, 0 failed
+Dec 24 16:57:44 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 16:57:49 stumf alsactl[896]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 16:57:51 stumf dbus-broker-launch[894]: Activation request for 'org.freedesktop.home1' failed.
+Dec 24 16:57:59 stumf systemd[1075]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+Dec 24 16:58:20 stumf systemd[1075]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+51 checks, 0 failed
 @@done ok

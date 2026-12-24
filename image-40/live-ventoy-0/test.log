@@ -31,7 +31,7 @@ PASS a desktop is on the screen
 PASS STUMF's zip on the stick was loaded
 PASS the time zone is the one STUMF names
 PASS the clock was right before the network came
-PASS and is right now
+FAIL and is right now ::                     ^^^^^^^^^^^^^^^^^^ AssertionError [-55.03213596343994, -48.320571184158325, 87547.65186190605] 
 PASS the PC's own clock still shows Windows' time
 PASS the PC's own clock is only read
 PASS his logs can be read
@@ -42,7 +42,7 @@ PASS the PC's own drive /dev/sda is locked
 PASS the hardware report is written on the stick
 the stick is /dev/sdb | Ventoy: True | on the PC: []
 STUMF OS HARDWARE REPORT
-2026-12-24 13:12, version f44-20261224-1756
+2026-12-24 17:00, version f44-20261224-2143
 This is a virtual machine (kvm). It proves nothing about a real PC.
 No problems found.
 
@@ -53,22 +53,22 @@ LOOK     Start time: the start isn't finished yet
 OK       Graphics: virtio-pci, with help from the graphics chip; screens: Virtual-1 1920x1080
 NOT HERE  Wi-Fi: no Wi-Fi adapter found (or it has no driver)
 OK       Network cable: in use, -1 Mbit
-OK       Internet: reachable (0.2 s)
+OK       Internet: reachable (0.4 s)
 OK       Tailscale: its service runs. The stick isn't signed in on purpose: your phone's address belongs to the installed STUMF.
 NOT HERE  Bluetooth: no adapter found
 OK       Sound: speakers or HDMI: found; microphone: found
 NOT HERE  Camera: none found
 OK       PC's own drive: QEMU HARDDISK, 9 GB: the drive says it's healthy, read-only while the stick runs
-OK       USB stick: QEMU HARDDISK, 8 GB, reads 1072 MB/s
+OK       USB stick: QEMU HARDDISK, 8 GB, reads 1088 MB/s
 LOOK     PC's own drive: drive, 0 GB: the drive doesn't say how it is, read-only while the stick runs
 NOT HERE  Heat: this PC shows no temperature
-LOOK     Missing drivers: [    4.655529] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
+LOOK     Missing drivers: [    4.740366] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
 LOOK     Complaints from the hardware: virt/tdx: TDX not supported by the host platform | [33B blob data]
 LOOK     Sound from the speakers: not tried yet: open "Check this PC"
 LOOK     Microphone: not tried yet: open "Check this PC"
 LOOK     Screen, keyboard and touchpad: not tried yet: open "Check this PC"
 
-Memory: 829 MB in use of 3892
+Memory: 828 MB in use of 3892
 
 PASS the stick is known, so nothing is ever installed on it
 PASS a PC without his STUMF isn't offered an install
@@ -94,19 +94,26 @@ PASS and useradd evil asks for the password
 PASS and stumf-os space confirm asks for the password
 PASS the installer opens as a window
 @@shot installer
+PASS DrabScan reads a folder and finds a file in it
+PASS DrabScan opens as a window
+@@shot drabscan
+PASS Tailscale gives this laptop its sign-in, on the owner's button
+PASS the way to his STUMF opens as a window
+@@shot connect
+PASS Tailscale keeps its keys in memory on the stick
 Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
 Please try again later.
 Hint: Use 'systemctl list-jobs' to see active jobs
                total        used        free      shared  buff/cache   available
-Mem:            3892         823         596         195        2909        3068
+Mem:            3892         846         548         199        2939        3045
 Swap:           1945           0        1945
 failed: 
 No journal files were found.
 -- No entries --
-Dec 24 08:11:37 stumf kernel: virt/tdx: TDX not supported by the host platform
-Dec 24 08:11:39 stumf kernel: [33B blob data]
-Dec 24 08:11:41 stumf alsactl[1114]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
-Dec 24 13:11:43 stumf dbus-broker-launch[1112]: Activation request for 'org.freedesktop.home1' failed.
-Dec 24 13:11:49 stumf systemd[1288]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-49 checks, 0 failed
-@@done ok
+Dec 24 11:59:44 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 11:59:46 stumf kernel: [33B blob data]
+Dec 24 11:59:48 stumf alsactl[1261]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 16:59:50 stumf dbus-broker-launch[1259]: Activation request for 'org.freedesktop.home1' failed.
+Dec 24 16:59:55 stumf systemd[1451]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+54 checks, 1 failed
+@@done failed
