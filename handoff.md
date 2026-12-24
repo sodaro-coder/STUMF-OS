@@ -24,6 +24,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+2026-12-24, 13:30 New York: **the replace story passes, 6 of 6 starts** (branch `ask`, run 51640731400): installed from the stick over a full PC, power cut while the old systems were being removed, went on by itself, every
+kept file, key and count compared, nothing else left on the drive. What it had held back over: STUMF's files outside the home folder (a voice in /opt); they come along at the install now (`keep.bring_away`).
+Beside: 01 to 10 pass. 11 cut the power too late (the test), 12 found that a system without its first program stops at a bare prompt: `95stumf-os/whole.sh` in the startup files restarts the PC instead. Running again.
+
 2026-12-24, 13:00 New York: **the box for admin jobs works with SELinux on, 17 of 17 checks (`lab/box.sh`).** Until now nothing could start in it on a real STUMF OS, and the tests took that for a refusal.
 Two causes: `systemd-run --pipe` sends pipes over the system bus, which SELinux refuses for a service (now `stumfos/unit.py`: named pipes in /run/systemd), and systemd may not mount over
 `shadow_t` files (now `box.cil`, two lines, only the hiding is allowed). In the box /run is empty now. A test here has to say what works, not only what fails.
