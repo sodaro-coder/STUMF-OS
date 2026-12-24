@@ -2,7 +2,8 @@
 
     sudo -n something     goes to the admin helper: free and boxed jobs run at once, the rest answers "a password is required", exactly like
                           the real sudo, so STUMF's own "waits for your password" card appears
-    sudo -S / plain sudo  the real sudo, with the owner's real password
+    plain sudo            the same when no terminal is there to type a password in; in a terminal the real sudo
+    sudo -S               the real sudo, with the owner's real password
 """
 from __future__ import annotations
 
@@ -29,7 +30,7 @@ def split(a: List[str]) -> tuple:
 
 def main(a: List[str]) -> int:
     opts, cmd = split(a)
-    if opts != ["-n"] and opts != ["--non-interactive"]:
+    if opts not in (["-n"], ["--non-interactive"]) and not (opts == [] and not sys.stdin.isatty()):       # plain sudo with nobody at a keyboard could only fail
         os.execv(REAL, [REAL, *a])
     if not cmd:
         return 0 if opts else 1

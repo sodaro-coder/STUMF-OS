@@ -22,6 +22,10 @@ r=lambda *a:subprocess.run(["/usr/lib/stumf-os/shims/sudo",*a],capture_output=Tr
 def say(n,ok,x=""): print(("PASS " if ok else "FAIL ")+n+(" :: "+str(x)[:300] if not ok else ""))
 x=r("systemctl","restart","chronyd"); say("STUMF restarts a service without asking",x.returncode==0,x)
 x=r("touch","/etc/hostname-test"); say("STUMF changes a settings file as administrator",x.returncode==0,x)
+import os
+S="/usr/lib/stumf-os/shims/sudo"; h=os.path.expanduser("~/words.txt"); open(h,"w").write("from a file\n")
+x=subprocess.run(f"echo piped | {S} tee /etc/one.test; {S} tee /etc/two.test <{h}; {S} cat /etc/two.test >{h}.out; {S} rm /etc/one.test",shell=True,capture_output=True,text=True)
+say("words come and go through pipes and files",x.stdout=="piped\nfrom a file\n" and open(h+".out").read()=="from a file\n" and not os.path.exists("/etc/one.test"),x)
 x=r("cat","/etc/shadow"); say("but can't read the passwords",x.returncode!=0 and "tester" not in x.stdout,x)
 x=r("sh","-c","dd if=/dev/zero of=/dev/sda count=1"); say("or write to a drive, even through a shell",x.returncode!=0,x)
 x=r("sh","-c","echo x >>/etc/sudoers.d/x; echo x >>/usr/lib/stumf-os/stumfos/policy.py"); say("or change his own rules",x.returncode!=0,x)

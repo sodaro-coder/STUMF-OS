@@ -25,7 +25,7 @@ After=multi-user.target graphical.target
 [Service]
 Type=oneshot
 TimeoutStartSec=infinity
-ExecStart=/usr/bin/bash -c 'mkdir -p /run/lab && mount -o ro /dev/disk/by-label/LABTEST /run/lab && exec bash /run/lab/run.sh'
+ExecStart=/usr/bin/env bash -c 'mkdir -p /run/lab && mount -o ro /dev/disk/by-label/LABTEST /run/lab && exec bash /run/lab/run.sh'
 StandardOutput=file:/dev/ttyS1
 StandardError=inherit
 [Install]
