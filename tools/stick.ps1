@@ -49,6 +49,7 @@
     }
     if ((Get-Volume -DriveLetter $stick[0]).SizeRemaining -lt $size + 50MB) { Say "The stick is full. Delete the files on $stick that end in .old, then run this again." Yellow; return }
     robocopy $dl $stick $name /J /R:1 /W:1 /NJH /NJS /NDL | Out-Host
+    $global:LASTEXITCODE = 0                  # robocopy says 1 for "copied"
     Say 'Reading it back from the stick.'
     if (Whole (Join-Path $stick $name)) {
       Say "READY. The copy on the stick is whole. Now eject the stick (right-click it, Eject), start the laptop from it, and pick $name." Green

@@ -24,6 +24,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 * STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
 
 ## Where it stands
+
+- **2026-12-24 17:15 New York.** The laptop said "you need to load the kernel first". Tried on a Ventoy stick here: a whole `try-3` starts (normal mode, grub2 mode, 1 GB of memory); a copy cut short goes back to Ventoy's menu; the message comes only when the
+  kernel's part of the copy is wrong. The line above it tells which: "bad shim signature" = damaged, Secure Boot on; "kernel DOS magic is invalid" = damaged, Secure Boot off; "Can't read kernel" = the stick can't read that place. Kernel and GRUB are the same bytes as in the file that
+  started there in the morning. `tools/stick.ps1` checks and mends the copy from Windows (tested on a real Windows by `stick.yml`; name, size and SHA256 at its top follow the file handed out). Build c5b6fe9 passes its four starts; its stories are next.
 2026-12-24, 16:20 New York: `lab/t_home.sh` passes 18 of 18 on a started Ventoy stick (branch ask, message "athome"), and all four starts have DrabScan and the connect window. Both stories pass again with the copy button and a damaged file nobody can mend. New: `home.py` + `home_ui.py` ("Connect to my STUMF" on the stick: Tailscale by QR code, his passcode, the yes on his phone, then a door on
 127.0.0.1 hands everything on to his STUMF at home; `stumf-home*.service`), tested here on a real tailnet (headscale + the image's own tailscaled) against a STUMF from before V3. Pages that one lacks say so. `lab/t_home.sh` does the same inside a started stick.
 DrabScan (`image/drabscan.sh`) is built in; V3 has it as the tool `drabscan` (core/drabscan.py). The `try` release must not change until the owner has downloaded it.
