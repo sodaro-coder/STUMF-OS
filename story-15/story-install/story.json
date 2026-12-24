@@ -1,0 +1,47 @@
+[
+ {
+  "start": "01-fedora-before",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 18,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "02-install-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 19,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "03-fedora-unharmed",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 17,
+  "passed": 4,
+  "failed": []
+ },
+ {
+  "start": "04-install",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 17,
+  "passed": 6,
+  "failed": [
+   "the installer finished",
+   "Fedora's own check likes the menu :: cannot open `/boot/grub2/custom.cfg': No such file or directoryUsage: grub2-script-check [OPTION...] [PATH] Try 'grub2-script-check --help' or 'grub2-script-check --usage' for more information. "
+  ]
+ },
+ {
+  "start": "05-first-start",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 28,
+  "passed": 0,
+  "failed": [
+   "STUMF OS started when it was picked"
+  ]
+ }
+]
