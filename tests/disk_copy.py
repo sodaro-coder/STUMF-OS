@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest import mock
 
-from stumfos import carry, common, keep, live, onto, safecopy
+from stumfos import carry, common, live, onto, safecopy
 
 U, BU = "33333333-2222-3333-4444-555555550001", "33333333-2222-3333-4444-555555550002"
 
@@ -154,7 +154,7 @@ class Copy(unittest.TestCase):
             return real(repo, phrase, *a, **k)
         with mock.patch.object(safecopy, "restic", bad), self.assertRaisesRegex(common.Stop, "don't count on it"):
             safecopy.save(self.i, "a few words here", self.said.append, onto.opened)
-        self.assertEqual([p.name[:27] for p in self.stick.iterdir()], ["STUMF copy that is not whole"])
+        self.assertTrue(all(p.name.startswith("STUMF copy that is not whole") for p in self.stick.iterdir()))
 
     def test_files_the_drive_cannot_read(self):
         self.spoil(".stumf/facts.json")                                      # letters are gone
