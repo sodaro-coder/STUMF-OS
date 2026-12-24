@@ -317,6 +317,11 @@ class Work:
                 b.parent.mkdir(parents=True, exist_ok=True)
                 if os.path.lexists(b):
                     b.unlink()
+                if r in self.s["accept"]:            # he said it may stay as it is. It isn't touched; only its second copy may be impossible
+                    try:
+                        keep.fingerprint(a)
+                    except OSError:
+                        continue
                 if a.is_symlink():
                     os.symlink(os.readlink(a), b)
                 else:

@@ -30,6 +30,7 @@ from pathlib import Path
 h=Path.home();t=json.dumps({"buyers":[{"name":"buyer %d"%i,"about":"a line that takes room on the drive"} for i in range(900)]})
 b=h/"stumf-backups/20261223-010101/data";b.mkdir(parents=True);(b/"buyers.json").write_text(t);(h/".stumf/buyers.json").write_text(t)
 (h/".stumf/day.jsonl").write_text("".join(json.dumps({"n":i,"said":"something"})+"\n" for i in range(900)))
+(h/".stumf/lost.txt").write_text("a line that was only ever here\n"*900)
 P
 mkdir -p /opt/stumf-voice; echo voice >/opt/stumf-voice/voice.onnx; u ln -s /opt/stumf-voice/voice.onnx $H/.stumf/voice.onnx
 top=/run/t; mkdir -p $top; mount LABEL=fedora -o subvolid=5 $top
