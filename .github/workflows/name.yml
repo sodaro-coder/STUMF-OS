@@ -1,0 +1,20 @@
+name: Give the next file a name of its own
+# The release `next` becomes `try-<number>`: a file that stays exactly as it is, while `next` and `try` go on without it. Only by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      number: {description: "try-…", required: true}
+      sha: {description: "its first letters of SHA256, so it's the file that was tested", required: true}
+permissions:
+  contents: write
+jobs:
+  name:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - env: {GH_TOKEN: "${{ github.token }}", N: "${{ inputs.number }}", S: "${{ inputs.sha }}"}
+        run: |
+          case "$N" in *[!0-9]*|"") echo "a number"; exit 1;; esac; [ ${#S} -ge 8 ]
+          gh release download next -p STUMF-OS.iso.sha256 -O - | tee /tmp/s | grep -q "^$S"
+          ! gh release view "try-$N" >/dev/null 2>&1
+          gh release edit next --tag "try-$N" --target lab --title "STUMF OS for trying, file $N"; git push -q origin :refs/tags/next 2>/dev/null || true
