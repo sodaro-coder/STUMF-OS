@@ -2,7 +2,7 @@ name: Ask, one small question
 on:
   push:
     branches: [ask]
-permissions: {contents: read, actions: read}
+permissions: {contents: write, actions: read}
 jobs:
   probe:
     if: contains(github.event.head_commit.message, 'probe')
@@ -10,9 +10,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - env: {GH_TOKEN: "${{ github.token }}"}
-        run: |
-          (gh run download 51604457241 -n iso -D /tmp/in; echo got) &
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null 2>&1; sudo chmod 666 /dev/kvm; wait
-          python3 lab/vm.py --stick /tmp/in/STUMF-OS.iso --script lab/probe.sh --file lab/lib.sh --file lab/box.sh --file image/overlay/usr/share/stumf-os/box.cil --file stumfos/unit.py --file stumfos/daemon.py --file stumfos/sudo_shim.py --file stumfos/security.py --file stumfos/policy.py --out /tmp/lab --seconds 400 || true
-          sed 's/^/=+= /' /tmp/lab/test.log | tail -300
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf swtpm mtools parted exfat-fuse exfatprogs ntfs-3g >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          mkdir -p /tmp/r
+          for t in try-3 try; do
+            curl -fsSL -o /tmp/S.iso https://github.com/${{ github.repository }}/releases/download/$t/STUMF-OS.iso
+            sudo lab/ventoy.sh /tmp/S.iso /tmp/v.img; sudo chown "$USER" /tmp/v.img
+            for low in 2G 1800M 1600M; do
+              sed -i "s/max-ram-below-4g=[0-9A-Z]*/max-ram-below-4g=$low/" lab/vm.py
+              python3 - $t-$low <<'P' || true
+          import sys, time; sys.path.insert(0, 'lab'); import vm; from pathlib import Path
+          out = Path('/tmp/r/live-' + sys.argv[1]); v = vm.VM([], out, mem=4096, stick='/tmp/v.img', laptop=True, net=False, size='1280x800')
+          time.sleep(18); v.keys('ret'); time.sleep(3); v.keys('ret')
+          for n in range(12): time.sleep(6); v.picture(f'{n:02d}')
+          v.p.kill()
+          P
+            done
+          done
+          lab/keep.sh /tmp/r "laptop-menu-${{ github.run_number }}"
