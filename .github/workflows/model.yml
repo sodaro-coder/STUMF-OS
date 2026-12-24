@@ -62,7 +62,7 @@ jobs:
           chmod +x /tmp/llm/llama-server
           curl -fsSL --retry 5 -o /tmp/tiny.gguf https://huggingface.co/ggml-org/tiny-llamas/resolve/main/stories15M-q4_0.gguf
           # Westmere: the newest Intel family without AVX that this imitation knows completely
-          qemu-x86_64 -cpu Westmere /tmp/llm/llama-server --version || { qemu-x86_64 -cpu Westmere -d in_asm -D /tmp/asm /tmp/llm/llama-server --version; tail -12 /tmp/asm; exit 1; }
+          qemu-x86_64 -cpu Westmere /tmp/llm/llama-server --version || { qemu-x86_64 -cpu Westmere -d in_asm -D /tmp/asm /tmp/llm/llama-server --version || true; tail -25 /tmp/asm; grep -m3 -n avx /proc/cpuinfo | cut -c1-20; exit 1; }
           qemu-x86_64 -cpu Westmere /tmp/llm/llama-server --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup >/tmp/log 2>&1 &
           for i in $(seq 100); do curl -fs --unix-socket /tmp/ai.sock http://x/health && break; sleep 2; done
           curl -sS -m 400 --unix-socket /tmp/ai.sock http://x/completion -d '{"prompt": "Once upon a time", "n_predict": 12, "temperature": 0}' >/tmp/answer || true
