@@ -1,0 +1,13 @@
+systemd-run --user --quiet --collect --unit=stumf-small-ai --description=STUMF's small AI on this PC -p MemoryMax=4096M -p MemorySwapMax=0 -p CPUQuota=400% -p CPUWeight=idle -p IOWeight=10 -p Nice=19 -p OOMPolicy=stop -p OOMScoreAdjust=900 -p NoNewPrivileges=yes -p RestrictAddressFamilies=AF_UNIX -p LimitCORE=0 -p RuntimeMaxSec=3600 -p TimeoutStopSec=4 -p UMask=0077 -p StandardOutput=null /tmp/llm/llama-server --model /tmp/model.gguf --host /run/user/1001/stumf-small-ai/ai.sock --ctx-size 3072 --parallel 1 --threads 4 --threads-batch 4 --batch-size 256 --ubatch-size 64 --cache-ram 128 --ctx-checkpoints 4 --reasoning off --no-ui --offline --no-warmup --log-verbosity 1 --n-gpu-layers 0
+sort 0 ok  0.96 5.7 
+sort 1 ok  0.64 2.25 
+sort 2 ok  1.00 2.99 
+sort 3 ok  1.00 2.66 
+sort 4 ok  1.00 2.49 
+sort 5 ok  1.00 2.19 
+sort 6 ok  0.93 2.55 
+sort 7 ok  1.00 2.41 
+sort 8 ok  0.86 2.44 
+sort 9 ok  1.00 2.45 
+sort 10 ok  1.00 2.32 
+sort 11 ok  0.99 2.39 
