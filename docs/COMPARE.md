@@ -4,7 +4,15 @@
 Measured the same way in the same virtual machine (4 GB, 4 processors), three minutes after the desktop was up: `lab/compare.py`, workflow "Beside other systems", results on branch `lab`, folders `beside-*`.
 
 <!-- numbers -->
-Not measured yet.
+Measured 2026-12-24, all started from their own stick image. STUMF himself is not in STUMF OS's row: he is loaded from his own file and brings it to about 760 MB on a PC with 2 GB.
+
+| | STUMF OS | Fedora Workstation 44 | Ubuntu 26.04.1 | Linux Mint 27 |
+|---|---|---|---|---|
+| Seconds until the desktop is there | 7 | 30 | 73 | being measured again |
+| Memory at rest | 626 MB | 2,005 MB | 1,426 MB | 951 MB |
+| Processor at rest | 0% | 0.1% | 0.1% | 0% |
+| Programs running | 176 | 265 | 260 | 210 |
+| Download | 1.7 GB, a local AI's program included | 2.9 GB | 6.5 GB | being measured again |
 
 ## What they can do
 **In**: there after the install. **One step**: one press in Apps, or tell STUMF. **Out**: left out, with the reason.
