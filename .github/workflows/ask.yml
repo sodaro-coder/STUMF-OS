@@ -9,13 +9,13 @@ concurrency:
 jobs:
   story:
     name: ${{ matrix.name }}
-    if: "!contains(github.event.head_commit.message, 'probe')"
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
         include:
+          - {name: "Install, update, break, go back, remove", id: install, args: ""}
           - {name: "From the stick, instead of everything", id: replace, args: "--replace"}
     steps:
       - uses: actions/checkout@v7
@@ -49,15 +49,3 @@ jobs:
         if: always()
         with: {name: "story-${{ matrix.id }}", path: /tmp/story, retention-days: 14}
 
-  probe:
-    if: contains(github.event.head_commit.message, 'probe')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - env: {GH_TOKEN: "${{ github.token }}"}
-        run: |
-          gh run download 51604457241 -n iso -D /tmp/in
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null 2>&1; sudo chmod 666 /dev/kvm
-          python3 lab/vm.py --stick /tmp/in/STUMF-OS.iso --script lab/probe.sh --file lab/lib.sh --out /tmp/lab --seconds 600 || true
-          sed 's/^/=+= /' /tmp/lab/test.log | grep -v '\[0' | tail -200
