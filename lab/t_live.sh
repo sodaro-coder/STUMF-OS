@@ -11,7 +11,12 @@ t "the internet is reachable" 'curl -fsS -m 20 -o /dev/null https://fedoraprojec
 t "tailscale's service runs and isn't signed in" 'systemctl is-active tailscaled && ! tailscale status >/dev/null 2>&1'
 wait_for 'as wpctl status | grep -q Audio' 30 && ok "the sound service answers" || bad "the sound service answers"
 t "the firewall is on" 'systemctl is-active firewalld'
-sleep 8
+t "the small AI's program starts on this processor" '/usr/libexec/stumf-os/llama-server --version 2>&1 | grep -q version'
+as env WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 HOME=/home/stumf stumf-os record; sleep 6; as env WAYLAND_DISPLAY=wayland-0 HOME=/home/stumf stumf-os record; sleep 2
+t "the screen can be recorded" 'f=$(ls /home/stumf/Videos/*.webm | head -1); [ $(stat -c %s "$f") -gt 5000 ] && ffprobe -v error -show_entries stream=codec_name "$f" | grep -q vp8'
+as sh -c 'mkdir -p ~/.config/stumf-os; printf "[general]\ntemp-day=6500\ntemp-night=3800\nfade=0\ndawn-time=7:00\ndusk-time=20:00\nadjustment-method=wayland\n" >~/.config/stumf-os/night.ini; systemctl --user start stumf-os-night'; sleep 3
+t "the night light runs" 'as systemctl --user is-active stumf-os-night'; as sh -c 'systemctl --user stop stumf-os-night; rm ~/.config/stumf-os/night.ini'
+sleep 3
 say "@@shot live-desktop"; sleep 2
 t "a desktop is on the screen" 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service'
 t "the browser opens a page" 'as env HOME=/home/stumf timeout 90 chromium-browser --headless=new --dump-dom "data:text/html,<p id=x>hello-from-page</p>" 2>/dev/null | grep -q hello-from-page'

@@ -59,10 +59,11 @@ NetworkManager
 NetworkManager-wifi
 NetworkManager-bluetooth
 wpa_supplicant
+NetworkManager-openvpn      # a VPN from its provider's file; WireGuard is in already
 wireless-regdb
 openssh-clients
 tailscale
-# --- firmware for a Beelink-class PC (Intel graphics, Intel / MediaTek / Realtek / Qualcomm radio, Realtek network, Intel sound)
+# --- firmware: graphics, radio, Bluetooth and sound of nearly every PC and laptop. Without its firmware a graphics chip stays black.
 linux-firmware-whence
 intel-gpu-firmware
 iwlwifi-mvm-firmware
@@ -73,6 +74,14 @@ atheros-firmware
 realtek-firmware
 intel-audio-firmware
 alsa-sof-firmware
+amd-gpu-firmware            # AMD graphics (31 MB)
+nvidia-gpu-firmware         # NVIDIA graphics with the free driver (104 MB): a PC with only that chip would show nothing
+amd-ucode-firmware
+iwlwifi-mld-firmware        # Intel Wi-Fi 7
+iwlbluetooth-firmware       # Intel Bluetooth
+brcmfmac-firmware           # Broadcom Wi-Fi in older laptops
+cirrus-audio-firmware       # speakers of newer laptops
+nxpwireless-firmware
 microcode_ctl
 # --- screen, sound, input
 labwc                       # the window manager under the Holosphere (Wayland, a few MB)
@@ -90,6 +99,8 @@ at-spi2-core                # programs say what's in their windows, for a screen
 wlrctl
 swaybg
 brightnessctl
+gammastep                   # night light (0.5 MB)
+wf-recorder                 # records the screen (0.1 MB)
 mesa-dri-drivers
 mesa-libEGL
 mesa-libgbm

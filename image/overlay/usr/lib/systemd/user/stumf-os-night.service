@@ -1,0 +1,12 @@
+[Unit]
+Description=Warmer colors in the evening
+PartOf=graphical-session.target
+After=stumf-os-session.target
+ConditionPathExists=%h/.config/stumf-os/night.ini
+[Service]
+ExecCondition=/bin/sh -c '! grep -q "^. off" "$HOME/.config/stumf-os/night.ini"'
+# the times are written in its file, so it never asks where the PC is
+ExecStart=/usr/bin/gammastep -m wayland -c %h/.config/stumf-os/night.ini
+Restart=on-failure
+RestartSec=5
+Slice=session.slice
