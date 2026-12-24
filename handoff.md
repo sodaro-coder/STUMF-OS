@@ -25,6 +25,9 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-24 17:30 New York.** His photo had the line above: "can't allocate kernel". Not a damaged copy. Cause: with a TPM, Fedora's GRUB reads every file it opens into memory whole (kern/verifiers.c), and `search --file /LiveOS/rootfs.img` opened 1.6 GB; when that doesn't fit below 2 GB,
+  GRUB takes what it can get and never gives it back, and the kernel (79 MB in one piece, below 2 GB) finds no room. No test PC had a TPM. Now the menu looks for `/LiveOS/parts` (3 KB), and `lab/vm.py --laptop` (TPM, 2 GB below 4 GB) is one of the starts from a Ventoy stick. Ventoy's grub2 mode gets round it on older files.
+
 - **2026-12-24 17:15 New York.** The laptop said "you need to load the kernel first". Tried on a Ventoy stick here: a whole `try-3` starts (normal mode, grub2 mode, 1 GB of memory); a copy cut short goes back to Ventoy's menu; the message comes only when the
   kernel's part of the copy is wrong. The line above it tells which: "bad shim signature" = damaged, Secure Boot on; "kernel DOS magic is invalid" = damaged, Secure Boot off; "Can't read kernel" = the stick can't read that place. Kernel and GRUB are the same bytes as in the file that
   started there in the morning. `tools/stick.ps1` checks and mends the copy from Windows (tested on a real Windows by `stick.yml`; name, size and SHA256 at its top follow the file handed out). Build c5b6fe9 passes its four starts; its stories are next.

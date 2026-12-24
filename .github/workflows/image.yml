@@ -113,6 +113,7 @@ jobs:
       matrix:
         include:
           - {name: "ordinary PC", args: "", keys: "25 ret,6 ret"}
+          - {name: "a small laptop", args: "--laptop", keys: "25 ret,6 ret,4"}
           - {name: "Secure Boot on", args: "--secure", keys: "20 ret,3 ret,3 down,1 ret,3 ret,3 down,1 down,1 down,1 ret,3 down,1 ret,3 down,1 ret,3 ret,30 ret,6 ret,8"}
     steps:
       - uses: actions/checkout@v7
@@ -121,7 +122,7 @@ jobs:
       - name: Test machine
         run: |
           (cd /tmp/in && sha256sum -c STUMF-OS.iso.sha256)
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools parted exfat-fuse exfatprogs ntfs-3g >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf swtpm mtools parted exfat-fuse exfatprogs ntfs-3g >/dev/null 2>&1; sudo chmod 666 /dev/kvm
           sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img; sudo chown "$USER" /tmp/v.img; rm /tmp/in/STUMF-OS.iso
           truncate -s 8G /tmp/pc.img; printf 'label: gpt\nsize=100M,type=U\ntype=L\n' | sfdisk -q /tmp/pc.img
           l=$(sudo losetup -fP --show /tmp/pc.img); sudo mkfs.ntfs -f -q "${l}p2"; sudo losetup -d "$l"      # Windows is on it, so its clock is in local time
