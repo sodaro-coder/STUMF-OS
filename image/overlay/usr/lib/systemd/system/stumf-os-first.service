@@ -1,0 +1,11 @@
+[Unit]
+Description=The first start after installing from the USB stick: STUMF gets the version that belongs to this STUMF OS
+After=multi-user.target network-online.target stumf-os-check.service user@1000.service
+ConditionKernelCommandLine=stumfos
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os first
+TimeoutStartSec=4h
+[Install]
+WantedBy=multi-user.target

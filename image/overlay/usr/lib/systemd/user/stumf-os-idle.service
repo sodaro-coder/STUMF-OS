@@ -1,0 +1,8 @@
+[Unit]
+Description=Turn the screen off and lock it when nobody is there
+PartOf=graphical-session.target
+After=stumf-os-session.target
+[Service]
+ExecStart=/usr/lib/stumf-os/session/idle
+Restart=on-failure
+Slice=session.slice

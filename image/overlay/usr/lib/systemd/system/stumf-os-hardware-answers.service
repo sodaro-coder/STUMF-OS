@@ -1,0 +1,7 @@
+[Unit]
+Description=Put the owner's answers into the hardware report
+After=stumf-os-hardware.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os hardware-auto --answers
+TimeoutStartSec=10min

@@ -1,0 +1,10 @@
+[Unit]
+Description=Check that this start of STUMF OS is healthy (a new version is kept only when it is)
+After=multi-user.target graphical.target stumf-osd.service
+ConditionKernelCommandLine=stumfos
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os check-start
+TimeoutStartSec=15min
+[Install]
+WantedBy=graphical.target multi-user.target

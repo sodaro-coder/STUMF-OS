@@ -1,0 +1,3 @@
+#!/bin/bash
+export PYTHONPATH=/usr/lib/stumf-os/qt:/usr/lib/stumf-os PYTHONDONTWRITEBYTECODE=1 QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+exec /usr/bin/python3 -m stumfos.basic

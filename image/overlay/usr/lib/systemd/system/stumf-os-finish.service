@@ -1,0 +1,12 @@
+[Unit]
+Description=Take the latest accounts, Wi-Fi and settings along to a waiting STUMF OS version
+ConditionKernelCommandLine=stumfos
+After=local-fs.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/true
+ExecStop=/usr/bin/stumf-os finish
+TimeoutStopSec=90
+[Install]
+WantedBy=multi-user.target

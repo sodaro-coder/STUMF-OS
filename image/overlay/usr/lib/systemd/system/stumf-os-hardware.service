@@ -1,0 +1,7 @@
+[Unit]
+Description=Check the PC's hardware and write the report
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os hardware-auto
+Nice=5
+TimeoutStartSec=10min

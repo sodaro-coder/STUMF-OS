@@ -1,0 +1,125 @@
+{
+ "about": "What comes next, ranked by impact twice, less risk and half the effort (each 1 to 5). kind: work, bug or improve; state: open, doing or done. The Engineering Center reads this file.",
+ "items": [
+  {
+   "id": "v3-on-image",
+   "kind": "work",
+   "title": "STUMF's own desktop on the finished image",
+   "why": "Public tests only see the spare desktop, because his code is private",
+   "impact": 5,
+   "risk": 1,
+   "effort": 2,
+   "state": "doing",
+   "area": "os",
+   "rank": 8.0
+  },
+  {
+   "id": "install-story",
+   "kind": "work",
+   "title": "The whole install story passes in a virtual machine",
+   "why": "Nothing goes on a PC before 19 starts in a row went as they should",
+   "impact": 5,
+   "risk": 1,
+   "effort": 3,
+   "state": "doing",
+   "area": "os",
+   "rank": 7.5
+  },
+  {
+   "id": "stick-beelink",
+   "kind": "work",
+   "title": "The USB stick on the Beelink",
+   "why": "The same check on the PC it's for, with its own drive locked",
+   "impact": 5,
+   "risk": 1,
+   "effort": 1,
+   "state": "open",
+   "area": "os",
+   "rank": 8.5
+  },
+  {
+   "id": "stick-laptop",
+   "kind": "work",
+   "title": "The USB stick on a real laptop",
+   "why": "A virtual machine proves nothing about Wi-Fi, sound or heat",
+   "impact": 5,
+   "risk": 1,
+   "effort": 2,
+   "state": "open",
+   "area": "os",
+   "rank": 8.0
+  },
+  {
+   "id": "first-release",
+   "kind": "work",
+   "title": "First tested pair published (V3's stable branch)",
+   "why": "The PC installs only a pair that was tested together",
+   "impact": 5,
+   "risk": 2,
+   "effort": 2,
+   "state": "open",
+   "area": "os",
+   "rank": 7.0
+  },
+  {
+   "id": "btrfs-check",
+   "kind": "improve",
+   "title": "A monthly read of the whole drive at night",
+   "why": "It finds damaged files while a good copy still exists",
+   "impact": 4,
+   "risk": 1,
+   "effort": 2,
+   "state": "open",
+   "area": "os",
+   "rank": 6.0
+  },
+  {
+   "id": "boot-time",
+   "kind": "improve",
+   "title": "Measure and shorten the start on a real drive",
+   "why": "Only emulated and stick starts were timed so far",
+   "impact": 3,
+   "risk": 1,
+   "effort": 2,
+   "state": "open",
+   "area": "os",
+   "rank": 4.0
+  },
+  {
+   "id": "memory-desktop",
+   "kind": "improve",
+   "title": "Less memory for STUMF's desktop",
+   "why": "About 116 MB; the picture buffers of the Holosphere are the largest part",
+   "impact": 3,
+   "risk": 2,
+   "effort": 3,
+   "state": "open",
+   "area": "os",
+   "rank": 2.5
+  },
+  {
+   "id": "fedora-45",
+   "kind": "improve",
+   "title": "Try the next Fedora in the lab as soon as it has a beta",
+   "why": "A move to a new Fedora has to pass the same story first",
+   "impact": 3,
+   "risk": 3,
+   "effort": 3,
+   "state": "open",
+   "area": "os",
+   "rank": 1.5
+  },
+  {
+   "id": "two-terminals",
+   "kind": "bug",
+   "title": "Two terminal programs in the app list",
+   "why": "QTerminal comes along with the file manager; one is enough",
+   "impact": 1,
+   "risk": 1,
+   "effort": 1,
+   "state": "done",
+   "area": "os",
+   "rank": 0.5
+  }
+ ]
+}

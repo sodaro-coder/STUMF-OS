@@ -1,0 +1,14 @@
+[Unit]
+Description=Lock STUMF OS's own system files (they change only through an update that can be undone)
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target greetd.service stumf-osd.service
+ConditionKernelCommandLine=stumfos
+ConditionPathIsMountPoint=!/usr
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/mount --bind /usr /usr
+ExecStart=/usr/bin/mount -o remount,bind,ro /usr
+[Install]
+WantedBy=sysinit.target

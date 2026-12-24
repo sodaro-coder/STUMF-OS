@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Check this PC
+Comment=Does everything in this PC work with STUMF OS? Sound, microphone, Wi-Fi, heat and drives, with a report
+Exec=stumf-os hardware
+Icon=computer
+Terminal=true
+Categories=System;
+Keywords=hardware;test;report;microphone;sound;

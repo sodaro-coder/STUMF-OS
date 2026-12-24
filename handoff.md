@@ -1,0 +1,84 @@
+# STUMF OS handoff: START HERE
+
+Read this first, every time, whichever AI you are. Update it in the same push as your work, so the next one can go on at once.
+
+## Two rules that decide everything else
+1. **One STUMF, one desktop, one brain.** STUMF OS is the PC under STUMF. The desktop is STUMF V3's own native app started with `--desktop`; the brain is his own server. Never build a second shell, assistant, memory or orchestrator here.
+2. **The owner's PC is the last step.** Everything is proven in a virtual machine, then from a USB stick, before anything touches the PC he uses. Nothing in this repository may change a real PC by itself, erase or resize an existing system, or overwrite his data.
+
+## What goes where
+| | |
+|---|---|
+| `image/` | what the system is made of: `packages.txt`, `overlay/` (files put on top of Fedora), `build.sh` (Fedora container -> tree), `pack.sh` (tree -> USB stick files, also what the installer uses) |
+| `stumfos/` | STUMF OS's own code, standard library only: startup menu and versions (`boot.py`), updates (`osupdate.py`, `v3.py`, `contract.py`, `manager.py`), undo points, admin helper (`daemon.py`, `policy.py`), checks, live stick, rescue |
+| `installer/` | puts it beside an existing Fedora on btrfs, and takes it off again |
+| `lab/` | the test machine: starts sticks and disks in QEMU with UEFI, runs a script inside, takes pictures |
+| `tests/` | quick tests with no virtual machine: `python3 -m unittest discover -s tests` |
+
+This repository is public while it's being tested: no keys, nothing personal, no STUMF V3 code. The full spec, its checklist and the compatibility map are in the private V3 repository under `docs/os/`.
+
+## How it works, in short
+* Fedora 44's packages, their signatures checked. Everything lives in one folder, `stumfos/`, at the top of the existing btrfs file system: `sys/<version>` (one read-only system each), `var`, `boot/`, `state.json`. No partition is made or changed.
+* The PC's own startup menu gets one extra line. A new version is on trial for two starts; if it isn't healthy, the menu goes back to the good one by itself.
+* `/home` is the PC's own, so STUMF, his memory and Tailscale's name are the same in both systems. Only one system runs at a time, so there's never a second STUMF.
+* STUMF works without asking except for money and passwords. Admin work goes through `stumf-osd`: everyday jobs are free, anything else runs in a box that can't reach a drive, a password or the startup menu, and the rest asks for the PC password.
+
+## Where it stands
+2026-12-24, 09:30 New York: the build of 09:10 passed all four starts. The replace story stopped for the same reason as the install one (no Python that opens locked keys), so both run again on the new build.
+The real STUMF passed 9 of 9 checks inside this system on an emulated PC with 2 GB (`tools/together/` in his private repository; GitHub gives that repository no more free minutes this month, so it can't run
+there). Laptops: closed on the battery it sleeps, on the charger it works on. Measured beside Fedora Workstation, Ubuntu and Mint: `docs/COMPARE.md`.
+
+2026-12-24, 09:10 New York: all four starts from a stick pass. The first full install story with 30 kinds of keys stopped, rightly, because no Python in reach could open locked keys
+on a Fedora without python3-cryptography: the system carries it now. The five other sizes of PC all started (down to 1.5 GB); Flathub and recording had too little room there, because only a fifth
+of the memory may hold new files on a stick: now 60%. STUMF himself inside this system on 1.5, 2 and 4 GB is tested from his private repository (`together.yml`). A failed story prints the guest's last 60 lines.
+
+2026-12-24, 08:40 New York: **`stumfos/carry.py` proves that every key and all of STUMF's data comes along.** Listed before the install (which stops when something can't be read), ticked off after the
+first good start, and nothing is erased before all of it matches (`space.all_there()`). The stories check it with `lab/fullstumf.py`. Also new: `inputs.py` (touchpad direction, three-finger tap, the two
+shortcuts; `stumf-os input`), the stick's clock beside Windows (`live.clock()`: read, never set) and `live-zone`.
+
+2026-12-24, 07:50 New York, first start on a real PC: the owner's laptop (4 GB, eMMC, Windows 11 inside, Ventoy stick with exFAT) started the try file, locked the PC's own drive and wrote its report.
+STUMF's desktop wasn't there because the stick held this repository's zip instead of STUMF.v2's. From the next file on, `live.bring()` finds his zip however it was put there, `/run/stumf-os/live-v3.json`
+holds the reason, and the plain desktop shows it with a Load STUMF button. The install story got through the power cut and the whole install for the first time; its second run was wrongly let through for the account "nobody".
+
+2026-12-24, 08:25 New York: **the file for trying is out**: release `try` (<https://github.com/sodaro-coder/STUMF-OS/releases/tag/try>), replaced by every
+build that starts well. The owner's order: laptop first, everything else as updates. Running or next:
+* both stories on the corrected build (install and replace); then `story.yml` publishes a `v...` release, then V3's `tools/release.py pair|check|publish`.
+* `sizes.yml` (five kinds of PC, one from before UEFI) and `compare.yml` (Fedora, Ubuntu, Mint) after the next good build. Then `docs/COMPARE.md`.
+* The typed login works (seen in the test machine); the lab lost a line it read too early, fixed in `lab/vm.py`.
+* Firmware for AMD, NVIDIA, Broadcom and new Intel radios is in since build 8f98498: before that such a laptop needs "simple graphics".
+* A question to Fedora's packages, or a job only GitHub's computers can do: push a script to branch `ask` (its workflow runs `ask.sh`).
+
+2026-12-24, 07:00 New York: **a build starts from an ordinary and from a Ventoy stick, Secure Boot off and on** (image run 12, all four). Every such build
+is handed out as the prerelease `try`: for looking only. The stick installs only when it carries `LiveOS/released.json`, put on after both stories
+passed (`image/seal.sh ... released`, story.yml publish). `compare.yml` (by hand) measures STUMF OS beside Fedora, Ubuntu and Mint.
+OPEN: in the story the password typed on the login screen didn't arrive (`05-first-start`).
+
+2026-12-24, 06:55 New York: STUMF can read the screen when asked (accessibility on for Chromium, `stumf-os eyes`, Super+W stops it); his answers get
+the processor first (`CPUWeight=300`); the login and lock screens show STUMF's sphere (one still picture, `/usr/share/stumf-os/login`).
+* The story's first full run (`lab/story-4`): 8 of 16 starts went as they should. Causes found: files in the image belonged to the builder's account
+  (sudo and the clock refused them); SELinux keeps rsync away from /etc/shadow, so updates couldn't carry settings over (`common.put()` now); the
+  power was cut too late in one test. The Ventoy report and the Secure Boot key steps are fixed too. Being tested again.
+2026-12-24, 04:55 New York: **making room and installing from the stick** are written; `tests/disk_space.py` proves the removing part on a real small btrfs
+drive (right things kept, the power gone at every phase, a damaged file, no room, a bent list). NOT PROVEN YET on a whole PC: `lab/story.py --replace`.
+* `stumfos/keep.py` finds what STUMF uses (his records name a place: kept; only a name: kept as unsure). `stumfos/space.py` looks, writes the owner's choice
+  down, checks and copies everything STUMF needs, removes, compares again. No partition moves: old Fedoras are folders of the same file system, another
+  system's partition is joined. It needs the owner's password typed on the PC (`sudo stumf-os space confirm`), three good starts and 24 hours on a real PC.
+* `stumfos/onto.py` (`stumf-os install-pc`, app "Install STUMF OS" on the stick): beside Fedora, or instead of everything. Offered only on a PC whose Fedora
+  holds the owner's STUMF, never on another one. Erasing begins after STUMF OS's first good start with the released STUMF answering (`onto.first`).
+* `STUMF-OS.iso` for a Ventoy stick (`lab/ventoy.sh`). Ventoy only finds the startup file when `EFI/BOOT/grub.cfg` names it plainly: `initrd /boot/...`.
+  Reports go to the stick's data part through `live.stick_files()`. Ventoy sticks are never offered for installing or wiping (`live.is_stick`).
+2026-12-24, 03:10 New York: **the image starts** in the test machine from a stick, ordinary and with Secure Boot on: login, network, firewall, admin
+helper, browser, windows, the PC's own drive locked (13 of 14 checks; the 14th asked the sound service too early). STUMF's own desktop isn't in
+that picture: V3 is private, so public tests show the plain fallback desktop. Pictures and logs of every run: branch `lab`.
+* `lab/story.py` + `lab/story/*.sh`: 16 starts of one disk laid out like the owner's Fedora (`lab/oldfedora.sh`): install, power cuts, updates, broken
+  systems, going back, remove. Workflow "Install beside Fedora", after every good image. NOT PASSED YET: that is the next job.
+  First run (2026-12-24): the power cut and "Fedora is unharmed" passed; the installer stopped itself because the old Fedora's kernel refuses labels of
+  programs it never had. Now those files are listed and labelled on the new system's first start by its own rules (`stumfos/labels.py`).
+* The stick checks the PC's hardware two minutes after it starts and saves `STUMF-OS-REPORT.txt` on itself (`stumfos/hardware.py`; the app "Check this PC"
+  adds sound, microphone and screen). It can also put a lost startup menu back (`stumf-os repair-pc`, in its repair menu). Both NOT PROVEN YET on a real PC.
+* `checks.yml`: unit tests, scripts, scanner and a key search on every push and daily. `image.yml` also runs every Sunday with Fedora's newest packages.
+* Docs: `docs/ARCHITECTURE.md` (and why not bootc), `docs/SECURITY.md`, `docs/RECOVERY.md`.
+* A stick with STUMF himself on it: copy the zip of GitHub's Download button for V3 beside the system's files (`live.unpack`). Never publish that zip.
+* A build that passes the story is published as a GitHub release (`story.yml`, job publish). V3's `tools/release.py pair` names that build in
+  `release/pair.json`, `check` tests both, `publish` moves V3's `stable` branch. The PC installs only that: `deploy/stumf_os.py` in V3.
+* `parts.yml` (by hand) puts the image on branch `img` in pieces, to run the real V3 on it where only git is reachable. Delete that branch afterwards.

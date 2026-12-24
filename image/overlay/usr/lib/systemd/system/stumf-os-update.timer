@@ -1,0 +1,8 @@
+[Unit]
+Description=Look for STUMF V3 and Fedora updates every 30 minutes (a look costs one small request)
+[Timer]
+OnBootSec=6min
+OnUnitInactiveSec=30min
+RandomizedDelaySec=3min
+[Install]
+WantedBy=timers.target

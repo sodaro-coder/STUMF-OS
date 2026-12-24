@@ -1,0 +1,14 @@
+[Unit]
+Description=Give new files the protection labels the system before this one didn't know
+DefaultDependencies=no
+After=local-fs.target
+Before=stumf-os-seal.service sysinit.target
+ConditionPathExists=/etc/stumf-os/labels-later
+ConditionKernelCommandLine=stumfos
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/stumf-os finish-labels
+TimeoutStartSec=10min
+[Install]
+WantedBy=sysinit.target

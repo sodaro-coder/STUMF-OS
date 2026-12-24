@@ -1,0 +1,12 @@
+[Unit]
+Description=On a stick: the right time zone, once the network is there
+ConditionKernelCommandLine=rd.live.image
+After=network-online.target stumf-os-live.service
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os live-zone
+Restart=on-failure
+RestartSec=20
+[Install]
+WantedBy=multi-user.target

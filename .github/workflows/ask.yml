@@ -1,11 +1,50 @@
-name: Hand out one build by hand
+name: Ask, the stories on one build
 on: {push: {branches: [ask]}}
-permissions: {contents: write, actions: read}
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ask-story
+  cancel-in-progress: false
 jobs:
-  ask:
+  story:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "Install, update, break, go back, remove", id: install, args: ""}
+          - {name: "From the stick, instead of everything", id: replace, args: "--replace"}
     steps:
       - uses: actions/checkout@v7
-      - env: {GH_TOKEN: "${{ github.token }}"}
-        run: bash ask.sh
+      - name: The build to test
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "51600293750"}
+        run: |
+          run="${RUN:-$(gh run list -w image.yml -b main -s success --limit 1 --json databaseId -q '.[0].databaseId')}"
+          gh run download "$run" -n stick -n build-info -D /tmp/dl
+          mkdir -p /tmp/built; find /tmp/dl -type f -exec mv -t /tmp/built {} +; ls -la /tmp/built
+      - name: Tools
+        run: sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools btrfs-progs >/dev/null 2>&1; sudo chmod 666 /dev/kvm; sudo modprobe btrfs
+      - uses: actions/cache@v5
+        id: old
+        with:
+          path: /tmp/old.img.zst
+          key: oldfedora-${{ hashFiles('lab/oldfedora.sh', 'lab/standin/**') }}
+      - name: A Fedora like the owner's
+        if: steps.old.outputs.cache-hit != 'true'
+        run: |
+          sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /tmp:/tmp -v /dev:/dev registry.fedoraproject.org/fedora:44 bash -ec '
+            dnf -y -q install btrfs-progs dosfstools e2fsprogs util-linux git-core policycoreutils systemd python3 >/dev/null 2>&1
+            /src/lab/oldfedora.sh /tmp/old.img'
+          sudo chown "$USER" /tmp/old.img; zstd -q -T0 -3 --sparse /tmp/old.img -o /tmp/old.img.zst; rm /tmp/old.img
+      - name: The story
+        run: |
+          zstd -q -d --sparse /tmp/old.img.zst -o /tmp/old.img
+          mkdir -p /tmp/stick && (cd /tmp/stick && unzip -q /tmp/built/stumf-os-usb.zip) && rm -rf /tmp/built
+          python3 -c "import sys;sys.path.insert(0,'lab');from pathlib import Path;import vm;vm.stick_image(Path('/tmp/stick'),Path('/tmp/stick.img'))"; rm -rf /tmp/stick
+          python3 lab/story.py --disk /tmp/old.img --stick /tmp/stick.img --out /tmp/story ${{ matrix.args }} 
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "story-${{ matrix.id }}", path: /tmp/story, retention-days: 14}

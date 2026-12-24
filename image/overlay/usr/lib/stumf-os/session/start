@@ -1,0 +1,16 @@
+#!/bin/bash
+# STUMF OS's desktop session: labwc (a small Wayland window manager) with STUMF's own desktop in it.
+[ -r /etc/profile ] && . /etc/profile
+export XDG_CURRENT_DESKTOP=labwc:wlroots XDG_SESSION_DESKTOP=stumf XDG_SESSION_TYPE=wayland
+export MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM="wayland;xcb" SDL_VIDEODRIVER="wayland,x11" _JAVA_AWT_WM_NONREPARENTING=1
+export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+# a PC without a usable graphics chip (or a virtual one) still gets a picture
+if [ ! -e /dev/dri/renderD128 ]; then export WLR_RENDERER=pixman WLR_RENDERER_ALLOW_SOFTWARE=1; fi
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/stumf-os/labwc"
+[ -r "$cfg/rc.xml" ] || cfg="$(/usr/bin/stumf-os input folder)"            # the system's own, with his touchpad, mouse and shortcuts in it
+[ -r "$cfg/rc.xml" ] || cfg=/etc/xdg/labwc
+systemctl --user reset-failed 2>/dev/null
+labwc -C "$cfg" -s /usr/lib/stumf-os/session/ready
+systemctl --user stop graphical-session.target stumf-os-session.target 2>/dev/null
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP 2>/dev/null
+exit 0

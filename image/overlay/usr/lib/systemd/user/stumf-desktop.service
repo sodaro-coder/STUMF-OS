@@ -1,0 +1,15 @@
+[Unit]
+Description=STUMF's desktop (his native app)
+PartOf=graphical-session.target
+After=stumf-os-session.target
+# only when three tries in two minutes didn't help (RestartMode=direct), and it goes away when STUMF's own is back
+OnFailure=stumf-desktop-basic.service
+Conflicts=stumf-desktop-basic.service
+StartLimitIntervalSec=120
+StartLimitBurst=3
+[Service]
+ExecStart=/usr/lib/stumf-os/session/desktop
+Restart=on-failure
+RestartMode=direct
+RestartSec=1
+Slice=session.slice

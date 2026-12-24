@@ -1,0 +1,5 @@
+[Unit]
+Description=A mouse was plugged in or taken out
+PartOf=graphical-session.target
+[Path]
+PathChanged=/dev/input

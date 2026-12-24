@@ -1,0 +1,7 @@
+[Unit]
+Description=The three-finger tap goes to STUMF only while there is no mouse
+StartLimitIntervalSec=0
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/sleep 1
+ExecStart=/usr/bin/stumf-os input apply

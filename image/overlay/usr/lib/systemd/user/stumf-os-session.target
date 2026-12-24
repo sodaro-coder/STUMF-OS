@@ -1,0 +1,5 @@
+[Unit]
+Description=The STUMF desktop session
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target stumf-desktop.service stumf-os-idle.service stumf-os-night.service stumf-os-input.path
+After=graphical-session-pre.target

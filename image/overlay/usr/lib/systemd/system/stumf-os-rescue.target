@@ -1,0 +1,6 @@
+[Unit]
+Description=STUMF OS repair mode
+Requires=multi-user.target stumf-os-rescue.service
+After=multi-user.target
+Conflicts=greetd.service
+AllowIsolate=yes

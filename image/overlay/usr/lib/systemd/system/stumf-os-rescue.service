@@ -1,0 +1,13 @@
+[Unit]
+Description=STUMF OS repair menu on the first screen
+After=systemd-user-sessions.service
+Conflicts=getty@tty1.service greetd.service
+[Service]
+ExecStart=/usr/bin/stumf-os rescue
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=journal
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+Restart=always

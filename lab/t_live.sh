@@ -1,0 +1,61 @@
+#!/bin/bash
+# Inside the guest, started from the stick: is this a working STUMF OS?
+. /run/lab/lib.sh
+wait_for 'systemctl is-active greetd' 90 && ok "the login service is up" || bad "the login service is up"
+wait_for 'pgrep -u stumf labwc' 90 && ok "the desktop session started" || bad "the desktop session started"
+t "no failed services" '[ -z "$(systemctl --failed --no-legend --plain)" ]'
+t "the admin helper answers" 'stumf-os status --json | grep -q "\"ok\": true"'
+t "more than half of the memory may hold new files" '[ $(df --output=size -k / | tail -1) -gt $(awk "/MemTotal/{print int(\$2/2)}" /proc/meminfo) ]'
+t "a closed laptop sleeps only on its battery" 'systemd-analyze cat-config systemd/logind.conf | grep -q "^HandleLidSwitchExternalPower=ignore"'
+t "SELinux is enforcing" '[ "$(getenforce)" = Enforcing ]'
+t "the network service runs" 'nmcli -t -f STATE general | grep -q connected'
+t "the internet is reachable" 'curl -fsS -m 20 -o /dev/null https://fedoraproject.org'
+t "tailscale's service runs and isn't signed in" 'systemctl is-active tailscaled && ! tailscale status >/dev/null 2>&1'
+wait_for 'as wpctl status | grep -q Audio' 30 && ok "the sound service answers" || bad "the sound service answers"
+t "the firewall is on" 'systemctl is-active firewalld'
+t "locked keys can be opened here" 'python3 -I -c "from cryptography.hazmat.primitives.ciphers.aead import AESGCM"'
+t "the small AI's program starts on this processor" '/usr/libexec/stumf-os/llama-server --version 2>&1 | grep -q version'
+as env WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 HOME=/home/stumf stumf-os record; sleep 6; as env WAYLAND_DISPLAY=wayland-0 HOME=/home/stumf stumf-os record; sleep 2
+t "the screen can be recorded" 'f=$(ls /home/stumf/Videos/*.webm | head -1); [ $(stat -c %s "$f") -gt 5000 ] && ffprobe -v error -show_entries stream=codec_name "$f" | grep -q vp8'
+as sh -c 'mkdir -p ~/.config/stumf-os; printf "[general]\ntemp-day=6500\ntemp-night=3800\nfade=0\ndawn-time=7:00\ndusk-time=20:00\nadjustment-method=wayland\n" >~/.config/stumf-os/night.ini; systemctl --user start stumf-os-night'; sleep 3
+t "the night light runs" 'as systemctl --user is-active stumf-os-night'; as sh -c 'systemctl --user stop stumf-os-night; rm ~/.config/stumf-os/night.ini'
+t "apps can be found on Flathub" 'as sh -c "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && timeout 200 flatpak search --user --columns=application LibreOffice" | grep -q org.libreoffice.LibreOffice'
+sleep 3
+say "@@shot live-desktop"; sleep 2
+t "a desktop is on the screen" 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service'
+if grep -q '"v3": true' /etc/stumf-os/install.json; then          # the Ventoy stick with STUMF's zip on it, in a PC whose clock Windows keeps in New York's time
+t "STUMF's zip on the stick was loaded" 'as systemctl --user is-active stumf && ls /home/stumf/stumf/STUMF.v2/launcher.py'
+t "the time zone is the one STUMF names" '[ "$(readlink -f /etc/localtime)" = /usr/share/zoneinfo/America/New_York ]'
+t "the clock was right before the network came" 'python3 -c "
+import json,time;u=float(open(\"/proc/uptime\").read().split()[0]);L=[json.loads(x) for x in open(\"/var/lib/stumf-os/history.jsonl\")]
+t=[x[\"t\"] for x in L if x[\"title\"].startswith(\"Started from\")][0];d=t-(time.time()-u);print(d);assert -30<d<300"'
+t "and is right now" 'python3 -c "
+import time,email.utils as e,urllib.request as r;h=r.urlopen(\"https://fedoraproject.org\").headers;d=e.parsedate_to_datetime(h[\"Date\"]).timestamp()+int(h.get(\"Age\") or 0)-time.time();print(d);assert abs(d)<20"'
+t "the PC's own clock still shows Windows' time" 'python3 -c "
+import subprocess,time;t=open(\"/sys/class/rtc/rtc0/since_epoch\").read();d=time.time()-int(t);print(d);assert abs(d-18000)<60"'
+else
+t "the plain desktop says why STUMF isn't loaded" 'grep -q "zip isn.t on the stick" /run/stumf-os/live-v3.json'
+t "STUMF is loaded when his zip comes later" 'as mkdir -p /home/stumf/Downloads && as python3 -c "import zipfile;z=zipfile.ZipFile(\"/home/stumf/Downloads/STUMF.v2-MAIN-BRANCH.zip\",\"w\");[z.writestr(\"S/\"+n,\"import time;time.sleep(9999)\") for n in (\"stumf.py\",\"launcher.py\")]" && as env PYTHONPATH=/usr/lib/stumf-os python3 -c "from stumfos import daemon as d;print(d.ask(\"load\",timeout=200))" | grep -q "True" && sleep 3 && as systemctl --user is-active stumf && ls /home/stumf/stumf/STUMF.v2/launcher.py'
+fi
+t "the PC's own clock is only read" '! grep -q "^rtcsync" /etc/chrony.conf && systemctl is-active chronyd'
+t "his logs can be read" 'as journalctl -b -q -o cat _SYSTEMD_USER_UNIT=stumf-desktop.service + USER_UNIT=stumf-desktop.service | grep -q .'
+t "the browser opens a page" 'as env HOME=/home/stumf timeout 90 chromium-browser --headless=new --dump-dom "data:text/html,<p id=x>hello-from-page</p>" 2>/dev/null | grep -q hello-from-page'
+t "a terminal opens as a window" 'as env WAYLAND_DISPLAY=wayland-0 stumf-os open terminal && sleep 6 && as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi foot'
+say "@@shot live-terminal"; sleep 2
+for d in $(lsblk -dnpo NAME,TYPE,TRAN | awk '$2=="disk" && $3!="usb" && $1!~/zram|loop|vda/ {print $1}'); do t "the PC's own drive $d is locked" "[ \$(blockdev --getro $d) = 1 ]"; done
+cat >/run/report.py <<'P'
+import sys;sys.path.insert(0,"/usr/lib/stumf-os")
+from stumfos import live
+print("the stick is", live.stick_drive(), "| Ventoy:", live.by_ventoy(), "| on the PC:", live.pc())
+with live.stick_files() as d: print((d/"STUMF-OS-REPORT.txt").read_text())
+P
+plain=$(python3 -I /run/report.py 2>/dev/null | grep -c "Ventoy: False")      # a stick written straight from the .iso can only be read
+[ "$plain$(findmnt -no FSTYPE /run/initramfs/live)" = 1iso9660 ] || t "the hardware report is written on the stick" 'stumf-os hardware-auto --short >/dev/null && python3 -I /run/report.py | grep -q "HARDWARE REPORT"'
+python3 -I /run/report.py 2>/dev/null | tee -a "$L"
+t "the stick is known, so nothing is ever installed on it" 'python3 -I /run/report.py | grep -q "the stick is /dev/sd"'
+printf '1\n' | stumf-os install-pc >/run/i 2>&1; t "a PC without his STUMF isn't offered an install" 'grep -q "isn.t on this PC, so STUMF OS isn.t installed here" /run/i'; tail -3 /run/i | tee -a "$L"
+systemd-analyze time | tee -a "$L"; free -m | tee -a "$L"
+say "failed: $(systemctl --failed --no-legend --plain | tr '\n' ';')"
+as journalctl --user -b --no-pager -p warning | tail -25
+journalctl -b --no-pager -p err | grep -v 'Bluetooth\|kvm\|RAPL' | tail -25
+finish

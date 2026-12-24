@@ -1,0 +1,15 @@
+[Unit]
+Description=STUMF OS admin helper (does a fixed list of admin jobs for STUMF, with rules and a log)
+After=dbus.socket
+[Service]
+Type=notify
+ExecStart=/usr/bin/stumf-os daemon
+Restart=on-failure
+RestartSec=2
+RuntimeDirectory=stumf-os
+RuntimeDirectoryPreserve=yes
+StateDirectory=stumf-os
+MemoryMax=300M
+ProtectClock=no
+[Install]
+WantedBy=multi-user.target
