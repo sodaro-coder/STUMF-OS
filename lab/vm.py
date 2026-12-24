@@ -47,7 +47,8 @@ class VM:
             shutil.copy(next(p for p in ([fw / "OVMF_VARS_4M.ms.fd"] if secure else [fw / "OVMF_VARS_4M.fd", fw / "OVMF_VARS.fd"]) if p.exists()), vf)
         w, h = size.split("x")
         # the Beelink's N5095 has no AVX, so the test machine has none either: programs take the same paths here as there
-        a = ["qemu-system-x86_64", "-machine", "q35,smm=on" if secure else "q35", "-m", str(mem), "-smp", str(cpus), *(["-enable-kvm", "-cpu", "host,avx=off,avx2=off"] if kvm else ["-accel", "tcg,thread=multi", "-cpu", "max,avx=off,avx2=off"]),
+        # (a whole older model, not the host's with AVX struck out: what builds on AVX would still be promised, and the kernel dies of it)
+        a = ["qemu-system-x86_64", "-machine", "q35,smm=on" if secure else "q35", "-m", str(mem), "-smp", str(cpus), *(["-enable-kvm", "-cpu", "Westmere,+movbe,+rdrand"] if kvm else ["-accel", "tcg,thread=multi", "-cpu", "max,avx=off,avx2=off,fma=off"]),
              "-drive", f"if=pflash,format=raw,unit=0,readonly=on,file={code}", "-drive", f"if=pflash,format=raw,unit=1,file={vf}",
              "-device", f"virtio-vga,xres={w},yres={h}", "-display", "none", "-device", "qemu-xhci,id=x", "-device", "usb-kbd", "-device", "usb-tablet", "-device", "virtio-rng-pci",
              "-audiodev", "none,id=a0", "-device", "intel-hda", "-device", "hda-duplex,audiodev=a0",
