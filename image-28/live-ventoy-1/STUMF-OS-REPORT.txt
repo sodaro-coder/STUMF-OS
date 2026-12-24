@@ -1,10 +1,10 @@
 STUMF OS HARDWARE REPORT
-2026-12-24 08:30, version f44-20261224-1320
+2026-12-24 14:20, version f44-20261224-1910
 This is a virtual machine (kvm). It proves nothing about a real PC.
 No problems found.
 
-OK       Computer: QEMU Standard PC (Q35 + ICH9, 2009), Westmere E56xx/L56xx/X56xx (Nehalem-C), 4 threads, 3.8 GB memory
-OK       How it started: UEFI, Secure Boot off
+OK       Computer: QEMU Standard PC (Q35 + ICH9, 2009), Westmere E56xx/L56xx/X56xx (Nehalem-C), 4 threads, 3.7 GB memory
+OK       How it started: UEFI, Secure Boot on
 OK       The system on the stick: every file is whole, started through Ventoy
 LOOK     Start time: the start isn't finished yet
 OK       Graphics: virtio-pci, with help from the graphics chip; screens: Virtual-1 1920x1080
@@ -16,13 +16,13 @@ NOT HERE  Bluetooth: no adapter found
 OK       Sound: speakers or HDMI: found; microphone: found
 NOT HERE  Camera: none found
 OK       PC's own drive: QEMU HARDDISK, 9 GB: the drive says it's healthy, read-only while the stick runs
-OK       USB stick: QEMU HARDDISK, 8 GB, reads 1339 MB/s
+OK       USB stick: QEMU HARDDISK, 8 GB, reads 1671 MB/s
 LOOK     PC's own drive: drive, 0 GB: the drive doesn't say how it is, read-only while the stick runs
 NOT HERE  Heat: this PC shows no temperature
-LOOK     Missing drivers: [    4.228002] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
-LOOK     Complaints from the hardware: virt/tdx: TDX not supported by the host platform | [33B blob data]
+LOOK     Missing drivers: [    3.969383] stumf systemd[1]: systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082
+LOOK     Complaints from the hardware: virt/tdx: TDX not supported by the host platform
 LOOK     Sound from the speakers: not tried yet: open "Check this PC"
 LOOK     Microphone: not tried yet: open "Check this PC"
 LOOK     Screen, keyboard and touchpad: not tried yet: open "Check this PC"
 
-Memory: 848 MB in use of 3892
+Memory: 837 MB in use of 3812
