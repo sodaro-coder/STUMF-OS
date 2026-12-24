@@ -1,4 +1,5 @@
 """STUMF V3 on the stick: GitHub's own zip is unpacked, and anything else is left alone."""
+import os
 import tempfile
 import unittest
 from unittest import mock
@@ -23,6 +24,15 @@ class Released(unittest.TestCase):
                 self.assertFalse(live.released())
                 f.write_text('{"version": "f44-20261224-1200"}')
                 self.assertTrue(live.released())
+
+
+class TwoZips(unittest.TestCase):
+    def test_the_newest_download_wins(self):
+        with tempfile.TemporaryDirectory() as t:
+            for i, n in enumerate(("STUMF.v2-MAIN-BRANCH (1).zip", "STUMF.v2-MAIN-BRANCH.zip", "Another.zip")):
+                (Path(t) / n).write_bytes(b"x")
+                os.utime(Path(t) / n, (1000 + i, 1000 + i))
+            self.assertEqual([x.name for x in live.packs(Path(t))], ["STUMF.v2-MAIN-BRANCH.zip", "STUMF.v2-MAIN-BRANCH (1).zip", "Another.zip"])
 
 
 class Clock(unittest.TestCase):

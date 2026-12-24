@@ -213,7 +213,7 @@ def unpack(pack: Path, app: Path, inner: bool = False) -> None:
 
 
 def packs(at: Path) -> List[Path]:
-    """Everything under `at` that may be STUMF V3, the likeliest first: zips and his unzipped folder, at the top or up to two folders down."""
+    """Everything under `at` that may be STUMF V3, the likeliest and newest first: zips and his unzipped folder, at the top or up to two folders down."""
     out: List[Path] = []
 
     def look(d: Path, deep: int) -> None:
@@ -229,7 +229,13 @@ def packs(at: Path) -> List[Path]:
             if x.is_dir() and not x.is_symlink() and not x.name.startswith((".", "$", "System Volume")):
                 look(x, deep - 1)
     look(at, 2)
-    return sorted(out, key=lambda x: (0 if "stumf" in x.name.lower() else 1, len(x.parts), x.name))
+
+    def age(x: Path) -> float:                 # the newest download first, when an older one is still there
+        try:
+            return -x.stat().st_mtime
+        except OSError:
+            return 0.0
+    return sorted(out, key=lambda x: (0 if "stumf" in x.name.lower() else 1, len(x.parts), age(x), x.name))
 
 
 def bring(app: Path) -> str:
