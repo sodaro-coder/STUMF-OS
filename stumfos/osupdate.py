@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
 from . import boot, labels, pkg
-from .common import RUN, VAR, Stop, must, note, only_one, read_json, redact, run, settings, write_json
+from .common import RUN, VAR, Stop, must, note, put, only_one, read_json, redact, run, settings, write_json
 
 NEW = RUN / "new"
 KEEP_ETC = ["passwd", "passwd-", "group", "group-", "shadow", "shadow-", "gshadow", "gshadow-", "subuid", "subgid", "hostname", "localtime", "adjtime", "machine-id", "vconsole.conf",
@@ -70,19 +70,17 @@ def carry(new: Path, old: Path = Path("/")) -> None:
         a, b = old / "etc" / x, new / "etc" / x
         if not os.path.lexists(a):
             continue
-        b.parent.mkdir(parents=True, exist_ok=True)
-        must("rsync", "-aAX", *(["--delete"] if a.is_dir() and not a.is_symlink() else []), f"{a}/" if a.is_dir() and not a.is_symlink() else a, f"{b}/" if a.is_dir() and not a.is_symlink() else b,
-             why="The settings couldn't be carried over")
+        put(a, b, "The settings couldn't be carried over", fresh=True)
 
 
 def layer(new: Path, src: Path) -> str:
     """STUMF OS's own files from a checked-out copy of its repository, put in the same way the image build does it."""
     if not (src / "image/overlay").is_dir() or not (src / "stumfos/boot.py").is_file():
         raise Stop("The STUMF OS files aren't complete.")
-    must("rsync", "-aAX", "--no-owner", "--no-group", "--chown=0:0", f"{src}/image/overlay/", f"{new}/", why="The STUMF OS files couldn't be put in")
+    put(src / "image/overlay", new, "The STUMF OS files couldn't be put in", as_root=True)
     lib = new / "usr/lib/stumf-os"
-    must("rsync", "-a", "--delete", "--chown=0:0", "--exclude=__pycache__", f"{src}/stumfos/", f"{lib}/stumfos/", why="The STUMF OS files couldn't be put in")
-    must("rsync", "-a", "--delete", "--chown=0:0", "--exclude=__pycache__", f"{src}/installer/", f"{lib}/installer/", why="The STUMF OS files couldn't be put in")
+    put(src / "stumfos", lib / "stumfos", "The STUMF OS files couldn't be put in", fresh=True, as_root=True)
+    put(src / "installer", lib / "installer", "The STUMF OS files couldn't be put in", fresh=True, as_root=True)
     for p in [new / "usr/bin/stumf-os", *(lib / "shims").iterdir(), *(lib / "session").iterdir()]:
         os.chmod(p, 0o755)
     for p in (new / "etc/sudoers.d").iterdir():
@@ -193,7 +191,7 @@ def build(src: Optional[Path] = None, os_commit: str = "", why: str = "", packag
             if c:
                 raise Stop(c)
             # what new packages expect in /var, without touching anything that is there
-            must("rsync", "-aAX", "--ignore-existing", f"{root}/var/", f"{d.base}/var/", why="The new system's folders couldn't be added")
+            put(root / "var", d.base / "var", "The new system's folders couldn't be added", only_new=True)
             os.sync()
             if run("btrfs", "device", "stats", "-c", d.top).stdout != st.stdout:
                 raise Stop("The drive reported damage while the update was written, so it isn't used.")

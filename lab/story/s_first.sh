@@ -10,16 +10,16 @@ stumf_up 200 && ok "STUMF runs by himself before anybody logs in" || bad "STUMF 
 t "it's the same STUMF with the same memory" 'grep -c . /home/tester/.stumf/starts.log | grep -qv "^0" && grep -q stumfos /home/tester/.stumf/starts.log'
 t "Tailscale has the same name" 'grep -q same-name-everywhere /var/lib/tailscale/tailscaled.state && systemctl is-active tailscaled'
 t "Wi-Fi is known" 'nmcli -t -f NAME connection | grep -qx HomeWifi'
-t "time zone and name" '[ "$(hostname)" = oldbox ] && [ "$(readlink -f /etc/localtime)" = /usr/share/zoneinfo/America/New_York ]'
+t "time zone and name" '[ "$(uname -n)" = oldbox ] && [ "$(readlink -f /etc/localtime)" = /usr/share/zoneinfo/America/New_York ]'
 t "every new file has its protection label, also those the old Fedora didn't know" '[ ! -e /etc/stumf-os/labels-later ] && o=$(restorecon -nRv /usr /var/lib/containers) && echo "$o" | head -3 >&2 && [ -z "$o" ]'
 t "the system files are locked" '! touch /usr/x 2>/dev/null && ! touch /usr/lib/stumf-os/x 2>/dev/null'
 t "SELinux is enforcing" '[ "$(getenforce)" = Enforcing ]'
 wait_for 'grep -q "stumf_good=f" <(stumf-os status --json; mount LABEL=fedora -o subvolid=5 /mnt 2>/dev/null; cat /mnt/root/../stumfos/state.json 2>/dev/null)' 5
 wait_for '! systemctl is-active stumf-os-check || systemctl show stumf-os-check -p ActiveState | grep -q "inactive\|failed"' 500
 stumf-os health | tee -a $L | grep -q '"ok": true' && ok "every start check passed" || bad "every start check passed"
-say "@@type correct horse"; sleep 1; say "@@keys ret"
+journalctl -u greetd --no-pager | tail -5 | tee -a $L; say "@@type correct horse"; sleep 4; say "@@shot typed"; sleep 1; say "@@keys ret"
 wait_for 'pgrep -u tester labwc' 60 && ok "he can log in on the screen" || bad "he can log in on the screen"
-sleep 12; say "@@shot desktop"; sleep 2
+journalctl -u greetd --no-pager | tail -12 | tee -a $L; sleep 12; say "@@shot desktop"; sleep 2
 t "a desktop is up" 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service'
 . /run/lab/admin.sh 2>/dev/null || true
 mkdir -p /run/b; mount /dev/sda2 /run/b; cat /run/b/grub2/stumf-os.env | tr -d '#' | tee -a $L; t "it's the good version now" 'tr -d "#" </run/b/grub2/stumf-os.env | grep -q "^stumf_good=f"'; umount /run/b

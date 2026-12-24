@@ -78,7 +78,12 @@ def is_stick(d: Dict[str, Any]) -> bool:
 
 
 def by_ventoy() -> bool:
-    return run("findmnt", "-n", "-o", "SOURCE", STICK).stdout.strip().startswith("/dev/mapper/ventoy") if STICK.is_dir() else False
+    """Ventoy gives its image file to the system as a mapped device with its own name, whatever path it was mounted by."""
+    try:
+        n = os.stat(STICK).st_dev
+        return Path(f"/sys/dev/block/{os.major(n)}:{os.minor(n)}/dm/name").read_text().startswith("ventoy")
+    except OSError:
+        return False
 
 
 @contextmanager

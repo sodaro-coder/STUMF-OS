@@ -26,7 +26,8 @@ python3 -m pip -q install --no-deps --target "$qt" --require-hashes --only-binar
 "$here/image/slim_qt.sh" "$qt"
 
 step "STUMF OS"
-cp -a "$here/image/overlay/." "$root/"
+# everything belongs to the system, not to whoever checked this out, and Fedora's folders keep their own owner and rights
+tar -C "$here/image/overlay" --owner=0 --group=0 -cf - . | tar -C "$root" --no-overwrite-dir -xpf -
 mkdir -p "$root/usr/lib/stumf-os/stumfos"
 cp "$here"/stumfos/*.py "$root/usr/lib/stumf-os/stumfos/"
 cp -r "$here/installer" "$root/usr/lib/stumf-os/installer"
@@ -55,6 +56,8 @@ echo stumf >"$root/etc/hostname"
 ln -sf ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 
 touch "$root/etc/.updated" "$root/var/.updated"      # nothing left to rebuild at the first start
+if [ -n "$(find "$root" -xdev \( -uid +999 -o -gid +999 \) ! -uid 65534 -print -quit)" ]; then echo "files that belong to nobody on this system:"; find "$root" -xdev \( -uid +999 -o -gid +999 \) | head; exit 1; fi
+if [ "$(stat -c %u:%g "$root" "$root/etc" "$root/usr" "$root/etc/sudoers.d" | sort -u)" != 0:0 ]; then echo "the system's folders aren't its own"; exit 1; fi
 step "first-start files (initramfs)"
 for d in dev proc sys; do mount --rbind "/$d" "$root/$d"; done
 trap 'for d in dev proc sys; do umount -R -l "$root/$d" 2>/dev/null || true; done' EXIT

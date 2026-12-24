@@ -65,6 +65,23 @@ def must(*cmd: Any, why: str, **kw: Any) -> str:
     return r.stdout
 
 
+def put(src: Any, dst: Any, why: str, fresh: bool = False, as_root: bool = False, only_new: bool = False) -> None:
+    """Copy a file or a whole folder onto another place with everything it carries. `fresh`: what is there now goes first. `as_root`: the files
+    belong to the system, whoever they belonged to, and a folder that is there already keeps its own owner and rights. `only_new`: nothing that
+    exists is touched. (Not rsync: SELinux gives that program a corner of its own, where it may not read the accounts.)"""
+    src, dst = Path(src), Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if fresh and os.path.lexists(dst):
+        must("rm", "-rf", "--", dst, why=why)
+    if as_root:
+        dst.mkdir(parents=True, exist_ok=True)
+        r = subprocess.run(["bash", "-c", 'set -o pipefail; tar -C "$1" --owner=0 --group=0 --exclude=__pycache__ -cf - . | tar -C "$2" --no-overwrite-dir -xpf -', "put", str(src), str(dst)], capture_output=True, text=True, errors="replace")
+        if r.returncode:
+            raise Stop(f"{why} ({r.stderr.strip()[-300:]})")
+        return
+    must("cp", "-a", *(["--update=none"] if only_new else ["--remove-destination"]), "-T", src, dst, why=why, timeout=3600)
+
+
 def read_json(f: Any, default: Any = None) -> Any:
     try:
         return json.loads(Path(f).read_text(encoding="utf-8"))

@@ -1,4 +1,5 @@
 . /run/lab/lib.sh
+export HOME=/root
 [ -d /home/tester ] && OWNER=tester; export OWNER
 S=/home/tester/.lab; mkdir -p $S         # what one start wants the next to know (in the home folder, which both systems share)
 inos() { grep -q ' stumfos=' /proc/cmdline; }

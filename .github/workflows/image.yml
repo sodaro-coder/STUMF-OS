@@ -99,7 +99,7 @@ jobs:
       matrix:
         include:
           - {name: "ordinary PC", args: "", keys: "25 ret,6 ret"}
-          - {name: "Secure Boot on", args: "--secure", keys: "20 ret,3 ret,3 down,1 ret,3 ret,3 ret,3 down,1 ret,3 down,1 ret,3 ret,30 ret,6 ret,8"}
+          - {name: "Secure Boot on", args: "--secure", keys: "20 ret,3 ret,3 down,1 ret,3 ret,3 down,1 down,1 down,1 ret,3 down,1 ret,3 down,1 ret,3 ret,30 ret,6 ret,8"}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
