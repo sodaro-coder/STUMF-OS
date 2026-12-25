@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=Folders, drives and the trash
+Exec=stumf-os desk files %f
+Icon=stumf-files
+MimeType=inode/directory;
+StartupWMClass=stumf-files
+NoDisplay=true
+Categories=System;FileManager;

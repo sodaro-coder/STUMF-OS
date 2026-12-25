@@ -25,6 +25,7 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-25 11:40 New York, files, sticks and films.** `udisks2` (no USB stick could be opened without it) and `mpv` (no player was there); `etc/xdg/mimeapps.list` sends folders to STUMF's own explorer (`stumf-files.desktop` -> `stumf-os desk files FOLDER`), pictures, films, text and PDF to programs that are in the system; bigger window buttons in the `Stumf` theme. v0.1.0-b2638e58 passed everything and is the fallback for the next pair.
 - **2026-12-25 10:45 New York, why the Beelink went back to the password.** Its text login said "failed to create cairo scaled font ... Noto Serif 12, file not found" and "no fonts are available" (labwc ends then). The home folder is shared with the old
   Fedora, and so was `~/.cache/fontconfig`; STUMF OS's font folders say 1970 (the image's files all do), and for such a folder fontconfig takes any list as current. Fedora's list names fonts that aren't here. Same words on a test PC with a list like
   that. Repair: a list of its own (`etc/fonts/fonts.conf` in the overlay, `osupdate.own_fonts()` for every new system and the install). `fix` does the same on an installed f44-20261225-0101. The practice Fedora

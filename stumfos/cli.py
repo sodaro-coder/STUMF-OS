@@ -18,6 +18,7 @@ HELP = """stumf-os COMMAND
   install NAME...       add a program from Fedora, with an undo point (sudo); remove NAME... takes it off
   undo-points           copies of the home folder; `find FILE` shows older versions, `bring POINT FILE` brings one back
   open NAME [FILE]      start an app: open browser, open terminal, open files
+  desk files [FOLDER]   the file explorer
   eyes [off|on]         stop STUMF from looking at the screen, or let him again (Super+W does both)
   health | bench | security      check, measure, look at the locks
   hardware              does everything in this PC work? sound, microphone, Wi-Fi, heat, drives; writes a report
@@ -192,7 +193,10 @@ def main(argv: Any = None) -> int:
 
     def desk() -> int:
         from .desk import send
-        d = send(r[0] if r else "home", **({"page": r[1]} if len(r) > 1 else {}))
+        if r[:1] == ["files"]:                               # a folder from any program, or the explorer where it was left
+            d = send("page", page="files", **({"path": os.path.abspath(r[1].removeprefix("file://"))} if len(r) > 1 and r[1] else {}))
+        else:
+            d = send(r[0] if r else "home", **({"page": r[1]} if len(r) > 1 else {}))
         if d.get("error"):
             print(d["error"], file=sys.stderr)
             return 1

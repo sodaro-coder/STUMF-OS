@@ -150,6 +150,7 @@ python3-pip
 nodejs
 nodejs-npm
 ffmpeg-free
+mpv                           # plays films and music (a double click in Files)
 aria2
 ripgrep
 bubblewrap
@@ -170,6 +171,7 @@ grub2-tools
 grub2-tools-minimal
 efibootmgr
 exfatprogs
+udisks2                       # opens and ejects USB sticks and other drives without a password (starts only when it's asked)
 erofs-utils
 fuse3
 pciutils

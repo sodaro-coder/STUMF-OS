@@ -7,7 +7,13 @@ window.active.label.text.color: #e6f6fb
 window.inactive.label.text.color: #6d8b98
 window.active.button.unpressed.image.color: #8fdcef
 window.inactive.button.unpressed.image.color: #456371
-window.titlebar.padding.height: 5
+window.titlebar.padding.height: 2
+window.titlebar.padding.width: 4
+window.button.width: 40
+window.button.height: 30
+window.button.spacing: 2
+window.button.hover.bg.color: #1f6f8899
+window.button.hover.bg.corner-radius: 8
 menu.items.bg.color: #061219
 menu.items.text.color: #dff4fb
 menu.items.active.bg.color: #0d3a4b

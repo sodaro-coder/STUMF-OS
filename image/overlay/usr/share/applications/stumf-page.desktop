@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=STUMF
+Comment=A screen of STUMF in a window of its own
+Exec=stumf-os desk home
+Icon=stumf
+NoDisplay=true
