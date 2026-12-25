@@ -39,6 +39,13 @@ class HalfAnInstall(unittest.TestCase):
                 self.assertEqual(onto.finished(top), there)
 
 
+class Login(unittest.TestCase):
+    def test_nothing_of_the_old_fedora_runs_before_the_desktop(self):
+        here = Path(__file__).resolve().parent.parent
+        for t in ((here / "image/overlay/etc/greetd/config.toml").read_text(), (here / "stumfos/live.py").read_text()):
+            self.assertIn("source_profile = false", t)        # a ~/.profile that names a missing file would end the login without a word
+
+
 class TwoZips(unittest.TestCase):
     def test_the_newest_download_wins(self):
         with tempfile.TemporaryDirectory() as t:

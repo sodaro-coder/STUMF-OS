@@ -394,7 +394,7 @@ def setup() -> int:
     clock()
     run("chown", "-R", f"{USER}:{USER}", home)
     run("restorecon", "-RF", home)
-    write_text("/etc/greetd/config.toml", f'[terminal]\nvt = 1\n[default_session]\ncommand = "/usr/lib/stumf-os/session/greeter"\nuser = "greetd"\n'
+    write_text("/etc/greetd/config.toml", f'[general]\nsource_profile = false\n[terminal]\nvt = 1\n[default_session]\ncommand = "/usr/lib/stumf-os/session/greeter"\nuser = "greetd"\n'
                f'[initial_session]\ncommand = "/usr/lib/stumf-os/session/start"\nuser = "{USER}"\n')
     Path("/var/lib/systemd/linger").mkdir(parents=True, exist_ok=True)
     (Path("/var/lib/systemd/linger") / USER).touch()

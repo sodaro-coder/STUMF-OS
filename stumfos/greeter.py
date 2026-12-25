@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QPushButton, QWid
 from .common import INSTALL, read_json
 
 ART = Path(os.environ.get("STUMF_LOGIN_ART", "/usr/share/stumf-os/login"))   # painted by STUMF V3's native/art.py (--sphere), fonts included
+WHY = Path("/run/stumf-session/why")                                         # left by session/start
 HORIZON = .741                                                               # where the floor starts in that picture
 
 
@@ -97,6 +98,12 @@ class Screen(QWidget):
         t.start(5000)
         self.tick()
         self.pw.setFocus()
+        try:                                 # the desktop ended right after the last login: say why, once
+            t = WHY.read_text(errors="replace").strip()
+            if t and time.time() - WHY.stat().st_mtime < 60:
+                self.say("The desktop couldn't start: " + "".join(c for c in t if c.isprintable())[-140:])
+        except OSError:
+            pass
 
     def tick(self) -> None:
         self.clock.setText(time.strftime("%-I:%M"))
