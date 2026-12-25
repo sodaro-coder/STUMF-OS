@@ -25,6 +25,9 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-25 01:35 New York, branch `beelink-checks`.** The first install on the real PC sat on "3/5" for a long time: `Keep.away()` went through all of STUMF's records, backups too, on one core and without a word. Test PCs hold little data, so it never
+  showed. Now places that are plainly STUMF's own aren't looked up on the drive one by one (records full of paths: 1.3 to 23 MB/s), the backups are left out of that step, it says a percentage, and a copy that was cut off is never taken for a whole one
+  (`.half`). 750 made-up home folders give the same lists as before. 433 MB of such records take 22 s. **Before the next release, install on a test PC with gigabytes of records.**
 - **2026-12-24 22:50 New York, branch `beelink-checks`.** The first start on the real PC worked (UEFI, Secure Boot off, through Ventoy, graphics, Wi-Fi, cable, Bluetooth). It showed: no sound and no microphone, a heat test that failed
   (`ConnectionResetError`: Python 3.14 starts helpers in a new way, now `fork`), and two false alarms (a skipped systemd unit whose name matched, the maker's ACPI tables). "Check this PC" now plays two notes on every way out until one is heard
   and keeps that one (`stumfos/pcsound.py`, the same file as in V3), and names only what matters; a new speaker starts at 60%. Tried in a virtual PC with two sound cards. **Not on `main` yet:** a push there replaces the release `next`, the file

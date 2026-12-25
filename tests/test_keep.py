@@ -9,6 +9,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from stumfos import keep
 
@@ -137,6 +138,41 @@ class Away(unittest.TestCase):
             (home / "stumf-from-fedora/srv/list.csv").write_text("newer")               # a second time changes nothing he has by now
             keep.bring_away(L, old, home, "/home/aj", new, os.getuid())
             self.assertEqual((home / "stumf-from-fedora/srv/list.csv").read_text(), "newer")
+
+    def test_a_copy_that_was_cut_off_is_never_taken_for_a_whole_one(self):
+        with tempfile.TemporaryDirectory() as t:
+            old, new, home = Path(t, "old"), Path(t, "new"), Path(t, "home/aj")
+            for f in ("a", "b"):
+                (old / "opt/tool").mkdir(parents=True, exist_ok=True)
+                (old / "opt/tool" / f).write_text(f)
+            new.mkdir()
+            home.mkdir(parents=True)
+            L = [{"path": "/opt/tool", "size": 2}]
+            with mock.patch.object(keep, "run", side_effect=lambda *a, **k: (Path(a[-1]).mkdir(parents=True), Path(a[-1], "a").write_text("a"), mock.Mock(returncode=124))[2] if a[0] == "cp" else mock.Mock(returncode=0)):
+                self.assertEqual(keep.bring_away(L, old, home, "/home/aj", new, os.getuid()), ["/opt/tool"])
+            self.assertFalse((home / "stumf-from-fedora/opt/tool").exists())
+            self.assertEqual(keep.bring_away(L, old, home, "/home/aj", new, os.getuid()), [])
+            self.assertEqual(sorted(os.listdir(home / "stumf-from-fedora/opt")), ["tool"])
+            self.assertEqual(sorted(os.listdir(home / "stumf-from-fedora/opt/tool")), ["a", "b"])
+
+    def test_a_lot_of_records_is_read_quickly_and_says_how_far_it_is(self):
+        with tempfile.TemporaryDirectory() as t:
+            h = Path(t, "home/aj")
+            (h / ".stumf").mkdir(parents=True)
+            (h / "stumf").mkdir()
+            (h / "stumf-backups").mkdir()
+            words = " and then the mail to the roofer was saved as a draft for later" * 4
+            for d in (h / ".stumf/a.jsonl", h / ".stumf/b.jsonl"):
+                d.write_text("".join(f'{{"text": "opened ~/stumf/STUMF.v2/core/x{i}.py{words}"}}\n' for i in range(6000)))
+            (h / "stumf-backups/old.txt").write_text("/opt/old-tool")
+            said, looked = [], []
+            k = keep.Keep(h, "/home/aj", Path(t), say=said.append)
+            real, clock = k._exists, iter(range(0, 10 ** 6, 6))
+            k._exists = lambda raw: (looked.append(raw), real(raw))[1]
+            with mock.patch.object(keep.time, "time", side_effect=lambda: next(clock)):
+                k.away()
+            self.assertEqual(looked, [])                       # his own code, 6,000 times: not looked for on the drive once
+            self.assertRegex(said[-1], r": 50%$")
 
 
 class RealData(unittest.TestCase):

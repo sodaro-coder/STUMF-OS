@@ -20,6 +20,7 @@ import tempfile
 import stat
 import time
 import urllib.parse
+import zlib
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
@@ -90,10 +91,13 @@ def bring_away(L: Iterable[Dict[str, Any]], old: Path, home: Path, as_: str, new
             continue
         if not os.path.lexists(b):
             b.parent.mkdir(parents=True, exist_ok=True)
-            if run("cp", "-a", "--reflink=auto", "-T", a, b).returncode:
+            part = b.with_name(b.name + ".half")              # a whole copy gets the real name, so one that was cut off is never taken for it
+            shutil.rmtree(part) if part.is_dir() and not part.is_symlink() else part.unlink(missing_ok=True)
+            if run("cp", "-a", "--reflink=auto", "-T", a, part, timeout=6 * 3600).returncode:
                 bad.append(p)
                 continue
-            run("chown", "-Rh", f"{uid}:", b)
+            run("chown", "-Rh", f"{uid}:", part)
+            os.rename(part, b)
         if p.startswith(("/opt/", "/srv/", "/usr/local/", "/data/")) and not os.path.lexists(c):
             try:
                 c.parent.mkdir(parents=True, exist_ok=True)
@@ -144,7 +148,25 @@ class Keep:
         self._stop = re.compile(rb"[" + STOP + rb"]")
         h = re.escape(self.as_.encode())
         self._path = re.compile(rb"(?:file://)?(?:" + h + rb"|/var" + h + rb"|~|\$HOME|\$\{HOME\}|%h)/([^" + STOP + rb"]{1,400})")
+        self._tops = self._listing()
         self._out = re.compile(rb"(?<![\w/.~-])(?:" + b"|".join(re.escape(x.encode()) for x in OUTSIDE) + rb")[^" + STOP + rb"\s,;:)\]}]{1,300}")
+
+    def _listing(self) -> List[str]:
+        try:
+            return os.listdir(self.home)
+        except OSError:
+            return []
+
+    def _skip(self, raw: bytes) -> bool:
+        """Is it plain from the first name alone that this place is STUMF's own, or isn't there? Nearly everything his records name is, and
+        looking on the drive for each one, shortened word by word, is what takes the time."""
+        if b"%" in raw or b".." in raw or b"//" in raw or raw[:1] in b"/.":
+            return raw.startswith(b".stumf/") and b"%" not in raw and b".." not in raw and ".stumf" in self._tops
+        a, cut, _ = raw.partition(b"/")
+        t = a.decode("utf-8", "surrogateescape")
+        if cut and t in self._tops:
+            return self._own(t)
+        return not any(t.startswith(x) for x in self._tops)
 
     # ---- STUMF's own places -----------------------------------------------------------------------------------------------------------------
     def _rel(self, p: str) -> str:
@@ -234,6 +256,8 @@ class Keep:
             if k in self._seen:
                 continue
             self._seen[k] = None
+            if self._skip(raw):
+                continue
             rel = self._exists(raw)
             if rel and not self._own(rel):
                 self._found(rel, why, strong)
@@ -295,7 +319,7 @@ class Keep:
                         break
                     self.scan(rest + b, why, kind)
                     rest = b[-LAP:]
-        except EOFError:
+        except (EOFError, zlib.error):
             return
         except OSError as e:
             if e.errno == 5 or isinstance(e, gzip.BadGzipFile) is False and e.errno not in (None, 2, 13, 40):
@@ -338,10 +362,7 @@ class Keep:
         ext = sorted({k.rsplit(b".", 1)[1] for k in self._by_name if re.fullmatch(rb"[a-z0-9]{1,8}", k.rsplit(b".", 1)[1])}, key=len, reverse=True)
         self._named = re.compile(rb"(?i)\.(?:" + (b"|".join(ext) or b"\0") + rb")(?![a-z0-9])")
         self.say("Reading STUMF's records for every place they name.")
-        for p, kind in self.sources():
-            for f in _walk(p):
-                if _worth(f):
-                    self.read(f, kind)
+        self._read_all((), "Reading STUMF's records for every place they name")
         for r in self.extra:
             if r and os.path.lexists(self.home / r):
                 self.used[r] = "you added it"
@@ -353,12 +374,21 @@ class Keep:
                 "used": [self._item(r, w) for r, w in sorted(self.used.items()) if not r.startswith(".")], "unsure": [self._item(r, w) for r, w in sorted(unsure.items())],
                 "remove": [self._item(r, "") for r in remove], "outside": [{"path": p, "why": w, "size": _size(self.root / p.lstrip("/"))} for p, w in sorted(self.outside.items())], "damaged": sorted(set(self.damaged))}
 
+    def _read_all(self, but: Iterable[str], what: str) -> None:
+        """Every file of his that can name a place, and every few seconds how far it is."""
+        L = [(f, kind) for p, kind in self.sources() if p.name not in but for f in _walk(p) if _worth(f)]
+        n = [_size(f) for f, _k in L]
+        total, done, t = sum(n) or 1, 0, time.time()
+        for (f, kind), m in zip(L, n):
+            if time.time() - t > 5:
+                t = time.time()
+                self.say(f"{what}: {100 * done // total}%")
+            self.read(f, kind)
+            done += m
+
     def away(self) -> List[Dict[str, Any]]:
         """Only the files outside the home folder that STUMF names: for the install, which takes them along."""
-        for p, kind in self.sources():
-            for f in _walk(p):
-                if _worth(f):
-                    self.read(f, kind)
+        self._read_all(("stumf-backups", "stumf-from-fedora"), "Looking through STUMF's files for what he uses elsewhere on this PC")      # an older copy names nothing he uses now
         return [{"path": p, "why": w, "size": _size(self.root / p.lstrip("/"))} for p, w in sorted(self.outside.items())]
 
     def _item(self, r: str, why: str) -> Dict[str, Any]:
