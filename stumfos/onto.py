@@ -46,6 +46,13 @@ def _sub(e: Dict[str, str]) -> str:
     return m.group(1) if m else ""
 
 
+def finished(top: Path) -> bool:
+    """Is there a STUMF OS on that drive that got as far as the startup menu? What a stopped install left behind isn't one: the next install
+    clears it away. Nor is one that never started well. The list of systems is written in the last step."""
+    s = (read_json(top / "stumfos/state.json", {}) or {}).get("systems") or {}
+    return any((top / "stumfos/sys" / v).is_dir() and x.get("state") != "failed" for v, x in s.items())
+
+
 def find() -> List[Dict[str, Any]]:
     """Fedoras on this PC's own drives that hold the owner's STUMF. Every drive is still read-only while this looks."""
     out, at = [], RUN / "look"
@@ -72,7 +79,7 @@ def find() -> List[Dict[str, Any]]:
                                 out.append({"drive": d["path"], "model": (d.get("model") or "drive").strip(), "size": int(d["size"]), "name": space._os_name(at / r), "btrfs_uuid": x["uuid"], "boot_uuid": b["dev"][5:],
                                             "grub_dir": "grub2", "root_subvol": r, "home_subvol": hs, "home_target": "/home", "var_subvol": _sub(t.get("/var") or {}) or r, "var_target": "/var" if t.get("/var") else "/",
                                             "user": u, "uid": int(ids[0][2]), "home_path": f"/home/{u}", "home_at": str(AT / "home" / u), "used": (at / r / "var/log/lastlog").stat().st_mtime if (at / r / "var/log/lastlog").exists() else 0,
-                                            "installed": bool((at / "stumfos/sys").is_dir() and any((at / "stumfos/sys").iterdir()))})
+                                            "installed": finished(at)})
             finally:
                 run("umount", at)
     return sorted(out, key=lambda i: -i["used"])

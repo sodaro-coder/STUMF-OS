@@ -10,7 +10,16 @@ cfg="${XDG_CONFIG_HOME:-$HOME/.config}/stumf-os/labwc"
 [ -r "$cfg/rc.xml" ] || cfg="$(/usr/bin/stumf-os input folder)"            # the system's own, with his touchpad, mouse and shortcuts in it
 [ -r "$cfg/rc.xml" ] || cfg=/etc/xdg/labwc
 systemctl --user reset-failed 2>/dev/null
-labwc -C "$cfg" -s /usr/lib/stumf-os/session/ready
+# what it says goes to the system's log. When it ends right after it started, a plainer way is tried once, and the login screen says why
+why=/run/stumf-session/why; rm -f "$why"; log="$(mktemp -p "${XDG_RUNTIME_DIR:-/tmp}" labwc.XXXX)"; t=$SECONDS
+labwc -C "$cfg" -s /usr/lib/stumf-os/session/ready > >(tee "$log" | systemd-cat -t stumf-session) 2>&1; r=$?
+if [ $r != 0 ] && [ $((SECONDS - t)) -lt 15 ]; then
+  echo "the desktop ended with code $r after $((SECONDS - t)) seconds, trying the plain way" | systemd-cat -t stumf-session -p err
+  t=$SECONDS
+  WLR_RENDERER=pixman WLR_RENDERER_ALLOW_SOFTWARE=1 WLR_DRM_NO_ATOMIC=1 labwc -C /etc/xdg/labwc -s /usr/lib/stumf-os/session/ready > >(tee "$log" | systemd-cat -t stumf-session) 2>&1; r=$?
+  sleep .5; [ $r != 0 ] && [ $((SECONDS - t)) -lt 15 ] && { grep -i "error\|fail\|unable\|could not" "$log" || tail -1 "$log"; } | tail -1 | cut -c1-160 >"$why"
+fi
+rm -f "$log"
 systemctl --user stop graphical-session.target stumf-os-session.target 2>/dev/null
 systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP 2>/dev/null
 exit 0

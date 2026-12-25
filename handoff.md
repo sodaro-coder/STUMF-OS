@@ -25,7 +25,22 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
-- **2026-12-25 09:55 New York.** Installed on the real PC, but after the password the password screen came straight back. `fix` at the top of this repository is for that first installed version: the password screen closes completely before the desktop starts, the
+- **2026-12-25 10:10 New York.** The owner has installed, so `beelink-checks` is merged and builds the next version. Before it goes out as an update: the stories, an install of the exact sealed file on a test PC with gigabytes of records, the update from
+  f44-20261225-0101 to it, and a login after it. Then `tools/release.py pair`, `check`, `publish`. Waiting on his word whether `fix` brought him in.
+- **2026-12-25 09:00 New York, branch `beelink-checks`.** The first real install went through overnight, but the password screen comes straight back after the password. Cause not known yet; waiting for the words on his screen (Ctrl+Alt+F3, text login,
+  `/usr/lib/stumf-os/session/start`). Found on the way: greetd runs `~/.profile` before the desktop, and one line in it that names a missing file ends the login without a word; switched off here. `session/start` now keeps what the window manager says
+  (`journalctl -t stumf-session`), tries a plainer way once when it ends within 15 seconds, and the login screen shows the reason. Second fault: greetd ends the login screen's script, but its labwc stayed behind after
+  every login, still holding the displays; `session/greeter` now takes it along. For the installed first version there is `fix` on `main` (both faults, only /etc/greetd and one file in /etc/profile.d; `fix undo`).
+- **2026-12-25 02:10 New York, branch `beelink-checks`.** Stopping the stick's install in step 3 is clean (3 s, drive closed, startup menu unchanged), but with 173b065f the next try was refused: "STUMF OS is on this PC already". `onto.find()` took any folder in
+  `stumfos/sys` for an installed system. Now only one that reached the startup menu and didn't fail counts (`onto.finished`), and the installer clears the rest as it always did when started from Fedora. For sticks with 173b065f there is `again` on `main`.
+- **2026-12-25 01:35 New York, branch `beelink-checks`.** The first install on the real PC sat on "3/5" for a long time: `Keep.away()` went through all of STUMF's records, backups too, on one core and without a word. Test PCs hold little data, so it never
+  showed. Now places that are plainly STUMF's own aren't looked up on the drive one by one (records full of paths: 1.3 to 23 MB/s), the backups are left out of that step, it says a percentage, and a copy that was cut off is never taken for a whole one
+  (`.half`). 750 made-up home folders give the same lists as before. 433 MB of such records take 22 s. **Before the next release, install on a test PC with gigabytes of records.**
+- **2026-12-24 22:50 New York, branch `beelink-checks`.** The first start on the real PC worked (UEFI, Secure Boot off, through Ventoy, graphics, Wi-Fi, cable, Bluetooth). It showed: no sound and no microphone, a heat test that failed
+  (`ConnectionResetError`: Python 3.14 starts helpers in a new way, now `fork`), and two false alarms (a skipped systemd unit whose name matched, the maker's ACPI tables). "Check this PC" now plays two notes on every way out until one is heard
+  and keeps that one (`stumfos/pcsound.py`, the same file as in V3), and names only what matters; a new speaker starts at 60%. Tried in a virtual PC with two sound cards. **Not on `main` yet:** a push there replaces the release `next`, the file
+  that's on the owner's stick; merge when he has installed.
+- **2026-12-25 09:30 New York.** Installed on the real PC, but after the password the password screen came straight back. `fix` at the top of this repository is for that first installed version: the password screen closes completely before the desktop starts, the
   old Fedora's `~/.profile` isn't run at login, and what the desktop says is kept (`journalctl -t stumf-session`). Tried on an installed test PC broken by such a `~/.profile`: two logins, nothing left behind, `fix undo`. Whether that is the cause on the real PC
   isn't known yet. The real repair is on branch `beelink-checks`.
 - **2026-12-25 02:10 New York.** `again` at the top of this repository clears away a half-made system after an install from the stick was stopped or failed: the file 173b065f refuses the next try otherwise. It stops when STUMF OS ever reached the startup menu. Tested on that

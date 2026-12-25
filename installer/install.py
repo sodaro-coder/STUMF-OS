@@ -142,7 +142,7 @@ def copy_same(src: Path, dst: Path) -> None:
         return
     dst.parent.mkdir(parents=True, exist_ok=True)
     folder = src.is_dir() and not src.is_symlink()
-    must("cp", "-a", "--remove-destination", *([f"{src}/.", dst] if folder and dst.is_dir() else [src, dst]), why=f"{src} couldn't be copied")
+    must("cp", "-a", "--remove-destination", *([f"{src}/.", dst] if folder and dst.is_dir() else [src, dst]), timeout=3600, why=f"{src} couldn't be copied")
 
 
 def fstab(i: Dict[str, Any], efi: Dict[str, str]) -> str:
@@ -212,6 +212,7 @@ class Install:
             drop(self.d.path(v), "An earlier try couldn't be cleaned up")
         if (self.d.base / "var").exists():
             drop(self.d.base / "var", "An earlier try couldn't be cleaned up")
+        (self.d.base / "state.json").unlink(missing_ok=True)
 
     def copy(self) -> Path:
         b = self.d.base
@@ -258,7 +259,7 @@ class Install:
         """What STUMF uses outside the home folder (a voice in /opt, for one). Nothing is taken away from the old Fedora."""
         from stumfos import keep
         home = Path(self.u.pw_dir)
-        L = keep.Keep(home, self.u.pw_dir).away()
+        L = keep.Keep(home, self.u.pw_dir, say=lambda t: say("3/5 " + t)).away()
         bad = keep.bring_away(L, Path("/"), home, self.u.pw_dir, new, self.u.pw_uid)
         if L:
             say(f"{len(L) - len(bad)} of STUMF's files outside the home folder come along.")

@@ -28,7 +28,7 @@ class Report(unittest.TestCase):
         h.ANSWERS.write_text(json.dumps({"sound": "yes", "mic": "quiet", "screen": "rm -rf", "evil": "x"}))
         t = h.text(D)
         self.assertIn("OK       Sound from the speakers: works", t)
-        self.assertIn("PROBLEM  Microphone: records only silence", t)
+        self.assertIn("PROBLEM  Microphone: heard only silence", t)
         self.assertIn("1 problem found", t)
         self.assertNotIn("rm -rf", t)
 
@@ -60,9 +60,43 @@ class Report(unittest.TestCase):
                 f.write_text("[{")
                 self.assertIsNone(h.answer_times())
 
-    def test_tone_and_loudness(self):
-        h.tone(self.d / "a.wav")
-        self.assertGreater(h.loudness(self.d / "a.wav"), 1000)
+    def test_the_heat_test_has_a_name_and_runs(self):
+        with mock.patch.object(h, "temperature", return_value=50.0), mock.patch.object(h.bench, "throttled", return_value=0):
+            self.assertEqual(h.heat(1)[1], "ok")
+        with mock.patch.object(h, "heat", side_effect=ConnectionResetError()), mock.patch.object(h, "wifi", return_value=None), mock.patch.object(h, "internet", return_value=None):
+            r = h.auto(0)["rows"]
+        self.assertIn(("Heat", "look", "couldn't be checked (ConnectionResetError)"), r)
+        self.assertNotIn("lambda", str(r))
+
+    def test_what_every_such_kernel_says_is_no_alarm(self):
+        """The lines of the first start on the real PC, 2026-12-24."""
+        err = ["virt/tdx: TDX not supported by the host platform", "ACPI BIOS Error (bug): Could not resolve symbol [\\_SB.UBTC.RUCC], AE_NOT_FOUND (20260408/psargs-365)",
+               "ACPI Error: Aborting method \\_SB.PC00.XHCI.RHUB.HS03._PLD due to previous error (AE_NOT_FOUND) (20260408/psparse-543)"]
+        log = [*err, "systemd-boot-clear-sysfail.service - Clear SysFail Entry If The Boot Is Successful skipped, unmet condition check ConditionPathExists=/sys/firmware/efi/efivars/LoaderEntrySysFail-4a67b082"]
+
+        def fake(*a, **_k):
+            self.assertIn("_TRANSPORT=kernel", a)
+            return mock.Mock(stdout="\n".join(err if "-p" in a else log))
+        with mock.patch.object(h, "run", fake):
+            self.assertEqual([x[1] for x in h.kernel_words()], ["ok", "ok"])
+            err += ["iwlwifi 0000:00:14.3: no suitable firmware found!", "ata1.00: failed command: READ FPDMA QUEUED 11", "ata1.00: failed command: READ FPDMA QUEUED 12"]
+            log += ["iwlwifi 0000:00:14.3: Direct firmware load for iwlwifi-QuZ-a0-hr-b0-77.ucode failed with error -2"]
+            d, k = h.kernel_words()
+        self.assertEqual(d[:2], ("Drivers", "look"))
+        self.assertIn("iwlwifi-QuZ", d[2])
+        self.assertTrue(k[2].startswith("2 complaints"), k[2])
+
+    def test_he_is_asked_about_every_way_out(self):
+        ways = [{"id": "c|hdmi-output-0", "name": "HDMI", "there": True}, {"id": "c|hdmi-output-1", "name": "TV (HDMI)", "there": True}, {"id": "c|hp", "name": "Headphones", "there": False}]
+        for said, sound, tried in ((["n", "y"], "yes", 2), (["n", "n", "n"], "no", 3), (["", "", ""], "skip", 3)):
+            got, played = {}, []
+            with mock.patch.object(h.pcsound, "sockets", return_value=ways), mock.patch.object(h.pcsound, "test", lambda _s, _k, i: played.append(i)), mock.patch("builtins.input", side_effect=said), mock.patch("builtins.print"):
+                h.ask_sound(got)
+            self.assertEqual((got["sound"], len(played)), (sound, tried))
+        h.ANSWERS.write_text(json.dumps({"sound": "yes", "sound_on": "TV (HDMI)\r\nPROBLEM $(x)", "mic": "none"}))
+        t = h.text(D)
+        self.assertIn("OK       Sound from the speakers: works: TV (HDMI)PROBLEM (x)", t)
+        self.assertIn("NOT HERE  Microphone: nothing to try", t)
 
 
 if __name__ == "__main__":

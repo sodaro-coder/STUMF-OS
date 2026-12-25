@@ -111,7 +111,7 @@ class Setup(QWidget):
             self.lines = d.get("lines") or []
         elif k == "work":
             self.working = True
-            self.wait("Installing STUMF OS", "Keep the PC switched on. A few minutes.")
+            self.wait("Installing STUMF OS", "Keep the PC switched on. With a lot of data it can take an hour.")
         elif k in ("done", "stop"):
             self.end(k == "done", str(d.get("t") or ""))
 

@@ -3,6 +3,10 @@
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" PYTHONPATH=/usr/lib/stumf-os/qt:/usr/lib/stumf-os PYTHONDONTWRITEBYTECODE=1
 export QT_QPA_PLATFORM=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1 XCURSOR_THEME=Adwaita
 if /usr/bin/python3 -c 'import PySide6.QtWidgets' 2>/dev/null; then
-  labwc -C /usr/share/stumf-os/labwc-greeter -s "/usr/bin/python3 -m stumfos.greeter" && exit 0
+  labwc -C /usr/share/stumf-os/labwc-greeter -s "/usr/bin/python3 -m stumfos.greeter" & w=$!
+  # after the password greetd ends this script, and starts the desktop as soon as it's gone. The window manager has to be gone before that:
+  # it used to stay behind, one more after every login, still holding the displays
+  trap 'trap "" TERM; kill $w 2>/dev/null; for i in {1..40}; do kill -0 $w 2>/dev/null || exit 0; sleep .1; done; kill -9 $w; exit 0' TERM INT HUP
+  wait $w && exit 0
 fi
 exec agreety --cmd /usr/lib/stumf-os/session/start

@@ -26,6 +26,26 @@ class Released(unittest.TestCase):
                 self.assertTrue(live.released())
 
 
+class HalfAnInstall(unittest.TestCase):
+    def test_only_one_that_reached_the_startup_menu_counts(self):
+        from stumfos import onto
+        with tempfile.TemporaryDirectory() as t:
+            top = Path(t)
+            self.assertFalse(onto.finished(top))
+            (top / "stumfos/sys/f44-20260101-0101").mkdir(parents=True)          # stopped while it was copying or testing
+            self.assertFalse(onto.finished(top))
+            for state, there in (("", True), ("good", True), ("failed", False)):
+                (top / "stumfos/state.json").write_text('{"systems": {"f44-20260101-0101": {"how": "install", "state": "%s"}}}' % state)
+                self.assertEqual(onto.finished(top), there)
+
+
+class Login(unittest.TestCase):
+    def test_nothing_of_the_old_fedora_runs_before_the_desktop(self):
+        here = Path(__file__).resolve().parent.parent
+        for t in ((here / "image/overlay/etc/greetd/config.toml").read_text(), (here / "stumfos/live.py").read_text()):
+            self.assertIn("source_profile = false", t)        # a ~/.profile that names a missing file would end the login without a word
+
+
 class TwoZips(unittest.TestCase):
     def test_the_newest_download_wins(self):
         with tempfile.TemporaryDirectory() as t:

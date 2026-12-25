@@ -5,6 +5,10 @@
 set -euo pipefail
 s="$(realpath "$1")"; out="$(realpath "$2")"
 rm -f "$s/LiveOS/released.json"
+# a file for trying says so where it's picked: on its first menu (and in Apps, stumfos/apps.py)
+can="Try STUMF OS (this PC's own drive isn't touched)"; cannot="Try STUMF OS (this file is only for trying, it can't install)"
+find "$s" -name grub.cfg -exec sed -i "s/$cannot/$can/" {} +
+[ "${3:-}" = released ] || find "$s" -name grub.cfg -exec sed -i "s/$can/$cannot/" {} +
 if [ "${3:-}" = released ]; then
   python3 - "$s/LiveOS" <<'P'
 import hashlib, json, sys
