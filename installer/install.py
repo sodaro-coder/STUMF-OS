@@ -212,6 +212,7 @@ class Install:
             drop(self.d.path(v), "An earlier try couldn't be cleaned up")
         if (self.d.base / "var").exists():
             drop(self.d.base / "var", "An earlier try couldn't be cleaned up")
+        (self.d.base / "state.json").unlink(missing_ok=True)
 
     def copy(self) -> Path:
         b = self.d.base

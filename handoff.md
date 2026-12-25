@@ -25,6 +25,8 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-25 02:10 New York, branch `beelink-checks`.** Stopping the stick's install in step 3 is clean (3 s, drive closed, startup menu unchanged), but with 173b065f the next try was refused: "STUMF OS is on this PC already". `onto.find()` took any folder in
+  `stumfos/sys` for an installed system. Now only one that reached the startup menu and didn't fail counts (`onto.finished`), and the installer clears the rest as it always did when started from Fedora. For sticks with 173b065f there is `again` on `main`.
 - **2026-12-25 01:35 New York, branch `beelink-checks`.** The first install on the real PC sat on "3/5" for a long time: `Keep.away()` went through all of STUMF's records, backups too, on one core and without a word. Test PCs hold little data, so it never
   showed. Now places that are plainly STUMF's own aren't looked up on the drive one by one (records full of paths: 1.3 to 23 MB/s), the backups are left out of that step, it says a percentage, and a copy that was cut off is never taken for a whole one
   (`.half`). 750 made-up home folders give the same lists as before. 433 MB of such records take 22 s. **Before the next release, install on a test PC with gigabytes of records.**
