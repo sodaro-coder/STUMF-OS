@@ -32,7 +32,8 @@ def updates(refresh: bool = False) -> Dict[str, Any]:
     a = ["dnf5", "-q", "--exclude=grubby"] + (["--refresh"] if refresh else [])
     r = run(*a, "check-upgrade", timeout=900)
     if r.returncode not in (0, 100):
-        return {"error": redact(r.stderr.strip()[-300:]) or "Fedora's servers didn't answer."}
+        off = re.search(r"Could not resolve|Couldn't connect|Failed to connect|timed out|unreachable|Curl error \((6|7|28)\)", r.stderr)
+        return {"error": "Fedora's servers didn't answer. It looks again by itself." if off else redact(r.stderr.strip()[-300:]) or "Fedora's servers didn't answer."}
     names = [ln.split() for ln in r.stdout.splitlines() if len(ln.split()) == 3 and "." in ln.split()[0]]
     s = run(*a, "advisory", "list", "--security", "--available", timeout=900)
     sec = {ln.split()[-3].rsplit("-", 2)[0] for ln in s.stdout.splitlines() if re.search(r"\b(Critical|Important)\b", ln) and len(ln.split()) >= 4}
