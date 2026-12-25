@@ -51,19 +51,26 @@ PASS and useradd evil asks for the password
 PASS and stumf-os space confirm asks for the password
 PASS the installer opens as a window
 @@shot installer
+PASS DrabScan reads a folder and finds a file in it
+PASS DrabScan opens as a window
+@@shot drabscan
+PASS Tailscale gives this laptop its sign-in, on the owner's button
+PASS the way to his STUMF opens as a window
+@@shot connect
+PASS Tailscale keeps its keys in memory on the stick
 Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
 Please try again later.
 Hint: Use 'systemctl list-jobs' to see active jobs
                total        used        free      shared  buff/cache   available
-Mem:            1950         650          68         153        1550        1300
-Swap:            974          42         932
+Mem:            1950         644          82         143        1531        1306
+Swap:            974          91         883
 failed: 
 No journal files were found.
 -- No entries --
-Dec 24 11:25:43 stumf kernel: virt/tdx: TDX not supported by the host platform
-Dec 24 11:25:47 stumf alsactl[875]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
-Dec 24 11:25:49 stumf dbus-broker-launch[873]: Activation request for 'org.freedesktop.home1' failed.
-Dec 24 11:25:55 stumf systemd[1046]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-Dec 24 11:26:17 stumf systemd[1046]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-44 checks, 0 failed
+Dec 24 17:40:41 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 24 17:40:45 stumf alsactl[868]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 24 17:40:46 stumf dbus-broker-launch[866]: Activation request for 'org.freedesktop.home1' failed.
+Dec 24 17:40:51 stumf systemd[1029]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+Dec 24 17:41:18 stumf systemd[1029]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+49 checks, 0 failed
 @@done ok
