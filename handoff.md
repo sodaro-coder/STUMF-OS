@@ -25,6 +25,11 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-24 22:50 New York, branch `beelink-checks`.** The first start on the real PC worked (UEFI, Secure Boot off, through Ventoy, graphics, Wi-Fi, cable, Bluetooth). It showed: no sound and no microphone, a heat test that failed
+  (`ConnectionResetError`: Python 3.14 starts helpers in a new way, now `fork`), and two false alarms (a skipped systemd unit whose name matched, the maker's ACPI tables). "Check this PC" now plays two notes on every way out until one is heard
+  and keeps that one (`stumfos/pcsound.py`, the same file as in V3), and names only what matters; a new speaker starts at 60%. Tried in a virtual PC with two sound cards. **Not on `main` yet:** a push there replaces the release `next`, the file
+  that's on the owner's stick; merge when he has installed.
+
 - **2026-12-24 20:15 New York.** The rehearsal beside Fedora passes too, with the way back. 086e011 passed its starts and the replace story, but the beside story failed one check: `status` showed no systems. A real fault in `boot.disk()`: all programs shared one mount, and whoever finished first took it away from the others (old code: 3 of 4 programs at once fail; now none). Every process has its own mounts now, counted, and notes in `state.json` and the menu's settings are changed under a lock (`tests/test_drive.py`). This push's build is the one for the Beelink once both stories pass; then `tools/release.py pair` in V3.
 
 - **2026-12-24 19:25 New York.** The rehearsal is through: old STUMF on the old PC, stick, instead of everything, first start, sudden power cut, second start. STUMF OS starts by itself, the old STUMF becomes the paired version with his own changes merged, all keys and data match, the other systems and unused files go only after that, he signs in and STUMF's desktop is there. 968c10e passed its five starts and the replace story (the beside story was still running). This push only takes away a note that failed at every sign-in and wrong closing words; its build is the one to pair for the Beelink.

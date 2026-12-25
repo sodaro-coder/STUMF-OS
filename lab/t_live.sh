@@ -12,6 +12,12 @@ t "the network service runs" 'nmcli -t -f STATE general | grep -q connected'
 t "the internet is reachable" 'curl -fsS -m 20 -o /dev/null https://fedoraproject.org'
 t "tailscale's service runs and isn't signed in" 'systemctl is-active tailscaled && ! tailscale status >/dev/null 2>&1'
 wait_for 'as wpctl status | grep -q Audio' 30 && ok "the sound service answers" || bad "the sound service answers"
+sleep 3; as python3 -I -c 'import sys; sys.path.insert(0,"/usr/lib/stumf-os")
+from stumfos import hardware as h, pcsound as p
+for x in p.sockets(h._sh,"speaker"): p.test(h._sh,"speaker",x["id"]); assert [y["id"] for y in p.sockets(h._sh,"speaker") if y["on"]]==[x["id"]]; print(x["name"])
+print("MIC",[p.test(h._sh,"mic",x["id"])["text"] for x in p.sockets(h._sh,"mic")])' >/tmp/snd 2>&1
+t "every way out for sound can be picked and tested" 'grep -q "^MIC" /tmp/snd || { cat /tmp/snd; false; }'
+t "a new speaker can be heard: 60%" 'as wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q "0.60"'
 t "the firewall is on" 'systemctl is-active firewalld'
 t "locked keys can be opened here" 'python3 -I -c "from cryptography.hazmat.primitives.ciphers.aead import AESGCM"'
 t "the small AI's program starts on this processor" '/usr/libexec/stumf-os/llama-server --version 2>&1 | grep -q version'

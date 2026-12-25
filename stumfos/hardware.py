@@ -13,15 +13,12 @@ import math
 import multiprocessing
 import os
 import re
-import struct
 import sys
-import tempfile
 import time
-import wave
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
-from . import bench, live, smallai
+from . import bench, live, pcsound, smallai
 from .common import RUN, memory, note, only_one, read_json, run, temperature, write_json, write_text
 
 OUT = RUN / "hardware.json"
@@ -112,10 +109,22 @@ def bluetooth() -> Row:
     return ("Bluetooth", "ok", "adapter found") if any(Path("/sys/class/bluetooth").glob("hci*")) else ("Bluetooth", "none", "no adapter found")
 
 
+def screens_with_sound() -> List[str]:
+    """The displays that say they take sound over HDMI, by the name they give. Many monitors have no speakers and still say so."""
+    out = []
+    for f in sorted(Path("/proc/asound").glob("card*/eld*")):
+        d = dict(re.findall(r"^(\w+)\s+(.+?)\s*$", _read(f), re.M))
+        if d.get("eld_valid") == "1" and d.get("sad_count", "0") != "0":
+            out.append(d.get("monitor_name") or "a display")
+    return out
+
+
 def sound() -> Row:
-    pcm = _read("/proc/asound/pcm")
-    out, mic = "playback" in pcm, "capture" in pcm
-    return "Sound", "ok" if out and mic else "look" if out or mic else "bad", f"speakers or HDMI: {'found' if out else 'not found'}; microphone: {'found' if mic else 'not found'}"
+    pcm, cards = _read("/proc/asound/pcm"), _read("/proc/asound/cards")
+    out, mic, tv = "playback" in pcm, "capture" in pcm, screens_with_sound()
+    analog = any("playback" in ln and not re.search(r"hdmi|displayport", ln, re.I) for ln in pcm.splitlines())
+    ways = [f"HDMI to {', '.join(tv)}" if tv else "", "headphones or speakers with a cable" if analog else "", "USB" if "USB-Audio" in cards else ""]
+    return "Sound", "ok" if out else "bad", (f"can go to: {'; '.join(w for w in ways if w) or 'HDMI, but no display takes sound now'}" if out else "no way out found") + ("; there is a socket for a microphone" if mic else "; no socket for a microphone")
 
 
 def camera() -> Row:
@@ -169,7 +178,8 @@ def heat(seconds: int = 60) -> Row:
     if before is None:
         return "Heat", "none", "this PC shows no temperature"
     until = time.time() + seconds
-    ps = [multiprocessing.Process(target=_spin, args=(until,), daemon=True) for _ in range(os.cpu_count() or 1)]
+    ctx = multiprocessing.get_context("fork")                 # Python 3.14's own way starts a helper that isn't allowed to run here
+    ps = [ctx.Process(target=_spin, args=(until,), daemon=True) for _ in range(os.cpu_count() or 1)]
     for p in ps:
         p.start()
     top, stopped = before, False
@@ -228,22 +238,43 @@ def stick() -> Optional[Row]:
     return "The system on the stick", "bad" if w else "ok", (w or "every file is whole") + (", started through Ventoy" if live.by_ventoy() else "")
 
 
+# What nearly every PC's firmware makes the kernel say and that costs nothing: gaps in the maker's own tables, and features of server processors.
+HARMLESS = re.compile(r"virt/tdx|\bTDX\b|ACPI (BIOS )?(Error|Warning|Exception)|AE_(NOT_FOUND|ALREADY_EXISTS|AML)|No Local Variables|Initialized Arguments|\bx86/cpu: (VMX|SGX)|SGX disabled|Bluetooth: hci\d+: (Malformed|No support|unexpected)|"
+                      r"integrity: Problem loading X\.509|usb: port power management may be unreliable|hdaudio.*unable to bind the codec|\[Firmware Bug\]|RAPL|spi-nor|i801_smbus|intel_pmc|platform regulatory\.0|proc_thermal", re.I)
+
+
+def _kernel(*a: str) -> List[str]:
+    """The kernel's own lines, without systemd's, which stand in the same log."""
+    L = run("journalctl", "-b", "_TRANSPORT=kernel", *a, "--no-pager", "-o", "cat").stdout.splitlines()
+    return [x for x in dict.fromkeys(L) if x.strip() and not re.match(r"systemd(\[|-)", x)]
+
+
 def kernel_words() -> List[Row]:
-    L = [re.sub(r"^\S+ \S+ kernel: ", "", x) for x in run("journalctl", "-k", "-b", "--no-pager", "-o", "short-monotonic").stdout.splitlines()]
-    fw = sorted({scrub(re.sub(r"^\[[^]]*\] \S+ kernel: ", "", x)) for x in L if re.search(r"firmware.*(fail|missing|not found|error -2)|failed to load .*firmware", x, re.I)})
-    err = [scrub(re.sub(r"^\[[^]]*\] \S+ kernel: ", "", x)) for x in run("journalctl", "-k", "-b", "-p", "err", "--no-pager", "-o", "short-monotonic").stdout.splitlines()]
-    err = list(dict.fromkeys(e for e in err if e and not e.startswith("--")))
-    return [("Missing drivers", "look" if fw else "ok", " | ".join(fw[:4]) or "none"), ("Complaints from the hardware", "look" if err else "ok", " | ".join(err[:6]) or "none")]
+    missing = {}
+    for x in _kernel():
+        m = re.search(r"(?:Direct )?firmware load for (\S+) failed|failed to load (?:firmware )?(\S+?)[ :].*(?:-2|not found)|firmware:? (\S+) not found", x, re.I)
+        if m:
+            missing[next(g for g in m.groups() if g)] = 1
+    # one part asks for several versions of its file and is happy with the first it gets: only a part that also complains is missing one
+    err = list({re.sub(r"\b(0x)?[0-9a-f]*\d[0-9a-f]*\b", "", x): scrub(x) for x in _kernel("-p", "err") if not HARMLESS.search(x)}.values())      # the same one with other numbers counts once
+    fw = [scrub(f) for f in missing if any(re.search(r"firmware|ucode", e, re.I) for e in err)]
+    return [("Drivers", "look" if fw else "ok", f"these files are missing: {', '.join(fw[:4])}" if fw else "nothing is missing"),
+            ("The kernel's own notes", "look" if err else "ok", f"{len(err)} complaint{'s' if len(err) > 1 else ''}: " + " | ".join(err[:4]) if err else "no complaints that matter")]
+
+
+NAMES = {"computer": "Computer", "firmware": "How it started", "stick": "The system on the stick", "start_time": "Start time", "graphics": "Graphics", "wifi": "Wi-Fi", "wired": "Network cable", "internet": "Internet", "tailscale": "Tailscale",
+         "bluetooth": "Bluetooth", "sound": "Sound", "camera": "Camera", "drives": "Drives", "battery": "Battery", "answer_times": "STUMF's answers", "small_ai": "Small AI", "kernel_words": "Drivers"}
 
 
 def auto(load: int = 60) -> Dict[str, Any]:
     rows: List[Row] = []
-    one: List[Callable[[], Any]] = [computer, firmware, stick, start_time, graphics, wifi, wired, internet, tailscale, bluetooth, sound, camera, drives, battery, answer_times, small_ai, lambda: heat(load), kernel_words]
+    one: List[Any] = [computer, firmware, stick, start_time, graphics, wifi, wired, internet, tailscale, bluetooth, sound, camera, drives, battery, answer_times, small_ai, ("Heat", lambda: heat(load)), kernel_words]
     for f in one:
+        name, f = f if isinstance(f, tuple) else (NAMES.get(getattr(f, "__name__", ""), "One part"), f)
         try:
             r = f()
         except Exception as e:                                  # one odd PC part never costs the rest of the report
-            r = (getattr(f, "__name__", "check"), "look", f"couldn't be checked ({type(e).__name__})")
+            r = (name, "look", f"couldn't be checked ({type(e).__name__})")
         rows += r if isinstance(r, list) else [r] if r else []
     virt = run("systemd-detect-virt").stdout.strip()
     m = memory()
@@ -255,8 +286,12 @@ def answers() -> List[Row]:
     """What the owner said. His session wrote it, so only the known questions and one short word each count."""
     a = read_json(ANSWERS, {})
     a = a if isinstance(a, dict) else {}
-    words = {"yes": ("ok", "works"), "no": ("bad", "doesn't work"), "quiet": ("bad", "records only silence"), "skip": ("look", "not tried")}
-    return [(name, *words[a[k]]) if isinstance(a.get(k), str) and a[k] in words else (name, "look", "not tried yet: open \"Check this PC\"") for k, name in ASKED.items()]
+    words = {"yes": ("ok", "works"), "no": ("bad", "nothing was heard from any of them"), "quiet": ("bad", "heard only silence"), "none": ("none", "nothing to try"), "skip": ("look", "not tried")}
+
+    def on(k: str) -> str:
+        n = a.get(k + "_on")
+        return ": " + scrub(re.sub(r"[^\w ()/.,&+-]", "", n))[:60] if isinstance(n, str) and n and a[k] in ("yes", "quiet") else ""
+    return [(name, words[a[k]][0], words[a[k]][1] + on(k)) if isinstance(a.get(k), str) and a[k] in words else (name, "look", "not tried yet: open \"Check this PC\"") for k, name in ASKED.items()]
 
 
 def text(d: Dict[str, Any]) -> str:
@@ -286,22 +321,6 @@ def main(a: Optional[List[str]] = None) -> int:
 
 
 # ---- in his session ---------------------------------------------------------------------------------------------------------------
-def tone(f: Path) -> None:
-    with wave.open(str(f), "wb") as w:
-        w.setnchannels(1)
-        w.setsampwidth(2)
-        w.setframerate(24000)
-        n = 24000 * 2
-        w.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(2 * math.pi * (440 if i < n // 2 else 660) * i / 24000) * min(1, i / 800, (n - i) / 800))) for i in range(n)))
-
-
-def loudness(f: Path) -> float:
-    with wave.open(str(f), "rb") as w:
-        b = w.readframes(w.getnframes())
-    v = struct.unpack(f"<{len(b) // 2}h", b)
-    return math.sqrt(sum(x * x for x in v) / len(v)) if v else 0.0
-
-
 def _yes(question: str) -> str:
     try:
         x = input(question + " (y or n, Enter to skip) ").strip().lower()
@@ -310,21 +329,66 @@ def _yes(question: str) -> str:
     return "yes" if x.startswith("y") else "no" if x.startswith("n") else "skip"
 
 
+def _sh(*cmd: str, timeout: float = 15) -> str:
+    r = run(*cmd, timeout=timeout)
+    if r.returncode:
+        raise pcsound.Gone((r.stderr or r.stdout).strip()[-200:] or f"{cmd[0]} failed.")
+    return r.stdout
+
+
+def ask_sound(got: Dict[str, str]) -> None:
+    """Two notes on every way out, one after the other, until he hears them. That one stays in use."""
+    ways = pcsound.sockets(_sh, "speaker")
+    if not ways:
+        got["sound"] = "none"
+        print("This PC has no way out for sound.")
+        return
+    print(f"Sound can come out in {len(ways)} place{'s' if len(ways) > 1 else ''}. Turn your speakers or TV up. Two notes play on each.\n")
+    got["sound"] = "skip"
+    for w in ways:
+        print("  " + w["name"] + (" (nothing seems to be plugged in there)" if w["there"] is False else ""))
+        try:
+            pcsound.test(_sh, "speaker", w["id"])
+        except (pcsound.Gone, ValueError, KeyError) as e:
+            print(f"    It can't be used now: {e}")
+            continue
+        x = _yes("    Did you hear them?")
+        if x == "yes":
+            got.update(sound="yes", sound_on=w["name"])
+            print(f"    Good. Sound now comes out there: {w['name']}.")
+            return
+        got["sound"] = x if x == "no" else got["sound"]
+    if got["sound"] == "no":
+        print("\nNothing was heard anywhere. Check that the speakers or the TV are on and turned up, then open this again.")
+
+
+def ask_mic(got: Dict[str, str]) -> None:
+    ways = [w for w in pcsound.sockets(_sh, "mic") if w["there"] is not False]
+    if not ways:
+        got["mic"] = "none"
+        print("\nNo microphone is plugged in.")
+        return
+    for w in ways:
+        input(f"\nThe microphone: {w['name']}. Press Enter, then talk for four seconds. ")
+        try:
+            heard = pcsound.test(_sh, "mic", w["id"]).get("heard")
+        except (pcsound.Gone, ValueError, KeyError) as e:
+            print(f"It can't be used now: {e}")
+            continue
+        got.update(mic="yes" if heard else "quiet", mic_on=w["name"])
+        print("It heard you." if heard else "It heard only silence. That's normal when no microphone is plugged in there.")
+        if heard:
+            return
+
+
 def ask() -> int:
-    got = {}
+    got: Dict[str, str] = {}
     print("Checking this PC. Nothing on it is changed.\n")
-    with tempfile.TemporaryDirectory() as t:
-        f = Path(t, "a.wav")
-        tone(f)
-        print("Two notes play now.")
-        run("pw-play", f, timeout=15)
-        got["sound"] = _yes("Did you hear them?")
-        input("\nNow the microphone. Press Enter, then talk for four seconds. ")
-        r = Path(t, "b.wav")
-        run("timeout", "-s", "INT", "4", "pw-record", "--rate", "16000", "--channels", "1", "--format", "s16", r, timeout=15)
-        loud = loudness(r) if r.exists() else 0
-        got["mic"] = "yes" if loud > 60 else "quiet"
-        print("The microphone heard you." if loud > 60 else "The microphone recorded only silence.")
+    for f in (ask_sound, ask_mic):
+        try:
+            f(got)
+        except (pcsound.Gone, ValueError, KeyError, OSError) as e:
+            print(f"The sound service didn't answer: {e}")
     got["screen"] = _yes("\nIs the picture sharp, and do the keyboard and the mouse or touchpad work?")
     write_json(ANSWERS, got)
     f, end = RUN / NAME, time.time() + 240
