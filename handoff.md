@@ -38,6 +38,9 @@ This repository is public while it's being tested: no keys, nothing personal, no
   (`ConnectionResetError`: Python 3.14 starts helpers in a new way, now `fork`), and two false alarms (a skipped systemd unit whose name matched, the maker's ACPI tables). "Check this PC" now plays two notes on every way out until one is heard
   and keeps that one (`stumfos/pcsound.py`, the same file as in V3), and names only what matters; a new speaker starts at 60%. Tried in a virtual PC with two sound cards. **Not on `main` yet:** a push there replaces the release `next`, the file
   that's on the owner's stick; merge when he has installed.
+- **2026-12-25 09:30 New York.** Installed on the real PC, but after the password the password screen came straight back. `fix` at the top of this repository is for that first installed version: the password screen closes completely before the desktop starts, the
+  old Fedora's `~/.profile` isn't run at login, and what the desktop says is kept (`journalctl -t stumf-session`). Tried on an installed test PC broken by such a `~/.profile`: two logins, nothing left behind, `fix undo`. Whether that is the cause on the real PC
+  isn't known yet. The real repair is on branch `beelink-checks`.
 - **2026-12-25 02:10 New York.** `again` at the top of this repository clears away a half-made system after an install from the stick was stopped or failed: the file 173b065f refuses the next try otherwise. It stops when STUMF OS ever reached the startup menu. Tested on that
   exact file: stopped in step 3, refused, cleared, installed to DONE, every other file the same. The real repair is on branch `beelink-checks`. Remove `again` and `go` once he has installed.
 - **2026-12-24 22:50 New York.** `go` at the top of this repository is a way out for the one stick that holds 97c40557 (see below): it compares the system on the stick with the tested one and only then puts the mark in place until the restart. Run on that

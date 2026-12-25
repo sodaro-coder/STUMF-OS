@@ -1,0 +1,41 @@
+#!/bin/bash
+# For an installed STUMF OS (f44-20261225-0101) whose password screen comes straight back after the password. Typed into the text login
+# (Ctrl+Alt+F3, name, password):
+#
+#     curl -L https://github.com/sodaro-coder/STUMF-OS/raw/main/fix | sudo bash
+#
+# It writes two small settings files of STUMF OS itself and starts the password screen again:
+#   /etc/greetd/config.toml            the password screen closes completely before the desktop starts, and ~/.profile of the old Fedora, where
+#                                      one line that names a missing file ends the login, isn't run any more
+#   /etc/profile.d/stumf-session.sh    what the desktop says while it starts is kept: journalctl -t stumf-session
+# The home folder, STUMF, his keys and the old Fedora aren't touched. `fix undo` puts both back. The next STUMF OS brings its own.
+main() {
+  set -euo pipefail
+  local c=/etc/greetd/config.toml p=/etc/profile.d/stumf-session.sh
+  [ "$(id -u)" = 0 ] || { echo "Type sudo before bash, please."; return 1; }
+  if ! grep -q stumfos= /proc/cmdline || [ ! -d /usr/share/stumf-os/labwc-greeter ]; then echo "This is only for STUMF OS that is installed and running. Nothing was changed."; return 1; fi
+  if [ "${1:-}" = undo ]; then
+    [ -f "$c.before-fix" ] && mv -f "$c.before-fix" "$c"; rm -f "$p"; restorecon -F "$c" 2>/dev/null || true; echo "UNDONE."; return 0
+  fi
+  [ -f "$c.before-fix" ] || cp -a "$c" "$c.before-fix"
+  cat >"$c.new" <<'T'
+[general]
+source_profile = false
+[terminal]
+vt = 1
+[default_session]
+command = "env PYTHONPATH=/usr/lib/stumf-os/qt:/usr/lib/stumf-os PYTHONDONTWRITEBYTECODE=1 QT_QPA_PLATFORM=wayland QT_WAYLAND_DISABLE_WINDOWDECORATION=1 XCURSOR_THEME=Adwaita labwc -C /usr/share/stumf-os/labwc-greeter -s '/usr/bin/python3 -m stumfos.greeter'"
+user = "greetd"
+T
+  chmod 644 "$c.new"; mv -f "$c.new" "$c"
+  cat >"$p" <<'T'
+# what the desktop says while it starts goes to the system's log, where it can be read afterwards: journalctl -t stumf-session
+case "$0" in */stumf-os/session/start) exec > >(systemd-cat -t stumf-session) 2>&1 ;; esac
+T
+  chmod 644 "$p"; restorecon -F "$c" "$p" 2>/dev/null || true
+  echo "DONE. The password screen comes back in a moment. Log in there."
+  sync; systemctl stop greetd
+  pkill -u greetd -x labwc || true; pkill -u greetd -x python3 || true; sleep 1; pkill -9 -u greetd -x labwc || true      # the ones that stayed behind after earlier logins
+  systemctl --no-block start greetd
+}
+main "$@" </dev/null
