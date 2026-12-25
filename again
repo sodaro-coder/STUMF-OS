@@ -1,0 +1,60 @@
+#!/bin/bash
+# When an install from the USB stick was stopped or failed before its last step, and the next try says "STUMF OS is on this PC already".
+# Started from the stick, typed into its own Terminal:
+#
+#     curl -L https://github.com/sodaro-coder/STUMF-OS/raw/main/again | sudo bash
+#
+# The file STUMF-OS-173B.iso (release v0.1.0-7413839c) takes the half-made system of the stopped try for a finished one. This removes only
+# that half-made system. It checks first that none of it ever got onto the startup menu, and stops when it did. Fedora, STUMF, the home
+# folder and the startup menu aren't touched. A folder stumf-from-fedora that the stopped try began is set aside under another name.
+main() {
+  [ "$(id -u)" = 0 ] || { echo "Type sudo before bash, please."; return 1; }
+  grep -q rd.live.image /proc/cmdline && [ -d /usr/lib/stumf-os/stumfos ] || { echo "This is only for the STUMF OS stick, while the PC runs from it. Nothing was changed."; return 1; }
+  if pgrep -f "installer/[i]nstall.py" >/dev/null; then echo "The install is still running, so leave it alone. Nothing was changed."; return 1; fi
+  python3 -I - <<'P'
+import sys, time
+sys.path.insert(0, "/usr/lib/stumf-os")
+from stumfos import boot, live, onto
+from stumfos.common import Stop, drop, must
+
+def go():
+    L = onto.find()
+    if not L:
+        raise Stop("Your STUMF isn't on this PC's drive, or the drive can't be read.")
+    i = L[0]
+    if not i["installed"]:
+        print("READY. There's no half-made system on this PC. Open Install STUMF OS.")
+        return
+    boot.PC.clear()
+    boot.PC.update(i)
+    with boot.disk(look=True) as d:
+        menu = [x for x in ("stumf-os.cfg", "stumf-os.env") if (d.grub / x).exists()]
+        cfg = d.grub / "custom.cfg"
+        if menu or d.state()["systems"] or cfg.exists() and "stumf" in cfg.read_text(errors="replace"):
+            raise Stop("STUMF OS got onto this PC's startup menu, so this isn't a half-made one.")
+    live.unlock(i["drive"])
+    try:
+        with boot.disk() as d:
+            for v in d.systems():
+                drop(d.path(v), "The half-made system couldn't be removed")
+            if (d.base / "var").exists():
+                drop(d.base / "var", "The half-made system couldn't be removed")
+            away = d.top / i["home_subvol"] / i["user"] / "stumf-from-fedora"
+            if away.is_dir() and not away.is_symlink():
+                away.rename(away.with_name("stumf-from-fedora-stopped-" + time.strftime("%Y%m%d-%H%M%S")))
+            must("btrfs", "subvolume", "sync", d.top, timeout=900, why="The room wasn't given back yet. Wait a minute and run this again")
+    finally:
+        boot.PC.clear()
+        live.protect_drives()
+    if any(x["installed"] for x in onto.find()):
+        raise Stop("Some of it is still there. Send a photo of this.")
+    print("READY. The half-made system is gone. Open Install STUMF OS.")
+
+try:
+    go()
+except (Stop, OSError) as e:
+    print("STOP. " + str(e))
+    sys.exit(1)
+P
+}
+main </dev/null
