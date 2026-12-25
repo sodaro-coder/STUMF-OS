@@ -1,5 +1,5 @@
 STUMF OS HARDWARE REPORT
-2026-12-24 22:44, version f44-20261225-0335
+2026-12-25 10:58, version f44-20261225-1549
 This is a virtual machine (kvm). It proves nothing about a real PC.
 No problems found.
 
@@ -16,7 +16,7 @@ NOT HERE  Bluetooth: no adapter found
 OK       Sound: can go to: headphones or speakers with a cable; there is a socket for a microphone
 NOT HERE  Camera: none found
 OK       PC's own drive: QEMU HARDDISK, 9 GB: the drive says it's healthy, read-only while the stick runs
-OK       USB stick: QEMU HARDDISK, 8 GB, reads 1772 MB/s
+OK       USB stick: QEMU HARDDISK, 8 GB, reads 1683 MB/s
 LOOK     PC's own drive: drive, 0 GB: the drive doesn't say how it is, read-only while the stick runs
 NOT HERE  Heat: this PC shows no temperature
 OK       Drivers: nothing is missing
@@ -25,4 +25,4 @@ LOOK     Sound from the speakers: not tried yet: open "Check this PC"
 LOOK     Microphone: not tried yet: open "Check this PC"
 LOOK     Screen, keyboard and touchpad: not tried yet: open "Check this PC"
 
-Memory: 843 MB in use of 3892
+Memory: 858 MB in use of 3892
