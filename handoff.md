@@ -29,6 +29,8 @@ This repository is public while it's being tested: no keys, nothing personal, no
   (`ConnectionResetError`: Python 3.14 starts helpers in a new way, now `fork`), and two false alarms (a skipped systemd unit whose name matched, the maker's ACPI tables). "Check this PC" now plays two notes on every way out until one is heard
   and keeps that one (`stumfos/pcsound.py`, the same file as in V3), and names only what matters; a new speaker starts at 60%. Tried in a virtual PC with two sound cards. **Not on `main` yet:** a push there replaces the release `next`, the file
   that's on the owner's stick; merge when he has installed.
+- **2026-12-24 22:50 New York.** `go` at the top of this repository is a way out for the one stick that holds 97c40557 (see below): it compares the system on the stick with the tested one and only then puts the mark in place until the restart. Run on that
+  exact file in a virtual machine: the installer refused before, and showed its choices after. The sealed file 173b065f was started from a Ventoy stick without a LABTEST drive and installs beside an old Fedora. Remove `go` once he has installed.
 
 - **2026-12-24 22:45 New York. Which file installs.** The owner was given `next` (97c40557) and its installer refused: only a file sealed after the stories carries `LiveOS/released.json`. **Hand out `v0.1.0-<commit>`, never `next` or `try`, when somebody
   wants to install.** The one he gets now: `v0.1.0-7413839c`, STUMF-OS.iso SHA256 173b065f...665214, the same system as `next` (rootfs 858568c6...). Tests missed it because every test drive is labelled LABTEST, which opens the installer: before
