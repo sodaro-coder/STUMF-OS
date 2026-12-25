@@ -66,6 +66,9 @@ systemd-sysusers --root="$root" >/dev/null 2>&1 || true
 systemctl --root="$root" preset-all >/dev/null 2>&1 || true
 systemctl --root="$root" enable $(cat "$here/image/enable.txt" | sed 's/#.*//') 2>&1 | grep -iv '^created' || true
 systemctl --root="$root" --global enable pipewire.socket pipewire-pulse.socket wireplumber.service 2>&1 | grep -iv '^created' || true
+# Fedora marks good starts with a program that needs admin rights without asking. STUMF OS takes those rights away and
+# has its own check of a start (stumfos/boot.py), so this one would only fail at every sign-in.
+systemctl --root="$root" --global mask grub-boot-success.timer grub-boot-success.service >/dev/null 2>&1
 systemctl --root="$root" mask $(sed 's/#.*//' "$here/image/mask.txt") >/dev/null 2>&1
 systemctl --root="$root" set-default graphical.target >/dev/null
 rm -f "$root/etc/machine-id"; : >"$root/etc/machine-id"

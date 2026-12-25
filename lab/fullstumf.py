@@ -32,7 +32,8 @@ def full(home: Path, sealed: bool = False) -> None:
     (d / "memory/chat.jsonl").write_text("".join(json.dumps({"n": i}) + "\n" for i in range(400)))
     (d / "memory/notes.json").write_text('[{"t": "a note"}]')
     (d / "text_contacts.json").write_text('[{"name": "A Person"}]')
-    (d / "wholesale.json").write_text('{"leads": [1, 2, 3]}')
+    (d / "wholesale.json").write_text(json.dumps({"leads": {f"L{i}": {
+        "id": f"L{i}", "code": f"T{i}", "address": f"{i} Test Street", "domain": "example.invalid", "stage": "dnc"} for i in range(1, 4)}}))
     (d / "os/goals.json").write_text('[{"title": "a goal"}]')
     (d / "uploads/lease.pdf").write_bytes(os.urandom(5000))
     (d / "diary/1.md").write_text("a day")
