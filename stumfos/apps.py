@@ -53,6 +53,11 @@ def read(f: Path) -> Optional[Dict[str, Any]]:
 STICK_ONLY = ("stumf-install-pc", "stumf-safe-copy", "stumf-home")               # they work on the PC the stick was put into, or from it
 
 
+def _can_install() -> bool:
+    from . import live
+    return live.released()
+
+
 def listing(hidden: bool = False) -> List[Dict[str, Any]]:
     seen: Dict[str, Dict[str, Any]] = {}
     live = os.path.isdir("/run/initramfs/live/LiveOS")
@@ -61,6 +66,8 @@ def listing(hidden: bool = False) -> List[Dict[str, Any]]:
             for f in sorted(d.rglob("*.desktop")):
                 if f.stem not in seen and (live or f.stem not in STICK_ONLY):
                     a = read(f)
+                    if a and f.stem == "stumf-install-pc" and not _can_install():
+                        a.update(name="Install STUMF OS (needs the other file)", about="This stick's file is only for trying. The file that installs is on the releases page: docs/USB.md says which.")
                     if a:
                         seen[f.stem] = a
     return sorted((a for a in seen.values() if hidden or not (a["hidden"] or SKIP.match(a["id"]))), key=lambda a: a["name"].lower())

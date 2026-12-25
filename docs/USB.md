@@ -4,7 +4,7 @@ Nothing on the laptop or the PC is changed by trying it.
 
 ## 1. Make the stick
 **You have a Ventoy stick already (nothing is erased):**
-1. Download `STUMF-OS.iso` from **STUMF OS for trying**, under Releases on this repository's page.
+1. Download [`STUMF-OS.iso`](https://github.com/sodaro-coder/STUMF-OS/releases/download/v0.1.0-7413839c/STUMF-OS.iso) (1.7 GB, SHA256 `173b065fed94c194c3df528c098b5fa6907567c39090152dc0bdedcc96665214`). It passed every install test, so it can try STUMF OS and install it. The files called "for trying" on the releases page can't install.
 2. Copy it onto the stick, beside the files that are there.
 3. To have STUMF himself on it: on his own repository's page press **Code**, **Download ZIP**, and copy that zip onto the stick as it is.
 4. Right-click the stick, **Eject**, and wait for Windows to say that it can come out. Pulled out earlier, the end of the file may never have reached the stick.
@@ -18,7 +18,7 @@ irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/stick.ps1
 ```
 
 **An ordinary stick of 8 to 32 GB (everything on it is erased):**
-1. Download `stumf-os-usb.zip`, right-click it, **Extract All**, **Extract**.
+1. Download [`stumf-os-usb.zip`](https://github.com/sodaro-coder/STUMF-OS/releases/download/v0.1.0-7413839c/stumf-os-usb.zip), right-click it, **Extract All**, **Extract**.
 2. Plug the stick in. In **This PC**, check which letter it has and how big it is. Pick the stick, never drive C.
 3. Right-click the stick, **Format**. File system **FAT32**, volume label **STUMF-USB**, then **Start**.
 4. Open the extracted folder, press **Ctrl+A**, **Ctrl+C**, open the stick, press **Ctrl+V**. It has to show `EFI`, `boot` and `LiveOS` right away, not one folder with those inside.
