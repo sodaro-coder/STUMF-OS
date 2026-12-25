@@ -15,9 +15,11 @@ fails the check, the startup menu counts its tries down to 0 and starts the good
 """
 from __future__ import annotations
 
+import fcntl
 import os
 import re
 import shutil
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -189,14 +191,16 @@ class Disk:
         return env_read(self.grub / "stumf-os.env")
 
     def set_env(self, **kw: Any) -> Dict[str, str]:
-        d = {**self.env(), **{k if k.startswith("stumf_") else "stumf_" + k: v for k, v in kw.items()}}
-        env_write(self.grub / "stumf-os.env", d)
+        with alone():
+            d = {**self.env(), **{k if k.startswith("stumf_") else "stumf_" + k: v for k, v in kw.items()}}
+            env_write(self.grub / "stumf-os.env", d)
         return self.env()
 
     def mark(self, v: str, **kw: Any) -> None:
-        s = self.state()
-        s["systems"].setdefault(v, {}).update(kw)
-        self.save(s)
+        with alone():
+            s = self.state()
+            s["systems"].setdefault(v, {}).update(kw)
+            self.save(s)
 
     # making and removing a system
     def kernel(self, v: str) -> str:
@@ -243,9 +247,10 @@ class Disk:
         if p.exists():
             drop(p, f"The old system {v} couldn't be removed")
         (self.base / "boot" / f"{v}.cfg").unlink(missing_ok=True)
-        s = self.state()
-        s["systems"].pop(v, None)
-        self.save(s)
+        with alone():
+            s = self.state()
+            s["systems"].pop(v, None)
+            self.save(s)
         self.write_menu()
 
     def prune(self, keep: int) -> List[str]:
@@ -310,22 +315,57 @@ def running() -> str:
 PC: Dict[str, Any] = {}              # set only by the USB stick's repair step (live.pc): the installed system it was asked to repair
 
 
+OPEN: Dict[str, int] = {}            # what this process has mounted, and how many of its jobs are using it
+_door = threading.RLock()
+
+
+@contextmanager
+def alone() -> Iterator[None]:
+    """Read, change and write back with nobody in between: the start check, an update and a button can all be at it at once."""
+    RUN.mkdir(parents=True, exist_ok=True)
+    with _door, open(RUN / "boot.lock", "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
+def _open(where: Path, uuid: str, opts: str) -> None:
+    """Every process has its own mounts, and lets go of them after the last job in it. With shared ones, whoever finished first
+    took the drive away from the others: they saw a PC with no systems on it."""
+    with _door:
+        if not OPEN.get(str(where)):
+            where.mkdir(parents=True, exist_ok=True)
+            if not os.path.ismount(where):
+                r = run("mount", "-o", opts, f"UUID={uuid}", where)
+                if r.returncode and "noload" in opts and "rw" in run("findmnt", "-rno", "OPTIONS", "-S", f"UUID={uuid}").stdout.replace("\n", ",").split(","):
+                    opts = "rw"      # only to look, but another job is already writing to it: the same drive can't be open both ways
+                if r.returncode:
+                    must("mount", "-o", opts, f"UUID={uuid}", where, why="The drive couldn't be opened")
+        OPEN[str(where)] = OPEN.get(str(where), 0) + 1
+
+
+def _close(where: Path) -> None:
+    with _door:
+        OPEN[str(where)] -= 1
+        if not OPEN[str(where)]:
+            del OPEN[str(where)]
+            if not run("umount", where).returncode:
+                where.rmdir()
+
+
 @contextmanager
 def disk(look: bool = False) -> Iterator[Disk]:
     """Mount what is needed, privately, and let go of it again. `look`: only to read, also from a drive that is locked (on the USB stick)."""
     i = PC or read_json(INSTALL)
     if not i or not i.get("btrfs_uuid"):
         raise Stop("This isn't an installed STUMF OS.")
-    top, bootp = RUN / "top", RUN / "boot"
+    me = f"{os.getpid()}-{i['btrfs_uuid'][:8]}"
+    top, bootp = RUN / f"top-{me}", RUN / f"boot-{me}"
     mounted = []
     try:
         locked = look and "rd.live.image" in Path("/proc/cmdline").read_text()
         for where, dev, opts in ((top, i["btrfs_uuid"], "subvolid=5" + (",ro,rescue=nologreplay" if locked else "")), (bootp, i.get("boot_uuid") or "", "ro,noload" if locked else "rw")):
-            if not dev:
-                continue
-            where.mkdir(parents=True, exist_ok=True)
-            if not os.path.ismount(where):
-                must("mount", "-o", opts, f"UUID={dev}", where, why="The drive couldn't be opened")
+            if dev:
+                _open(where, dev, opts)
                 mounted.append(where)
         grub = (bootp if i.get("boot_uuid") else top / i.get("boot_path", "root/boot")) / i.get("grub_dir", "grub2")
         if not grub.is_dir():
@@ -334,7 +374,7 @@ def disk(look: bool = False) -> Iterator[Disk]:
     finally:
         os.sync()
         for where in reversed(mounted):
-            run("umount", where)
+            _close(where)
 
 
 def free_space(p: Any) -> int:

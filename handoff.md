@@ -25,6 +25,8 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-24 20:15 New York.** The rehearsal beside Fedora passes too, with the way back. 086e011 passed its starts and the replace story, but the beside story failed one check: `status` showed no systems. A real fault in `boot.disk()`: all programs shared one mount, and whoever finished first took it away from the others (old code: 3 of 4 programs at once fail; now none). Every process has its own mounts now, counted, and notes in `state.json` and the menu's settings are changed under a lock (`tests/test_drive.py`). This push's build is the one for the Beelink once both stories pass; then `tools/release.py pair` in V3.
+
 - **2026-12-24 19:25 New York.** The rehearsal is through: old STUMF on the old PC, stick, instead of everything, first start, sudden power cut, second start. STUMF OS starts by itself, the old STUMF becomes the paired version with his own changes merged, all keys and data match, the other systems and unused files go only after that, he signs in and STUMF's desktop is there. 968c10e passed its five starts and the replace story (the beside story was still running). This push only takes away a note that failed at every sign-in and wrong closing words; its build is the one to pair for the Beelink.
 
 - **2026-12-24 18:50 New York.** 7e58926 passed its five starts and both stories; `v0.1.0-7e589263` was paired with V3 (`stable` exists there now). A rehearsal with the REAL old STUMF on the stories' old PC (branch `oldpc` holds that disk in pieces; delete it afterwards) then found what the
