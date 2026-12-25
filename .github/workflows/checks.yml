@@ -20,7 +20,7 @@ jobs:
         with: {fetch-depth: 0}
       - run: python3 -m unittest discover -s tests
       - name: Making room, on a real small drive
-        run: sudo modprobe btrfs; sudo apt-get install -y -qq btrfs-progs restic >/dev/null 2>&1; sudo python3 -m unittest tests.disk_space tests.disk_copy
+        run: sudo modprobe btrfs; lab/need.sh btrfs-progs restic; sudo python3 -m unittest tests.disk_space tests.disk_copy
       - name: Every script reads well
         run: |
           python3 -m compileall -q stumfos installer lab

@@ -33,7 +33,7 @@ jobs:
           gh run download "$run" -n stick -n build-info -D /tmp/dl
           mkdir -p /tmp/built; find /tmp/dl -type f -exec mv -t /tmp/built {} +; ls -la /tmp/built
       - name: Tools
-        run: sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf mtools btrfs-progs >/dev/null 2>&1; sudo chmod 666 /dev/kvm; sudo modprobe btrfs
+        run: lab/need.sh qemu-system-x86 ovmf mtools btrfs-progs; sudo chmod 666 /dev/kvm; sudo modprobe btrfs
       - uses: actions/cache@v5
         id: old
         with:
@@ -84,7 +84,7 @@ jobs:
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -e; sha=$(python3 -c 'import json;print(json.load(open("/tmp/built/manifest.json"))["commit"])'); tag="v$(cat VERSION)-${sha:0:8}"
-          sudo apt-get update -qq; sudo apt-get install -y -qq mtools dosfstools xorriso zip >/dev/null 2>&1
+          lab/need.sh mtools dosfstools xorriso zip
           mkdir -p /tmp/s /tmp/o && (cd /tmp/s && unzip -q /tmp/built/stumf-os-usb.zip) && image/seal.sh /tmp/s /tmp/o released
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target lab --prerelease --title "STUMF OS $(cat VERSION), test build ${sha:0:8}" \
             --notes "Built from commit $sha. It started from a stick (a plain one and a Ventoy one, with and without Secure Boot), and went through installing beside a Fedora, updates, broken updates, power cuts, going back and being removed, all in a virtual machine. Not tested on a real PC."

@@ -31,7 +31,7 @@ jobs:
           fi
           mv "$f" /tmp/it.iso; ls -la /tmp/it.iso
       - run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null 2>&1; sudo chmod 666 /dev/kvm
+          lab/need.sh qemu-system-x86 ovmf; sudo chmod 666 /dev/kvm
           python3 lab/compare.py ${{ matrix.id }} /tmp/it.iso /tmp/out
       - uses: actions/upload-artifact@v7
         if: always()

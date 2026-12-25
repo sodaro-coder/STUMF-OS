@@ -57,7 +57,7 @@ jobs:
         with: {name: llm-plain, path: /tmp/llm}
       - name: A tiny model on an imitated processor of the Beelink's family
         run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-user >/dev/null 2>&1
+          lab/need.sh qemu-user
           mkdir -p /tmp/r; exec > >(tee /tmp/r/no-avx.log) 2>&1
           chmod +x /tmp/llm/llama-server
           curl -fsSL --retry 5 -o /tmp/tiny.gguf https://huggingface.co/ggml-org/tiny-llamas/resolve/main/stories15M-q4_0.gguf
