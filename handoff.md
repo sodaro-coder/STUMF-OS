@@ -34,6 +34,8 @@ This repository is public while it's being tested: no keys, nothing personal, no
   (`ConnectionResetError`: Python 3.14 starts helpers in a new way, now `fork`), and two false alarms (a skipped systemd unit whose name matched, the maker's ACPI tables). "Check this PC" now plays two notes on every way out until one is heard
   and keeps that one (`stumfos/pcsound.py`, the same file as in V3), and names only what matters; a new speaker starts at 60%. Tried in a virtual PC with two sound cards. **Not on `main` yet:** a push there replaces the release `next`, the file
   that's on the owner's stick; merge when he has installed.
+- **2026-12-25 02:10 New York.** `again` at the top of this repository clears away a half-made system after an install from the stick was stopped or failed: the file 173b065f refuses the next try otherwise. It stops when STUMF OS ever reached the startup menu. Tested on that
+  exact file: stopped in step 3, refused, cleared, installed to DONE, every other file the same. The real repair is on branch `beelink-checks`. Remove `again` and `go` once he has installed.
 - **2026-12-24 22:50 New York.** `go` at the top of this repository is a way out for the one stick that holds 97c40557 (see below): it compares the system on the stick with the tested one and only then puts the mark in place until the restart. Run on that
   exact file in a virtual machine: the installer refused before, and showed its choices after. The sealed file 173b065f was started from a Ventoy stick without a LABTEST drive and installs beside an old Fedora. Remove `go` once he has installed.
 
