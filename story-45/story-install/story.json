@@ -1,0 +1,154 @@
+[
+ {
+  "start": "01-fedora-before",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 19,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "02-install-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 18,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "03-fedora-unharmed",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 4,
+  "failed": []
+ },
+ {
+  "start": "04-install",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 51,
+  "passed": 8,
+  "failed": []
+ },
+ {
+  "start": "05-first-start",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 60,
+  "passed": 22,
+  "failed": []
+ },
+ {
+  "start": "06-fedora-is-default",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "07-back-in-stumfos",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 384,
+  "passed": 21,
+  "failed": []
+ },
+ {
+  "start": "08-system-update",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 58,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "09-updated",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 17,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "10-update-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 35,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "11-after-the-cut",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 30,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "12-broken-system-goes-back",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 47,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "13-sick-system-goes-back",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 45,
+  "passed": 2,
+  "failed": []
+ },
+ {
+  "start": "14-go-back-by-hand",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 53,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "15-menu-lost",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 15,
+  "passed": 2,
+  "failed": []
+ },
+ {
+  "start": "16-stick-repairs",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 23,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "17-back-after-the-stick",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 31,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "18-remove",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 2,
+  "failed": []
+ },
+ {
+  "start": "19-fedora-as-before",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 16,
+  "passed": 4,
+  "failed": []
+ }
+]
