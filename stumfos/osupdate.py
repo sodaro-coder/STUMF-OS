@@ -95,6 +95,23 @@ def layer(new: Path, src: Path) -> str:
     return (src / "VERSION").read_text().strip()
 
 
+def own_fonts(root: Path) -> bool:
+    """His home folder is shared with the old Fedora, and so was the list of fonts programs keep in it (~/.cache/fontconfig). Fedora has other
+    fonts, and STUMF OS's font folders say 1970, which makes any list count as current: the desktop looked for Noto Serif, didn't find the
+    file, said "no fonts are available" and ended, straight after the password (the Beelink, Dec 25). So STUMF OS keeps a list of its own.
+    Fedora's own update of that file would undo it, so every new system gets it again."""
+    f = root / "etc/fonts/fonts.conf"
+    try:
+        t = f.read_text()
+    except OSError:
+        return False
+    n = re.sub(r'(<cachedir prefix="xdg">)fontconfig(</cachedir>)', r"\1stumf-os/fontconfig\2", t)
+    n = re.sub(r"\n[^\n]*<cachedir>~/\.fontconfig</cachedir>[^\n]*", "", n)
+    if n != t:
+        write_text(f, n)
+    return "stumf-os/fontconfig<" in n
+
+
 BOX, WHOLE = "usr/share/stumf-os/box.cil", "usr/lib/dracut/modules.d/95stumf-os/whole.sh"
 
 
@@ -131,6 +148,8 @@ def validate(new: Path, v3: Optional[Path] = None) -> List[str]:
             bad.append("its startup files can't tell a broken system")
     if (new / "etc/shadow").exists() and (new / "etc/shadow").stat().st_mode & 0o077:
         bad.append("the password file is readable by others")
+    if (new / "etc/fonts/fonts.conf").is_file() and re.search(r'<cachedir prefix="xdg">fontconfig<', (new / "etc/fonts/fonts.conf").read_text()):
+        bad.append("its list of fonts would be shared with the old Fedora")
     if (new / "etc/selinux/config").is_file() and not re.search(r"^SELINUX=enforcing", (new / "etc/selinux/config").read_text(), re.M):
         bad.append("Fedora's protection (SELinux) isn't switched on")
     c = ["chroot", str(new)]
@@ -195,6 +214,7 @@ def build(src: Optional[Path] = None, os_commit: str = "", why: str = "", packag
                     if unsigned:
                         raise Stop("A package without a signature got in: " + unsigned[0].split()[0])
                 ver = layer(new, src) if src else read_json("/usr/lib/stumf-os/deployment.json", {}).get("stumf_os", "")
+                own_fonts(new)
                 if (new / BOX).is_file():                    # the box for admin jobs needs its two lines in every new system (docs/SECURITY.md)
                     must("chroot", new, "semodule", "-n", "-X", "400", "-i", f"/{BOX}", timeout=600, why="The rule for STUMF's box couldn't be put in")
                 first_files(new)

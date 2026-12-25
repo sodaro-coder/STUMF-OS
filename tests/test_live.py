@@ -45,6 +45,34 @@ class Login(unittest.TestCase):
         for t in ((here / "image/overlay/etc/greetd/config.toml").read_text(), (here / "stumfos/live.py").read_text()):
             self.assertIn("source_profile = false", t)        # a ~/.profile that names a missing file would end the login without a word
 
+    def test_the_pc_keeps_the_name_the_old_fedora_answered_to(self):
+        """A Fedora nobody named says "fedora", and so does Tailscale: his phone's address hangs on it."""
+        from installer.install import old_name
+        with tempfile.TemporaryDirectory() as t:
+            e = Path(t)
+            self.assertEqual(old_name(e), "fedora")
+            (e / "os-release").write_text('NAME="Fedora Linux"\nDEFAULT_HOSTNAME="fedora-kde"\n')
+            (e / "hostname").write_text("\n# nothing\n")
+            self.assertEqual(old_name(e), "fedora-kde")
+            (e / "hostname").write_text("beelink\n")
+            self.assertEqual(old_name(e), "beelink")
+
+    def test_the_list_of_fonts_isnt_shared_with_the_old_fedora(self):
+        """The home folder is shared, and a list Fedora wrote there named fonts that aren't here: the desktop ended (Dec 25)."""
+        from stumfos import osupdate
+        ours = (Path(__file__).resolve().parent.parent / "image/overlay/etc/fonts/fonts.conf").read_text()
+        with tempfile.TemporaryDirectory() as t:
+            r = Path(t)
+            (r / "etc/fonts").mkdir(parents=True)
+            fedoras = ours.replace("stumf-os/fontconfig<", "fontconfig<").replace("\t<!-- the following element", "\t<cachedir>~/.fontconfig</cachedir>\n\t<!-- the following element")
+            (r / "etc/fonts/fonts.conf").write_text(fedoras)
+            self.assertTrue(osupdate.own_fonts(r))
+            now = (r / "etc/fonts/fonts.conf").read_text()
+            self.assertEqual([x.strip() for x in now.splitlines() if "<cachedir" in x], ["<cachedir>/usr/lib/fontconfig/cache</cachedir>", '<cachedir prefix="xdg">stumf-os/fontconfig</cachedir>'])
+            self.assertTrue(osupdate.own_fonts(r))                       # a second time changes nothing
+            self.assertEqual((r / "etc/fonts/fonts.conf").read_text(), now)
+        self.assertEqual([x.strip() for x in ours.splitlines() if "<cachedir" in x][1:], ['<cachedir prefix="xdg">stumf-os/fontconfig</cachedir>'])
+
 
 class TwoZips(unittest.TestCase):
     def test_the_newest_download_wins(self):

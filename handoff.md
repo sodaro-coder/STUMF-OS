@@ -25,6 +25,11 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-25 10:45 New York, why the Beelink went back to the password.** Its text login said "failed to create cairo scaled font ... Noto Serif 12, file not found" and "no fonts are available" (labwc ends then). The home folder is shared with the old
+  Fedora, and so was `~/.cache/fontconfig`; STUMF OS's font folders say 1970 (the image's files all do), and for such a folder fontconfig takes any list as current. Fedora's list names fonts that aren't here. Same words on a test PC with a list like
+  that. Repair: a list of its own (`etc/fonts/fonts.conf` in the overlay, `osupdate.own_fonts()` for every new system and the install). `fix` does the same on an installed f44-20261225-0101. The practice Fedora
+  (`lab/oldfedora.sh`) now leaves such a list and a broken `.profile` behind, so every install test would catch both. The same day his phone couldn't reach STUMF: a Fedora nobody named answers to "fedora", also in Tailscale, and here the PC was "stumf", so its address changed. `install.old_name()` carries the
+  name over, and V3 puts it back on PCs that have the wrong one. Think of this whenever something in the shared home folder is keyed by a file's time.
 - **2026-12-25 10:10 New York.** The owner has installed, so `beelink-checks` is merged and builds the next version. Before it goes out as an update: the stories, an install of the exact sealed file on a test PC with gigabytes of records, the update from
   f44-20261225-0101 to it, and a login after it. Then `tools/release.py pair`, `check`, `publish`. Waiting on his word whether `fix` brought him in.
 - **2026-12-25 09:00 New York, branch `beelink-checks`.** The first real install went through overnight, but the password screen comes straight back after the password. Cause not known yet; waiting for the words on his screen (Ctrl+Alt+F3, text login,

@@ -113,6 +113,7 @@ def pick(sh: Sh, kind: str, what: Any, wait: float = 4.0) -> Dict[str, Any]:
     word = "sink" if kind == "speaker" else "source"
     if "|" not in x["id"]:
         sh("pactl", f"set-default-{word}", x["id"])
+        _settled(sh, kind, wait)
         return x
     card, port = x["id"].split("|", 1)
     c = next(c for c in _json(sh, "list", "cards") if c["name"] == card)
@@ -138,7 +139,19 @@ def pick(sh: Sh, kind: str, what: Any, wait: float = 4.0) -> Dict[str, Any]:
     sh("pactl", f"set-default-{word}", node["name"])
     if node.get("active_port") != port:
         sh("pactl", f"set-{word}-port", node["name"], port)
+    _settled(sh, kind, wait)
     return {**x, "node": node["name"]}
+
+
+def _settled(sh: Sh, kind: str, wait: float) -> None:
+    """A slow PC needs a moment before the one just picked is the one that answers for "the speaker" (seen with one processor)."""
+    end = time.monotonic() + wait
+    while time.monotonic() < end:
+        try:
+            volume(sh, kind)
+            return
+        except Exception:
+            time.sleep(.2)
 
 
 def _of(node: Dict[str, Any], card: Dict[str, Any]) -> bool:

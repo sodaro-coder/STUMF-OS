@@ -145,6 +145,19 @@ def copy_same(src: Path, dst: Path) -> None:
     must("cp", "-a", "--remove-destination", *([f"{src}/.", dst] if folder and dst.is_dir() else [src, dst]), timeout=3600, why=f"{src} couldn't be copied")
 
 
+def old_name(etc: Path = Path("/etc")) -> str:
+    """What the old Fedora called this PC. A Fedora nobody named has no name saved and answers to the one its maker gave it ("fedora"), and that's
+    what Tailscale calls it too: with another name here, the address his phone saved would be gone (the Beelink, Dec 25)."""
+    def text(f: Path) -> str:
+        try:
+            return f.read_text(errors="replace")
+        except OSError:
+            return ""
+    t = next((x.strip() for x in text(etc / "hostname").splitlines() if x.strip() and not x.startswith("#")), "")
+    m = re.search(r"^DEFAULT_HOSTNAME=[\"']?([A-Za-z0-9.-]+)", text(etc / "os-release"), re.M)
+    return t or (m.group(1) if m else "fedora")
+
+
 def fstab(i: Dict[str, Any], efi: Dict[str, str]) -> str:
     u = i["btrfs_uuid"]
     L = [f"UUID={u} / btrfs rw,noatime,compress=zstd:1 0 0",                       # which version is / comes from the startup menu
@@ -233,6 +246,7 @@ class Install:
         put_account(new, u)
         for x in ETC_COPY:
             copy_same(Path("/etc") / x, new / "etc" / x)
+        write_text(new / "etc/hostname", old_name() + "\n")
         for x in VAR_COPY:
             copy_same(Path("/var") / x, var / x)
         ts = Path("/var/lib/tailscale")
@@ -275,6 +289,7 @@ class Install:
             must("mount", "--bind", self.d.base / "var", n / "var", why="The new system couldn't be opened")
             try:
                 labels.label(n, "/var", timeout=900)
+                osupdate.own_fonts(n)
                 bad = osupdate.validate(n)
                 bad += self.try_v3(n)
             finally:

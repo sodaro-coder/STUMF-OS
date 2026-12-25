@@ -56,6 +56,11 @@ g init -q --bare $m/srv/v3.git; g init -q $h/stumf/STUMF.v2; cp -r "$here"/stand
 (cd $h/stumf/STUMF.v2 && g add -A && g commit -qm "first" && g branch -M stable && g branch MAIN-BRANCH && g push -q $m/srv/v3.git stable MAIN-BRANCH && g remote add origin /srv/v3.git && g fetch -q $m/srv/v3.git '+refs/heads/*:refs/remotes/origin/*')
 printf '[Unit]\nDescription=STUMF\n[Service]\nWorkingDirectory=%%h/stumf/STUMF.v2\nExecStart=/usr/bin/python3 stumf.py\nRestart=always\nRestartSec=2\n[Install]\nWantedBy=default.target\n' >$h/.config/systemd/user/stumf.service
 ln -s ../stumf.service $h/.config/systemd/user/default.target.wants/
+# what a Fedora that was used for a while leaves in the home folder, and what once kept the owner out of his desktop: a list of fonts STUMF OS
+# doesn't have, and a .profile that names a file that's gone
+dnf -y -q install fontconfig google-noto-serif-vf-fonts google-noto-sans-vf-fonts >/dev/null 2>&1; fc-cache -f; mkdir -p $h/.cache/fontconfig
+cp /usr/lib/fontconfig/cache/*.cache-* $h/.cache/fontconfig/; fc-list | grep -q NotoSerif || { echo "no Noto Serif in this Fedora"; exit 1; }
+printf 'export PATH="$HOME/.local/bin:$PATH"\n. "$HOME/.cargo/env"\n' >$h/.profile
 chroot $m chown -R tester:tester /home/tester /srv/v3.git
 systemctl --root=$m enable NetworkManager systemd-resolved tailscaled firewalld >/dev/null 2>&1; systemctl --root=$m set-default multi-user.target >/dev/null 2>&1
 umount -l $m/dev $m/proc $m/sys
