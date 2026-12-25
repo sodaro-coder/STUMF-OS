@@ -2,8 +2,8 @@
 # Nothing is erased: a damaged copy only gets another name, and Windows' own file and everything else stay.
 # In Windows PowerShell:  irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/stick.ps1 | iex
 & {
-  # the newest file whose test starts all passed; its size and fingerprint come from beside it
-  $url = 'https://github.com/sodaro-coder/STUMF-OS/releases/download/next/STUMF-OS.iso'
+  # the file that passed every install test and can install itself (never `next` or `try`: those are only for looking); its size and fingerprint come from beside it
+  $url = 'https://github.com/sodaro-coder/STUMF-OS/releases/download/v0.1.0-7413839c/STUMF-OS.iso'
   $want = "$(curl.exe -sL --fail --retry 3 "$url.sha256")".Split(' ')[0].Trim()
   $size = [int64]"0$(((@(curl.exe -sIL --fail --retry 3 $url) -match '^content-length:\s*[1-9]') | Select-Object -Last 1) -replace '\D')"      # 0 when it isn't told
   if ($want.Length -ne 64) { Write-Host 'GitHub does not answer. Check the internet, then run this again.' -ForegroundColor Red; return }

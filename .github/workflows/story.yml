@@ -89,4 +89,4 @@ jobs:
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target lab --prerelease --title "STUMF OS $(cat VERSION), test build ${sha:0:8}" \
             --notes "Built from commit $sha. It started from a stick (a plain one and a Ventoy one, with and without Secure Boot), and went through installing beside a Fedora, updates, broken updates, power cuts, going back and being removed, all in a virtual machine. Not tested on a real PC."
           gh release upload "$tag" /tmp/s/LiveOS/rootfs.img /tmp/o/stumf-os-usb.zip /tmp/o/STUMF-OS.iso /tmp/o/STUMF-OS.iso.sha256 --clobber
-          gh release list --limit 30 --json tagName -q '[.[]|select(.tagName|startswith("v"))][3:][].tagName' | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
+          gh release list --limit 30 --json tagName -q '[.[]|select(.tagName|startswith("v"))][3:][].tagName' | grep -vxFf KEEP | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

@@ -25,6 +25,10 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 ## Where it stands
 
+- **2026-12-24 22:45 New York. Which file installs.** The owner was given `next` (97c40557) and its installer refused: only a file sealed after the stories carries `LiveOS/released.json`. **Hand out `v0.1.0-<commit>`, never `next` or `try`, when somebody
+  wants to install.** The one he gets now: `v0.1.0-7413839c`, STUMF-OS.iso SHA256 173b065f...665214, the same system as `next` (rootfs 858568c6...). Tests missed it because every test drive is labelled LABTEST, which opens the installer: before
+  a hand-out, start the exact download from a Ventoy stick in a machine without such a drive and open the installer. `tools/stick.ps1`, `docs/USB.md` and `stick.yml` point to the sealed file; releases named in `KEEP` are never cleaned away.
+
 - **2026-12-24 21:10 New York.** READY FOR THE BEELINK. 7413839 passed five starts, both stories, the other kinds of PC, the stick check on Windows and the full rehearsal; it's `next` (1,704,327,168 bytes, SHA256 97c40557...0db091) and `v0.1.0-7413839c`, paired with V3 as 2026-12-25.1 (`stable` there). Don't push anything under image/, stumfos/, installer/ or lab/ before the owner has his file: that makes a new `next`. The owner does the rest himself; nothing on a real PC is proven except starting from the stick on his laptop.
   Waiting for the next build: `lab/keep.sh` needs time limits (GitHub's package servers hung there for 15 minutes) and must end well when a run's results are there already.
 

@@ -16,7 +16,7 @@ jobs:
           diskpart /s C:\d.txt
           Get-Volume | Format-Table
           Set-Content V:\Win11.iso 'Windows'
-          curl.exe -L --fail -s -o C:\good.iso https://github.com/${{ github.repository }}/releases/download/next/STUMF-OS.iso
+          curl.exe -L --fail -s -o C:\good.iso https://github.com/${{ github.repository }}/releases/download/v0.1.0-7413839c/STUMF-OS.iso
           Copy-Item C:\good.iso V:\STUMF-OS.iso
           $f = [IO.File]::Open('V:\STUMF-OS.iso', 'Open', 'ReadWrite'); $f.Position = 66545664; $f.Write((New-Object byte[] 4000000), 0, 4000000); $f.Close()
       - name: Damaged on the stick, nothing downloaded
