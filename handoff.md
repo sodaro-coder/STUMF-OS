@@ -27,7 +27,8 @@ This repository is public while it's being tested: no keys, nothing personal, no
 
 - **2026-12-25 09:00 New York, branch `beelink-checks`.** The first real install went through overnight, but the password screen comes straight back after the password. Cause not known yet; waiting for the words on his screen (Ctrl+Alt+F3, text login,
   `/usr/lib/stumf-os/session/start`). Found on the way: greetd runs `~/.profile` before the desktop, and one line in it that names a missing file ends the login without a word; switched off here. `session/start` now keeps what the window manager says
-  (`journalctl -t stumf-session`), tries a plainer way once when it ends within 15 seconds, and the login screen shows the reason.
+  (`journalctl -t stumf-session`), tries a plainer way once when it ends within 15 seconds, and the login screen shows the reason. Second fault: greetd ends the login screen's script, but its labwc stayed behind after
+  every login, still holding the displays; `session/greeter` now takes it along. For the installed first version there is `fix` on `main` (both faults, only /etc/greetd and one file in /etc/profile.d; `fix undo`).
 - **2026-12-25 02:10 New York, branch `beelink-checks`.** Stopping the stick's install in step 3 is clean (3 s, drive closed, startup menu unchanged), but with 173b065f the next try was refused: "STUMF OS is on this PC already". `onto.find()` took any folder in
   `stumfos/sys` for an installed system. Now only one that reached the startup menu and didn't fail counts (`onto.finished`), and the installer clears the rest as it always did when started from Fedora. For sticks with 173b065f there is `again` on `main`.
 - **2026-12-25 01:35 New York, branch `beelink-checks`.** The first install on the real PC sat on "3/5" for a long time: `Keep.away()` went through all of STUMF's records, backups too, on one core and without a word. Test PCs hold little data, so it never

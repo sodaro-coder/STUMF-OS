@@ -23,6 +23,7 @@ t "and no value was written down" '! grep -q "value-of" /var/lib/stumf-os/carry.
 journalctl -u greetd --no-pager | tail -5 | tee -a $L; say "@@type correct horse"; sleep 4; say "@@shot typed"; sleep 1; say "@@keys ret"
 wait_for 'pgrep -u tester labwc' 60 && ok "he can log in on the screen" || bad "he can log in on the screen"
 journalctl -u greetd --no-pager | tail -12 | tee -a $L; sleep 12; say "@@shot desktop"; sleep 2
+t "the login screen is really gone, and lets go of the displays" '! pgrep -u greetd -x labwc'
 t "a desktop is up" 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service'
 . /run/lab/admin.sh 2>/dev/null || true
 mkdir -p /run/b; mount /dev/sda2 /run/b; cat /run/b/grub2/stumf-os.env | tr -d '#' | tee -a $L; t "it's the good version now" 'tr -d "#" </run/b/grub2/stumf-os.env | grep -q "^stumf_good=f"'; umount /run/b
