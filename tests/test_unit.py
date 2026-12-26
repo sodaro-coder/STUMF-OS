@@ -112,6 +112,26 @@ class UnderHisHands(unittest.TestCase):
             self.assertFalse(self.ask(**x), x)
 
 
+class SlowStart(unittest.TestCase):
+    def ask(self, answers_at, runs):
+        from unittest import mock
+        from stumfos import health
+        now = [0.0]
+        clock = mock.Mock(time=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s))
+        with mock.patch.object(health, "time", clock), mock.patch.object(health, "read_json", lambda *a: {"v3": True}), \
+                mock.patch.object(health, "stumf_says", lambda: {} if now[0] >= answers_at else None), mock.patch.object(health, "stumf_runs", lambda: runs(now[0])):
+            return health._stumf(), now[0]
+
+    def test_a_slow_drive_gets_more_time_and_a_crash_does_not(self):
+        self.assertEqual(self.ask(600, lambda t: "77")[0], "")
+        why, t = self.ask(9999, lambda t: "77")
+        self.assertIn("15 minutes", why)
+        why, t = self.ask(9999, lambda t: str(int(t // 60)))
+        self.assertIn("7 minutes", why)
+        self.assertLess(t, 440)
+        self.assertLess(self.ask(9999, lambda t: "")[1], 440)
+
+
 class ComesBack(unittest.TestCase):
     def test_a_restart_comes_back_here_unless_he_chose_fedora(self):
         from stumfos.osupdate import comes_back

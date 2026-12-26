@@ -5,6 +5,6 @@ ConditionKernelCommandLine=stumfos
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/stumf-os check-start
-TimeoutStartSec=15min
+TimeoutStartSec=20min
 [Install]
 WantedBy=graphical.target multi-user.target

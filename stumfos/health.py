@@ -142,16 +142,25 @@ def _data() -> str:
     return ""
 
 
+def stumf_runs() -> str:
+    """The process STUMF runs in, or "". One that stays the same is still starting (a slow drive, a lot of records), not falling over."""
+    n = as_owner("systemctl", "--user", "show", "-p", "MainPID", "--value", "stumf.service", timeout=15).stdout.strip()
+    return "" if n in ("", "0") else n
+
+
 def _stumf() -> str:
     i = read_json(INSTALL, {}) or {}
     if not i.get("v3"):
         return ""
-    end = time.time() + 420
-    while time.time() < end:
+    t0, first = time.time(), stumf_runs()
+    while time.time() - t0 < 900:
         if isinstance(stumf_says(), dict):
             return ""
+        if time.time() - t0 > 420 and (not first or stumf_runs() != first):
+            return "STUMF didn't answer within 7 minutes."
         time.sleep(5)
-    return "STUMF didn't answer within 7 minutes."
+        first = first or stumf_runs()
+    return "STUMF didn't answer within 15 minutes."
 
 
 CHECKS: List[Check] = [
