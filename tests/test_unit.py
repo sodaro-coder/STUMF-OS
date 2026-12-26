@@ -73,5 +73,14 @@ class Service(unittest.TestCase):
         self.assertIn("Failed to start", r.stderr)
 
 
+class ComesBack(unittest.TestCase):
+    def test_a_restart_comes_back_here_unless_he_chose_fedora(self):
+        from stumfos.osupdate import comes_back
+        good = {"stumf_good": "f44-20261225-0101"}
+        self.assertTrue(comes_back(good, True))
+        for env, restarting in ((good, False), ({**good, "stumf_next": "fedora"}, True), ({**good, "stumf_default": "1"}, True), ({}, True), ({"stumf_try": "f44-20261225-0101"}, True)):
+            self.assertFalse(comes_back(env, restarting), env)
+
+
 if __name__ == "__main__":
     unittest.main()

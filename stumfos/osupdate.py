@@ -250,11 +250,21 @@ def build(src: Optional[Path] = None, os_commit: str = "", why: str = "", packag
     return v
 
 
+def comes_back(env: Dict[str, str], restarting: bool) -> bool:
+    """Is a restart to come back here by itself? Yes, unless he chose the old Fedora for it, or there is no version yet that worked."""
+    return restarting and not env.get("stumf_next") and env.get("stumf_default") != "1" and bool(env.get("stumf_good"))
+
+
 def finish() -> int:
-    """At shutdown: whatever the owner changed since the new system was built (a password, a Wi-Fi network) goes with it."""
+    """At shutdown: whatever the owner changed since the new system was built (a password, a Wi-Fi network) goes with it. And a restart out of
+    STUMF OS comes back into STUMF OS (2026-12-25: he restarted because an update asked for it, and stood in the old Fedora). Switching the PC
+    on later still starts what the Update Center says."""
     try:
         with boot.disk() as d:
-            v = d.env().get("stumf_try")
+            env = d.env()
+            if comes_back(env, "reboot.target" in run("systemctl", "list-jobs", "--no-legend", timeout=10).stdout):
+                d.set_env(next="stumf")
+            v = env.get("stumf_try")
             if v and v != boot.running() and d.path(v).exists():
                 carry(d.path(v))
     except Stop as e:

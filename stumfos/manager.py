@@ -139,7 +139,7 @@ def update(a: List[str]) -> int:
             if v3_due:
                 _busy("Updating STUMF V3")
                 try:
-                    v3.install()
+                    v3.install(pressed=not auto)
                     health.notify("STUMF is up to date: " + "; ".join(p["incoming"][:2])[:180])
                 except Stop as e:
                     bad = 1

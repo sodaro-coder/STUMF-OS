@@ -167,7 +167,7 @@ def well(wait: float = 420, steady: float = 40) -> str:
     return "He doesn't answer steadily."
 
 
-def install(force: bool = False) -> str:
+def install(force: bool = False, pressed: bool = False) -> str:
     """Have V3's own updater install the version of the chosen channel, then watch him. Returns the new head."""
     with only_one("v3"):
         st = look()
@@ -185,7 +185,7 @@ def install(force: bool = False) -> str:
                 snapshots.make("before-v3")
         if not isinstance(health.stumf_says(), dict):
             raise Stop("STUMF isn't running, so his updater can't work. Start him first, or use repair.")
-        r = api("/api/updater/apply", {"force": force, "by": "os"}, 60)
+        r = api("/api/updater/apply", {"force": force, "by": "os", "pressed": pressed}, 60)
         if r.get("error"):
             raise Stop("STUMF's updater refused: " + str(r["error"])[:300])
         end = time.time() + 5400
