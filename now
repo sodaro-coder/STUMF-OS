@@ -1,0 +1,167 @@
+#!/bin/bash
+# Installs the newest released STUMF on an installed STUMF OS now, without the 6-hour wait his own updater keeps between tests:
+#
+#     curl -L https://github.com/sodaro-coder/STUMF-OS/raw/main/now | sudo bash
+#
+# What it does, in this order:
+#   1. keeps a way back: an undo point of the home folder, and STUMF's own changes under a branch of their own (before-update-DATE)
+#   2. has STUMF's own updater install the released version. His own changes are merged, never thrown away. STUMF OS then watches him for
+#      five minutes and goes back by itself if he isn't well
+#   3. looks whether the part for calls and texts is there, and adds it if it isn't
+#   4. builds the waiting system version, used from the next restart
+# It works as a job of the system, so it goes on when STUMF restarts or the Terminal is closed. The same line again shows it again.
+# It skips only the test this PC would repeat: a released version has passed all tests before it's released.
+main() {
+  set -uo pipefail
+  local D=/var/lib/stumf-os U=stumf-now LOG=/var/log/stumf-now.log
+  [ "$(id -u)" = 0 ] || { echo "Put sudo before bash, please."; return 1; }
+  if ! grep -q stumfos= /proc/cmdline || ! [ -f /etc/stumf-os/install.json ]; then echo "This is only for STUMF OS that is installed and running. Nothing was changed."; return 1; fi
+  if ! systemctl is-active -q $U; then
+    systemctl reset-failed $U 2>/dev/null
+    declare -f job say api phase o locked well >"$D/now.sh" && echo 'job' >>"$D/now.sh" || return 1
+    : >"$LOG"
+    systemd-run -q --collect --unit=$U -p StandardOutput="append:$LOG" -p StandardError="append:$LOG" -p TimeoutStopSec=20 bash "$D/now.sh" || { echo "The job couldn't start."; return 1; }
+    echo "Started. You can keep using the PC. Closing this window doesn't stop it."
+  else
+    echo "It's already running. This is how far it is:"
+  fi
+  sleep 1
+  tail -n +1 -f "$LOG" & local T=$!
+  trap 'kill $T 2>/dev/null; exit 0' INT TERM
+  while systemctl is-active -q $U; do sleep 2; done
+  sleep 2; kill $T 2>/dev/null; wait $T 2>/dev/null
+  tail -1 "$LOG" | grep -q "^DONE"
+}
+say() { echo "$(date +%H:%M)  $*"; }
+o() { runuser -u "$OWNER" -- env HOME="$H" XDG_RUNTIME_DIR="/run/user/$(id -u "$OWNER")" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u "$OWNER")/bus" GIT_TERMINAL_PROMPT=0 "$@"; }
+api() {      # one field of STUMF's own answer
+  python3 -I - "$1" "$2" <<'P' 2>/dev/null
+import sys
+sys.path.insert(0, "/usr/lib/stumf-os")
+from stumfos import v3
+d = v3.api(sys.argv[1], timeout=20)
+v = d.get(sys.argv[2])
+print("" if v is None or v is False else v)
+P
+}
+phase() { if [ -n "$(api /api/updater busy)" ]; then api /api/updater phase; fi; }
+locked() { [ -e "/run/stumf-os/$1.lock" ] && ! flock -n "/run/stumf-os/$1.lock" true; }
+well() { local i; for i in $(seq 1 60); do [ -n "$(api /api/health ok)" ] && return 0; sleep 3; done; return 1; }
+job() {
+  local OWNER H A S P r out code n i
+  OWNER=$(python3 -I -c 'import json;print(json.load(open("/etc/stumf-os/install.json"))["user"])') || { say "Couldn't read who owns this PC. Nothing was changed."; return 1; }
+  H=$(getent passwd "$OWNER" | cut -d: -f6); A=$(stumf-os v3-path 2>/dev/null); S=before-update-$(date +%Y%m%d-%H%M)
+  [ -f "$A/stumf.py" ] || { say "STUMF's folder wasn't found. Nothing was changed."; return 1; }
+  g() { o git -C "$A" "$@"; }
+
+  say "1 of 4  Keeping a way back"
+  g branch -f "$S" HEAD || { say "STUMF's own changes couldn't be kept, so nothing was changed."; return 1; }
+  r=$(g -c user.name=STUMF -c user.email=stumf@localhost stash create 2>/dev/null); [ -z "$r" ] || g branch -f "$S-open" "$r"
+  if out=$(stumf-os snapshot 2>&1); then say "        Undo point made. His own changes are kept."
+  else say "        His own changes are kept. No undo point of the home folder: $(tail -1 <<<"$out" | cut -c1-160)"; fi
+
+  say "2 of 4  Installing STUMF's update"
+  if ! well; then say "        STUMF doesn't answer, starting him"; o systemctl --user restart stumf; well || { say "STUMF doesn't start, so his updater can't work. Nothing was changed."; return 1; }; fi
+  for i in $(seq 1 120); do
+    r=$(phase)
+    if [ -z "$r" ] && ! locked v3; then break; fi
+    if [ "$r" = testing ] || [ "$i" = 120 ]; then
+      say "        An older try was still busy (${r:-waiting}). Ending it"
+      systemctl stop stumf-os-update.service stumf-os-update-now.service 2>/dev/null; pkill -f 'stumf-os update --now' 2>/dev/null
+      o systemctl --user stop stumf
+      pkill -u "$OWNER" -f 'unittest discover -s tests' 2>/dev/null; pkill -u "$OWNER" -f 'stumf.py (--selftest|--port [0-9]+ --no-browser --no-voice)' 2>/dev/null   # its tests run beside STUMF and would go on for an hour
+      o systemctl --user start stumf; sleep 5; well; break
+    fi
+    [ $((i % 12)) = 1 ] && say "        Another update is just finishing (${r:-watching}), waiting for it"
+    sleep 5
+  done
+  n=$(g rev-parse HEAD)
+  stumf-os v3 install --force >/run/stumf-now.out 2>&1 & P=$!
+  i=0; r=""; went=""
+  while kill -0 $P 2>/dev/null; do
+    sleep 5; i=$((i + 5)); out=$(phase); c=$(g rev-parse HEAD)
+    if [ -z "$went" ]; then
+      if [ -n "$out" ] && [ "$out" != "$r" ]; then r=$out; say "        STUMF says: $out"; fi
+      if [ "$c" != "$n" ]; then went=yes; say "        The new version is in place. STUMF restarts, then he's watched for five minutes"; fi
+    elif [ "$c" = "$n" ]; then     # he took it back himself: nothing to wait for any more
+      sleep 5; if kill -0 $P 2>/dev/null && [ "$(g rev-parse HEAD)" = "$n" ]; then kill $P; wait $P 2>/dev/null; went=back; break; fi
+    fi
+    [ $((i % 60)) = 0 ] && say "        Still working, about $((i / 60)) min"
+  done
+  if [ "$went" = back ]; then
+    say "STOPPED. The new version went in, and STUMF went back to the one before by himself. The real reason:"
+    o python3 -I - "$H/.stumf" "$(date +%s)" <<'W' 2>/dev/null || echo "I couldn't read it."
+import json, re, sys
+from pathlib import Path
+h = Path(sys.argv[1])
+e = max(json.loads((h / "update_skips.json").read_text()).values(), key=lambda x: x.get("t") or 0)
+print(str(e.get("why") or "")[:300])
+seen = []
+for ln in (h / "logs/stumf.log").read_text(errors="replace").splitlines()[-4000:]:
+    if re.match(r"[A-Za-z.]*(Error|Exception)\b", ln) and ln[:160] not in seen:
+        seen.append(ln[:160])
+print("The errors he saw: " + "; ".join(seen[-4:]) if seen else "")
+W
+    well && say "STUMF is running the version he had. Nothing is lost." || say "STUMF doesn't answer right now. Way back: sudo stumf-os v3 undo"
+    return 1
+  fi
+  wait $P; code=$?; out=$(tail -3 /run/stumf-now.out | sed "s#$H#~#g" | cut -c1-400)
+  if [ $code != 0 ]; then
+    say "STOPPED. The update did not go in. The real reason:"; echo "$out"
+    well && say "STUMF is running the version he had. Nothing is lost." || say "STUMF doesn't answer right now. Way back: sudo stumf-os v3 undo"
+    return 1
+  fi
+  if ! g merge-base --is-ancestor "$S" HEAD; then say "        Note: his own changes from before are kept under $S"; fi
+  if [ "$(g rev-parse HEAD)" = "$n" ]; then say "        STUMF already had the newest version"; else say "        STUMF's update is in: $(g log -1 --format=%h), $(g rev-list --count --no-merges "$n..HEAD") changes"; fi
+
+  say "3 of 4  The part for calls and texts"
+  P=$A/.venv/bin/python; [ -x "$P" ] || P=$A/venv/bin/python
+  if o "$P" -c 'import playwright.sync_api' 2>/dev/null; then say "        It's there"
+  else
+    if [ -x "$H/.local/bin/uv" ]; then out=$(o "$H/.local/bin/uv" pip install --python "$P" 'playwright>=1.55,<2' 2>&1); else out=$(o "$P" -m pip install 'playwright>=1.55,<2' 2>&1); fi
+    if o "$P" -c 'import playwright.sync_api' 2>/dev/null; then say "        Added"; o systemctl --user restart stumf; well
+    else say "        It couldn't be added: $(tail -1 <<<"$out" | sed "s#$H#~#g" | cut -c1-200)"; fi
+  fi
+  say "        STUMF IS UP TO DATE. You can use him now"
+  say "        How long his last answers took (times only, please send a photo of this part):"
+  o "$P" -I - "$H/.stumf/memory/answer_times.json" <<'T' 2>/dev/null || echo "          no times kept yet"
+import json, os, sys
+r = [x for x in json.load(open(sys.argv[1])) if x.get("done_ms") is not None][-6:]
+s = lambda v: "-" if v is None else f"{v / 1000:.1f}"
+for x in r:
+    st = sorted((x.get("stages") or {}).items(), key=lambda k: -k[1])[:4]
+    print(f"          {'voice' if x.get('spoken') else 'chat '}  heard {s(x.get('hear_ms'))}  first words {s(x.get('words_ms'))}  sound {s(x.get('voice_ms'))}  done {s(x['done_ms'])}  |  " + ", ".join(f"{k} {s(v)}" for k, v in st))
+print("          seconds. Work on the PC now:", " ".join(f"{v:.1f}" for v in os.getloadavg()), "on", os.cpu_count(), "cores")
+T
+
+  r=$(python3 -I - <<'F' 2>/dev/null
+import sys, time
+sys.path.insert(0, "/usr/lib/stumf-os")
+from stumfos.common import history
+for e in history(200, ["os"]):
+    if "in use now" in e["title"] or "is ready" in e["title"]:
+        break
+    if e.get("ok") is False and ("goes back" in e["title"] or "didn't start" in e["title"]):
+        print(time.strftime("%H:%M", time.localtime(e["t"])) + ": " + e["title"] + " " + (e.get("detail") or ""))
+        break
+F
+)
+  if [ -n "$r" ]; then
+    say "4 of 4  The new system version was tried and the PC went back to this one. It isn't built again now. The reason it wrote down:"
+    echo "$r" | sed "s#$H#~#g" | cut -c1-600
+    say "To go back to the STUMF from before: sudo stumf-os v3 undo"
+    echo "DONE"; return 0
+  fi
+  say "4 of 4  Building the waiting system version. This one takes a while and doesn't change anything until you restart"
+  for i in $(seq 1 360); do      # Update now, or the half-hourly look, may be building it already: never a second one
+    if ! locked update; then break; fi
+    [ $((i % 30)) = 1 ] && say "        It's being built already, waiting for that"
+    sleep 10
+  done
+  if out=$(stumf-os update --now --os-only 2>&1); then
+    if stumf-os status 2>/dev/null | grep -qi "restart"; then say "        Ready. It's used from the next restart"; else say "        ${out:-No newer system version is waiting}" | cut -c1-400; fi
+  else say "        It didn't go in this time, STUMF tries again tonight: $(tail -2 <<<"$out" | tr '\n' ' ' | cut -c1-300)"; fi
+  say "To go back to the STUMF from before: sudo stumf-os v3 undo"
+  echo "DONE"
+}
+main "$@"
