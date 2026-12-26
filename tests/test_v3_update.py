@@ -67,6 +67,16 @@ class Update(unittest.TestCase):
             v3.install()
         self.assertFalse(self.said + self.undone)
 
+    def test_taken_back_before_his_restart_was_seen_is_said_at_once(self):
+        self.down = lambda: True                                 # a slow PC: his updater never answers in time
+        real = v3.api
+        with mock.patch.object(v3, "api", lambda p, *a, **k: real(p, *a, **k) if p.endswith("apply") else {"busy": True}), \
+                mock.patch.object(v3, "took_back", lambda: "errors started right after it was installed"):
+            self.tick = lambda: setattr(self, "head", "old") if self.clock[0] > 1060 else None
+            with self.assertRaisesRegex(Stop, "errors started right after"):
+                v3.install()
+        self.assertLess(self.clock[0] - 1000, 120)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -167,6 +167,14 @@ def well(wait: float = 420, steady: float = 40) -> str:
     return "He doesn't answer steadily."
 
 
+def took_back() -> str:
+    """Why he took the last version back himself, from his own record."""
+    o = health.owner()
+    d = read_json(Path(o.pw_dir) / ".stumf/update_skips.json", {}) if o else {}
+    L = [x for x in (d or {}).values() if isinstance(x, dict)]
+    return redact(str(max(L, key=lambda x: float(x.get("t") or 0)).get("why") or ""))[:300] if L else ""
+
+
 def install(force: bool = False, pressed: bool = False) -> str:
     """Have V3's own updater install the version of the chosen channel, then watch him. Returns the new head."""
     with only_one("v3"):
@@ -188,9 +196,13 @@ def install(force: bool = False, pressed: bool = False) -> str:
         r = api("/api/updater/apply", {"force": force, "by": "os", "pressed": pressed}, 60)
         if r.get("error"):
             raise Stop("STUMF's updater refused: " + str(r["error"])[:300])
-        end = time.time() + 5400
+        end, went = time.time() + 5400, False
         while time.time() < end:
             time.sleep(5)
+            now = git("rev-parse", "HEAD").stdout.strip()
+            if went and now == old:               # it went in, and his own watch took it back before we saw him restart: not an hour of waiting for nothing
+                raise Stop("The new STUMF went in and he went back to the one before by himself: " + (took_back() or "errors started right after it was installed") + ".")
+            went = went or bool(now and now != old)
             u = api("/api/updater", timeout=15)
             if u.get("error") and "isn't answering" in str(u["error"]):
                 if git("rev-parse", "HEAD").stdout.strip() != old:
