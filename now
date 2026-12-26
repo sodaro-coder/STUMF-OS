@@ -146,9 +146,13 @@ for e in history(200, ["os"]):
         break
 F
 )
+  want=$(g show origin/stable:release/pair.json 2>/dev/null | grep -m1 '"commit"' | grep -oE '[0-9a-f]{40}' | cut -c1-8)
   if [ -n "$r" ]; then
-    say "4 of 4  The new system version was tried and the PC went back to this one. It isn't built again now. The reason it wrote down:"
+    say "        A new system version was tried before and the PC went back to this one. The reason it wrote down:"
     echo "$r" | sed "s#$H#~#g" | cut -c1-600
+  fi
+  if [ -n "$r" ] && [ "$want" = c0f96882 ]; then
+    say "4 of 4  The same system version isn't built again now"
     say "To go back to the STUMF from before: sudo stumf-os v3 undo"
     echo "DONE"; return 0
   fi
