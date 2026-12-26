@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import boot
-from .common import INSTALL, VAR, note, read_json, run, temperature, write_json
+from .common import INSTALL, VAR, Stop, note, read_json, run, temperature, write_json
 
 LAST = VAR / "health.json"
 Check = Tuple[str, bool, Callable[[], str]]       # name, important, function -> "" when fine, else the plain problem
@@ -175,10 +175,28 @@ def look(checks: Optional[List[Check]] = None) -> Dict[str, Any]:
             "temp": temperature(), "running": boot.running()}
 
 
+def not_its_fault(r: Dict[str, Any], before: Dict[str, Any], good: str) -> Dict[str, Any]:
+    """What was already wrong on the version in use says nothing against a new one (2026-12-25: the owner's PC went back from every new version). Only
+    the same check with the same reason, seen at the last start of exactly that version, is let through; it stays in the report."""
+    if not good or before.get("running") != good:
+        return r
+    same = lambda t: re.sub(r"\d+", "#", str(t or ""))  # noqa: E731
+    old = {(x.get("name"), same(x.get("why"))) for x in before.get("checks") or [] if not x.get("ok")}
+    out = [{**x, "important": False, "known": good} if not x["ok"] and x["important"] and (x["name"], same(x["why"])) in old else x for x in r["checks"]]
+    return {**r, "checks": out, "ok": not any(x["important"] and not x["ok"] for x in out)}
+
+
 def check_start() -> int:
     """Runs once per start. A trial that passes becomes the good version; one that fails restarts into the good one."""
     v = boot.running()
-    r = look()
+    before, r = read_json(LAST, {}) or {}, look()
+    try:
+        with boot.disk() as d:
+            e = d.env()
+        if e.get("stumf_try") == v:
+            r = not_its_fault(r, before, e.get("stumf_good", ""))
+    except Stop:
+        pass
     write_json(LAST, r)
     from . import space
     space.count_start(r["ok"])
@@ -199,6 +217,7 @@ def check_start() -> int:
                 d.give_up(v, why)
                 note("os", f"STUMF OS {v} started but failed a check, so the PC goes back to the version before.", False, why)
                 if e.get("stumf_good") and e["stumf_good"] != v:
+                    d.set_env(next="stumf")                      # back into the good STUMF OS, not into the old Fedora
                     run("systemctl", "reboot")
                     return 1
         elif not e.get("stumf_good"):

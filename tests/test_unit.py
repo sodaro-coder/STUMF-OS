@@ -73,6 +73,27 @@ class Service(unittest.TestCase):
         self.assertIn("Failed to start", r.stderr)
 
 
+class NotItsFault(unittest.TestCase):
+    """2026-12-25: a check that was already failing on the version in use took every new version back."""
+    BAD = {"name": "STUMF's data", "ok": False, "important": True, "why": "STUMF's facts.db doesn't open (database disk image is malformed)."}
+
+    def look(self, *bad):
+        return {"ok": not bad, "checks": [{"name": "drive", "ok": True, "important": True, "why": ""}, *bad]}
+
+    def test_what_was_already_so_is_let_through_and_still_shown(self):
+        from stumfos.health import not_its_fault
+        r = not_its_fault(self.look(self.BAD), {"running": "a", "checks": [dict(self.BAD)]}, "a")
+        self.assertTrue(r["ok"])
+        self.assertIn("malformed", str(r["checks"]))
+
+    def test_anything_new_still_takes_it_back(self):
+        from stumfos.health import not_its_fault
+        login = {"name": "login screen", "ok": False, "important": True, "why": "The login screen isn't running."}
+        for before in ({}, {"running": "b", "checks": [self.BAD]}, {"running": "a", "checks": [{**self.BAD, "ok": True, "why": ""}]}, {"running": "a", "checks": [{**self.BAD, "why": "another"}]}):
+            self.assertFalse(not_its_fault(self.look(self.BAD), before, "a")["ok"], before)
+        self.assertFalse(not_its_fault(self.look(self.BAD, login), {"running": "a", "checks": [self.BAD]}, "a")["ok"])
+
+
 class ComesBack(unittest.TestCase):
     def test_a_restart_comes_back_here_unless_he_chose_fedora(self):
         from stumfos.osupdate import comes_back
