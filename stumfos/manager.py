@@ -51,6 +51,16 @@ def fetch_layer(commit: str) -> Path:
     return out
 
 
+def went_back(layer: str) -> str:
+    """Has this PC tried exactly this layer already and gone back? Then it isn't built every night to fail again. The button still does it."""
+    try:
+        with boot.disk() as d:
+            L = [x for x in d.state()["systems"].values() if x.get("state") == "failed" and layer and x.get("layer") == layer]
+    except Stop:
+        return ""
+    return f"this version was tried here and went back ({L[-1].get('why') or 'no reason written'}) It waits for the next one, or for Update now." if L else ""
+
+
 def plan(look: bool = True) -> Dict[str, Any]:
     """What would change, without changing anything."""
     s, now = settings(), time.time()
@@ -150,6 +160,7 @@ def update(a: List[str]) -> int:
             if os_due:
                 w = good_time_for_heavy_work(s) if auto and not (p["v3_waits_for_os"] or p["security"]) else ""
                 w = w or ("The memory is nearly full." if memory()["available"] < 1500 else "")
+                w = w or (went_back(p["layer"]) if auto else "")
                 if w:
                     waits.append("The system update: " + w)
                 else:

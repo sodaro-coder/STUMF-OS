@@ -284,7 +284,8 @@ class Disk:
 
     def give_up(self, v: str, why: str) -> None:
         self.set_env(**{"try": "", "left": ""})
-        self.mark(v, state="failed", why=why[:500], failed=int(time.time()))
+        d = read_json(self.path(v) / "usr/lib/stumf-os/deployment.json", {}) or {}
+        self.mark(v, state="failed", why=why[:500], failed=int(time.time()), layer=str(d.get("commit") or ""))
         self.write_menu()
 
     def go_back(self, v: str = "") -> str:

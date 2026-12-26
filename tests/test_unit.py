@@ -132,6 +132,31 @@ class SlowStart(unittest.TestCase):
         self.assertLess(self.ask(9999, lambda t: "")[1], 440)
 
 
+class NotEveryNight(unittest.TestCase):
+    """A layer this PC went back from isn't built again by itself, only the next one, or when he presses the button."""
+    def test_it_is_remembered_and_skipped(self):
+        import contextlib
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        from stumfos import boot, manager
+        with tempfile.TemporaryDirectory() as t:
+            f = Path(t) / "usr/lib/stumf-os/deployment.json"
+            f.parent.mkdir(parents=True)
+            f.write_text(json.dumps({"commit": "abc"}))
+            S = {"systems": {}}
+            d = mock.Mock(path=lambda v: Path(t), state=lambda: S, mark=lambda v, **k: S["systems"].setdefault(v, {}).update(k))
+            boot.Disk.give_up(d, "f44-20261226-0222", "STUMF didn't answer.")
+
+            @contextlib.contextmanager
+            def disk():
+                yield d
+            with mock.patch.object(manager.boot, "disk", disk):
+                self.assertIn("STUMF didn't answer.", manager.went_back("abc"))
+                self.assertEqual((manager.went_back("next one"), manager.went_back("")), ("", ""))
+
+
 class ComesBack(unittest.TestCase):
     def test_a_restart_comes_back_here_unless_he_chose_fedora(self):
         from stumfos.osupdate import comes_back
