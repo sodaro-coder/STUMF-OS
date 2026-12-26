@@ -116,10 +116,10 @@ W
 
   say "3 of 4  The part for calls and texts"
   P=$A/.venv/bin/python; [ -x "$P" ] || P=$A/venv/bin/python
-  if o "$P" -c 'import playwright.sync_api' 2>/dev/null; then say "        It's there"
+  if o "$P" -m playwright --version >/dev/null 2>&1; then say "        It's there"
   else
-    if [ -x "$H/.local/bin/uv" ]; then out=$(o "$H/.local/bin/uv" pip install --python "$P" 'playwright>=1.55,<2' 2>&1); else out=$(o "$P" -m pip install 'playwright>=1.55,<2' 2>&1); fi
-    if o "$P" -c 'import playwright.sync_api' 2>/dev/null; then say "        Added"; o systemctl --user restart stumf; well
+    if [ -x "$H/.local/bin/uv" ]; then out=$(o "$H/.local/bin/uv" pip install --python "$P" 'playwright>=1.55,<1.65' 2>&1); else out=$(o "$P" -m pip install 'playwright>=1.55,<1.65' 2>&1); fi
+    if o "$P" -m playwright --version >/dev/null 2>&1; then say "        Added"; o systemctl --user restart stumf; well
     else say "        It couldn't be added: $(tail -1 <<<"$out" | sed "s#$H#~#g" | cut -c1-200)"; fi
   fi
   say "        STUMF IS UP TO DATE. You can use him now"
