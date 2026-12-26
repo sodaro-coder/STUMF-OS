@@ -186,6 +186,17 @@ def not_its_fault(r: Dict[str, Any], before: Dict[str, Any], good: str) -> Dict[
     return {**r, "checks": out, "ok": not any(x["important"] and not x["ok"] for x in out)}
 
 
+def somebody_works_here() -> bool:
+    """Is the owner logged in at the screen? Then the PC is never restarted under his hands."""
+    o = owner()
+    for ln in run("loginctl", "list-sessions", "--no-legend").stdout.splitlines() if o else ():
+        n = ln.split()[0] if ln.split() else ""
+        x = dict(i.split("=", 1) for i in run("loginctl", "show-session", n, "-p", "User", "-p", "Class", "-p", "Seat", "-p", "State").stdout.splitlines() if "=" in i) if n else {}
+        if x.get("User") == str(o.pw_uid) and x.get("Class") == "user" and x.get("Seat") and x.get("State") in ("active", "online"):
+            return True
+    return False
+
+
 def check_start() -> int:
     """Runs once per start. A trial that passes becomes the good version; one that fails restarts into the good one."""
     v = boot.running()
@@ -218,7 +229,10 @@ def check_start() -> int:
                 note("os", f"STUMF OS {v} started but failed a check, so the PC goes back to the version before.", False, why)
                 if e.get("stumf_good") and e["stumf_good"] != v:
                     d.set_env(next="stumf")                      # back into the good STUMF OS, not into the old Fedora
-                    run("systemctl", "reboot")
+                    if somebody_works_here():                    # 2026-12-25: "beelink restarted and now i cant get into stumf os"
+                        notify(f"This new STUMF OS version failed a check: {why} The next restart goes back to the version before. Restart when it suits you.")
+                    else:
+                        run("systemctl", "reboot")
                     return 1
         elif not e.get("stumf_good"):
             d.confirm(v)

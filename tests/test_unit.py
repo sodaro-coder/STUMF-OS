@@ -94,6 +94,24 @@ class NotItsFault(unittest.TestCase):
         self.assertFalse(not_its_fault(self.look(self.BAD, login), {"running": "a", "checks": [self.BAD]}, "a")["ok"])
 
 
+class UnderHisHands(unittest.TestCase):
+    def ask(self, **x):
+        from types import SimpleNamespace as N
+        from unittest import mock
+        from stumfos import health
+        x = {"User": "1000", "Class": "user", "Seat": "seat0", "State": "active", **x}
+        say = lambda *a: N(stdout="  4 1000 tester seat0 tty1\n" if "list-sessions" in a else "".join(f"{k}={v}\n" for k, v in x.items()))  # noqa: E731
+        with mock.patch.object(health, "run", say), mock.patch.object(health, "owner", lambda: N(pw_uid=1000)):
+            return health.somebody_works_here()
+
+    def test_a_failed_trial_does_not_restart_the_pc_while_he_works(self):
+        self.assertTrue(self.ask())
+
+    def test_the_login_screen_or_a_closing_session_is_nobody(self):
+        for x in ({"User": "970"}, {"Class": "greeter"}, {"Class": "manager", "Seat": ""}, {"State": "closing"}):
+            self.assertFalse(self.ask(**x), x)
+
+
 class ComesBack(unittest.TestCase):
     def test_a_restart_comes_back_here_unless_he_chose_fedora(self):
         from stumfos.osupdate import comes_back
