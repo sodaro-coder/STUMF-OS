@@ -67,7 +67,7 @@ class VM:
             for f in files:
                 shutil.copy(f, t)
             img = self.tmp / "lab.img"
-            size_mb = sum(f.stat().st_size for f in t.iterdir()) // 1048576 + 24
+            size_mb = sum(f.stat().st_size for f in t.iterdir()) // 1048576 * 11 // 10 + 40
             subprocess.run(["truncate", "-s", f"{size_mb}M", img], check=True)
             subprocess.run(["mkfs.ext4", "-q", "-L", "LABTEST", "-d", t, img], check=True)
             a += ["-drive", f"if=virtio,format=raw,file={img},readonly=on",

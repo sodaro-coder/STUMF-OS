@@ -140,6 +140,7 @@ pcmanfm-qt                  # files
 featherpad                  # text
 lximage-qt                  # pictures
 chromium
+libatomic                   # Playwright 1.65 and later (calls and texts over Google Voice) does not start without it
 flatpak
 cups
 cups-filters
