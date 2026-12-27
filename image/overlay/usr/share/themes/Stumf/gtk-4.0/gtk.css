@@ -1,0 +1,16 @@
+/* STUMF's colors for programs that came with the system: the same dark blue and cyan as the window frames. */
+@import url("resource:///org/gtk/libgtk/theme/Default/Default-dark.css");
+@define-color theme_bg_color #061219;
+@define-color theme_fg_color #dff4fb;
+@define-color theme_base_color #061019;
+@define-color theme_text_color #dcebf0;
+@define-color theme_selected_bg_color #1f6f88;
+@define-color theme_selected_fg_color #ffffff;
+window, dialog, .background { background-color: #061219; color: #dff4fb; }
+headerbar, menubar, toolbar, actionbar { background: #071923; color: #e6f6fb; border-color: #12303c; }
+entry, textview text, treeview.view, iconview, list { background-color: #061019; color: #dcebf0; }
+button { background: #0b222d; color: #dff4fb; border: 1px solid #1c5a6c; border-radius: 8px; box-shadow: none; text-shadow: none; }
+button:hover { background: #0d3a4b; }
+button:checked, button:active, button.suggested-action { background: #1f6f88; color: #ffffff; }
+menu, popover, popover > contents { background-color: #061219; border: 1px solid #1c5a6c; }
+*:selected, menuitem:hover { background-color: #1f6f88; color: #ffffff; }

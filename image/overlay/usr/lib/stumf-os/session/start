@@ -4,6 +4,8 @@
 export XDG_CURRENT_DESKTOP=labwc:wlroots XDG_SESSION_DESKTOP=stumf XDG_SESSION_TYPE=wayland
 export MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM="wayland;xcb" SDL_VIDEODRIVER="wayland,x11" _JAVA_AWT_WM_NONREPARENTING=1
 export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+# STUMF's colors for programs that came with the system (his own windows paint themselves)
+export GTK_THEME=Stumf QT_QPA_PLATFORMTHEME=qt6ct
 # a PC without a usable graphics chip (or a virtual one) still gets a picture
 if [ ! -e /dev/dri/renderD128 ]; then export WLR_RENDERER=pixman WLR_RENDERER_ALLOW_SOFTWARE=1; fi
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/stumf-os/labwc"

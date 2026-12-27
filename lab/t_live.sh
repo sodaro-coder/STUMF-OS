@@ -68,6 +68,8 @@ printf '1\n' | stumf-os install-pc >/run/i 2>&1; t "nothing is installed without
 knobs() { cat /proc/sys/vm/{swappiness,vfs_cache_pressure,dirty_bytes,dirty_ratio} /proc/sys/net/ipv4/tcp_congestion_control /sys/kernel/mm/transparent_hugepage/enabled /sys/block/sd?/queue/{scheduler,read_ahead_kb} 2>/dev/null; }
 knobs >/run/k0; stumf-os tune max | tee -a "$L"; knobs >/run/k1; stumf-os tune normal | tee -a "$L"; knobs >/run/k2
 t "PC Doctor's MAX changes the PC's settings" '! cmp -s /run/k0 /run/k1'; t "and Normal puts every one of them back" 'diff /run/k0 /run/k2'
+t "programs that came with the system wear STUMF's colors" 'rpm -q qt6ct && test -f /usr/share/themes/Stumf/gtk-3.0/gtk.css && tr "\0" "\n" </proc/$(pgrep -n labwc)/environ | grep -q ^GTK_THEME=Stumf'
+as env WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland QT_QPA_PLATFORMTHEME=qt6ct featherpad /etc/os-release >/dev/null 2>&1 & sleep 12; say "@@shot editor"; sleep 3; pkill -x featherpad
 . /run/lab/box.sh
 as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-install-pc; sleep 15
 t "the installer opens as a window" "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -q stumf-install-pc"; say "@@shot installer"; sleep 3; pkill -f '[s]tumf-os setup'

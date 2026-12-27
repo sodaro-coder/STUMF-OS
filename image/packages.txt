@@ -137,7 +137,7 @@ xcb-util-keysyms
 xcb-util-renderutil
 # --- apps
 foot                        # terminal
-pcmanfm-qt                  # files
+qt6ct pcmanfm-qt                  # files
 featherpad                  # text
 lximage-qt                  # pictures
 chromium
