@@ -47,6 +47,16 @@ class Plan(unittest.TestCase):
                 f.seek(0), f.truncate(), f.write(t), f.flush()
                 self.assertEqual(onto.by_stumf(Path(f.name)), want)
 
+    def test_sudo_in_a_session_of_its_own_still_counts_as_stumf(self):
+        session, his = "0::/user.slice/user-1000.slice/session-c3.scope", "0::/user.slice/user-1000.slice/user@1000.service/app.slice/stumf-node.service"
+        for above, want in ((his, True), ("0::/user.slice/user-1000.slice/session-2.scope", False)):
+            with tempfile.TemporaryDirectory() as d:
+                for pid, cg, up in (("self", session, 40), ("40", above, 1)):
+                    (Path(d) / pid).mkdir()
+                    (Path(d) / pid / "cgroup").write_text(cg)
+                    (Path(d) / pid / "status").write_text(f"Name:\tx\nPPid:\t{up}\n")
+                self.assertEqual(onto.by_stumf(Path(d) / "self" / "cgroup"), want)
+
 
 if __name__ == "__main__":
     unittest.main()

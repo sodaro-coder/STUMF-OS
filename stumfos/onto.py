@@ -353,11 +353,21 @@ def shutil_free(i: Dict[str, Any]) -> int:
 
 
 def by_stumf(f: Path = Path("/proc/self/cgroup")) -> bool:
-    """Was this started by STUMF's own service? Installing and erasing is the owner's alone."""
-    try:
-        return bool(re.search(r"/stumf(-voice|-node)?\.service", f.read_text()))
-    except OSError:
-        return False
+    """Was this started by STUMF's own service? Installing and erasing is the owner's alone. `sudo` can move itself into a
+    session of its own, so every program above this one is asked too."""
+    d, seen = f.parent, set()
+    while True:
+        try:
+            if re.search(r"/stumf(-voice|-node)?\.service", f.read_text()):
+                return True
+            up = int(re.search(r"^PPid:\s*(\d+)", (d / "status").read_text(), re.M).group(1))
+        except (OSError, AttributeError, ValueError):
+            return False
+        if up <= 1 or up in seen:
+            return False
+        seen.add(up)
+        d = d.parent / str(up)
+        f = d / "cgroup"
 
 
 def main(a: List[str] = ()) -> int:

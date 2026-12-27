@@ -12,5 +12,8 @@ printf '"1"\n{"name": "Aj", "password": "good word"}\n""\n' | stumf-os install-p
 as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-install-pc 2>&1 | tee -a $L; wait_for "pgrep -f '[i]nstall-pc --window'" 40; sleep 45
 say "@@shot window-1"; sleep 3; pkill -f '[s]tumf-os setup'; sleep 3
 [ "$a" = "$(same)" ] && ok "all of that changed nothing on the drive" || bad "all of that changed nothing on the drive"
-t "nobody could start it as STUMF himself" 'as systemd-run --user --wait --pipe --quiet --unit=stumf-node.service sudo stumf-os install-pc </dev/null 2>&1 | tee -a $L | grep -q "Only the owner"'
+# as STUMF really runs it: a program of his service starts sudo and stays above it
+as systemd-run --user --wait --pipe --quiet --unit=stumf-node.service sh -c 'sudo stumf-os install-pc; true' </dev/null >/run/o4 2>&1
+tail -6 /run/o4 | tee -a $L
+t "nobody could start it as STUMF himself" 'grep -q "Only the owner" /run/o4'
 finish
