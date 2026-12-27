@@ -38,7 +38,7 @@ class Tune(unittest.TestCase):
                 self.mode = c[2]
             out = {"get": self.mode, "list": "performance balanced power-saver"}.get(c[1], "") if c[0] == "powerprofilesctl" else ""
             return subprocess.CompletedProcess(c, 0 if c[0] == "powerprofilesctl" else 127, out, "")
-        self.p = [mock.patch.object(tune, "ROOT", self.r), mock.patch.object(tune, "_write", write), mock.patch.object(tune, "run", run), mock.patch.object(tune, "STATE", self.r / "tune.json"),
+        self.p = [mock.patch.object(tune, "ROOT", self.r), mock.patch.object(tune, "_write", write), mock.patch.object(tune, "run", run), mock.patch.object(tune, "STATE", self.r / "tune.json"), mock.patch.object(tune, "HELD", self.r / "tune-held"),
                   mock.patch.object(tune, "note"), mock.patch.object(tune, "memory", return_value={"total": 3800}), mock.patch.object(tune.WATCH, "on")]
         for p in self.p:
             p.start()
@@ -116,6 +116,26 @@ class Tune(unittest.TestCase):
         w.free()
         self.assertEqual((w.held, top()), (100, 100))
         self.assertEqual(w.step(None), 100)
+
+    def test_a_held_speed_is_given_back_after_the_helper_was_started_again(self):
+        top = self.r / "sys/devices/system/cpu/intel_pstate/max_perf_pct"
+        top.write_text("90")                                         # the owner's PC never went above 90
+        w = tune.Watch()
+        for _ in range(9):
+            w.step(95)
+        self.assertEqual(int(top.read_text()), 63)
+        again = tune.Watch()
+        self.assertEqual(again.held, 70)
+        again.on(False)                                              # Normal, or Workspace, right after the new start
+        self.assertEqual((again.held, top.read_text(), (self.r / "tune-held").exists()), (100, "90", False))
+
+    def test_what_didnt_go_back_can_be_tried_again(self):
+        tune.apply("max")
+        with mock.patch.object(tune.BY["squeeze"], "_w", side_effect=OSError(5, "no")):
+            self.assertFalse(all(x["ok"] for x in tune.back()["done"]))
+        self.assertEqual(self.all()["squeeze"], "150")
+        tune.back()
+        self.assertEqual(self.all()["squeeze"], "120")
 
 
 if __name__ == "__main__":

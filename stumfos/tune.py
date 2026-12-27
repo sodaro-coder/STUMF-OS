@@ -18,9 +18,10 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from .common import VAR, Stop, memory, note, read_json, run, temperature, write_json
+from .common import RUN, VAR, Stop, memory, note, read_json, run, temperature, write_json
 
 STATE = VAR / "tune.json"
+HELD = RUN / "tune-held"                         # the processor's top speed before the watcher took it down; gone after a restart, like the speed itself
 ROOT = Path("/")
 PRESETS: Dict[str, Tuple[str, str]] = {
     "normal": ("Normal", "The way STUMF OS comes: quiet, cool and quick enough."),
@@ -298,6 +299,7 @@ def back() -> Dict[str, Any]:
     s = saved()
     done = []
     WATCH.on(False)
+    left: Dict[str, Any] = {}                    # what didn't go back stays written down, so Normal can be pressed again
     for i, v in (s.get("was") or {}).items():
         k = BY.get(i)
         now = k.now() if k else None
@@ -305,7 +307,9 @@ def back() -> Dict[str, Any]:
             continue
         why = k.back(v)
         done.append({"id": i, "label": k.label, "was": k.word(now), "now": k.word(k.now()), "ok": not why, "why": why, "changed": now != k.now() and not why})
-    write_json(STATE, {"preset": "normal", "was": {}, "own": s.get("own") or {}, "t": int(time.time())})
+        if why:
+            left[i] = v
+    write_json(STATE, {"preset": "normal", "was": left, "own": s.get("own") or {}, "t": int(time.time())})
     if done:
         note("tune", "PC Doctor: everything is as it was before.", all(x["ok"] for x in done))
     return {"preset": "normal", "done": done}
@@ -360,19 +364,26 @@ def _top_w(pct: int) -> None:
         _write(c, int(_read(c.replace("scaling_max", "cpuinfo_max"))) * pct // 100)
 
 
+def _held() -> int:
+    d = read_json(HELD, {})
+    n = d.get("held") if isinstance(d, dict) else None
+    return n if isinstance(n, int) and FLOOR <= n <= 100 else 100
+
+
 class Watch:
     """Reads the heat every few seconds while a quick preset is on. Too hot for a while: the top speed goes down a step. Cool for a while: back up."""
 
     def __init__(self) -> None:
-        self.held, self.hot, self.cool = 100, 0, 0
+        self.held, self.hot, self.cool = _held(), 0, 0          # the admin helper may have been started again in the middle of a hot moment
         self._go: Optional[threading.Event] = None
         self._lock = threading.Lock()
 
     def on(self, yes: bool) -> None:
         with self._lock:
-            if self._go is not None and not yes:
-                self._go.set()
-                self._go = None
+            if not yes:
+                if self._go is not None:
+                    self._go.set()
+                    self._go = None
                 self.free()
             elif self._go is None and yes:
                 self._go = threading.Event()
@@ -380,10 +391,7 @@ class Watch:
 
     def free(self) -> None:
         if self.held != 100:
-            try:
-                _top_w(100)
-            except (OSError, ValueError):
-                pass
+            self._top(100)
         self.held, self.hot, self.cool = 100, 0, 0
 
     def step(self, t: Optional[float]) -> int:
@@ -397,17 +405,30 @@ class Watch:
             new, self.hot = max(FLOOR, self.held - 10), 0
         elif self.cool >= 8 and self.held < 100:
             new, self.cool = min(100, self.held + 10), 0
-        if new != self.held:
-            try:
-                _top_w(new)
-                self.held = new
-            except (OSError, ValueError):
-                pass
+        if new != self.held and self._top(new):
+            self.held = new
         return self.held
+
+    def _top(self, pct: int) -> bool:
+        """`pct` of the top speed the PC had before; at 100 that speed is back and nothing is noted any more."""
+        try:
+            d = read_json(HELD, {}) or {}
+            was = int(d.get("was") or _top_r())
+            _top_w(max(1, was * pct // 100))
+            if pct == 100:
+                HELD.unlink(missing_ok=True)
+            else:
+                write_json(HELD, {"was": was, "held": pct})
+            return True
+        except (OSError, ValueError):
+            return False
 
     def _run(self, stop: threading.Event) -> None:
         while not stop.wait(5):
-            self.step(temperature())
+            t = temperature()
+            with self._lock:                      # never a step after Normal gave the speed back
+                if not stop.is_set():
+                    self.step(t)
 
 
 WATCH = Watch()
