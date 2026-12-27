@@ -124,6 +124,28 @@ class Talk(unittest.TestCase):
         self.assertIn("no drive in this PC", self.talk(places=[])[0])
 
 
+class Stick(unittest.TestCase):
+    def test_a_stumf_that_doesnt_start_never_stops_the_install_of_an_emptied_drive(self):
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            top, w = Path(t), whole.Whole.__new__(whole.Whole)
+            home = top / "home/aj"
+            for f in ("stumf/STUMF.v2/stumf.py", ".config/systemd/user/stumf.service", ".config/systemd/user/default.target.wants/stumf.service", "sys/v/etc/stumf-os/install.json"):
+                p = (top if f.startswith("sys") else home) / f
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text("x")
+            said = []
+            w.name, w.version, w.say, w.v3_at, w.i, w.d = "aj", "v", said.append, str(home / "stumf/STUMF.v2"), {"v3": True, "whole": True}, mock.Mock(top=top, path=lambda v: top / "sys" / v)
+            with mock.patch.object(whole.base.Install, "try_v3", return_value=["STUMF V3 doesn't start on it: x"]):
+                self.assertEqual(w.try_v3(Path("/n")), [])
+            self.assertFalse((home / "stumf").exists() or (home / ".config/systemd/user/stumf.service").exists() or (home / ".config/systemd/user/default.target.wants/stumf.service").exists())
+            i = json.loads((top / "sys/v/etc/stumf-os/install.json").read_text())
+            self.assertEqual((i["v3"], i["whole"], w.v3_at, len(said)), (False, True, "", 1))
+            with mock.patch.object(whole.base.Install, "try_v3", side_effect=AssertionError):      # none on the stick: nothing to try
+                self.assertEqual(w.try_v3(Path("/n")), [])
+
+
 class Small(unittest.TestCase):
     def test_names(self):
         self.assertEqual([whole.login(x) for x in ("Aj", "Aj Sodaro", "J.R.", "1Anna", "Zoë", "123", "", "../x")], ["aj", "aj-sodaro", "j-r-", "anna", "zo", "", "", "x"])

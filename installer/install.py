@@ -305,7 +305,7 @@ class Install:
         if lost:
             raise Stop(f"The drive can't give back {len(lost)} files of the new system it just wrote, so it isn't used: " + ", ".join(lost[:4]))
 
-    def try_v3(self, n: Path) -> List[str]:
+    def try_v3(self, n: Path, patience: int = 900) -> List[str]:
         """His own start test and his desktop's, inside the new system, with an empty data folder and no network."""
         app = self.v3_at or self.i.get("v3_dir")
         if not app or self.later or not (Path(app) / "stumf.py").is_file():
@@ -318,7 +318,7 @@ class Install:
             c = ["unshare", "--net", "chroot", f"--userspec={self.u.pw_uid}:{self.u.pw_gid}", n, "env", "-i", "PATH=/usr/bin:/bin", "HOME=/tmp/stumf-try", "STUMF_HOME=/tmp/stumf-try/d", "LANG=C.UTF-8",
                  "STUMF_NO_OSS=1", "STUMF_NO_SUDO=1", "STUMF_NO_UPDATE=1", "STUMF_TRIAL=1", "PYTHONDONTWRITEBYTECODE=1", "PYTHONPATH=/usr/lib/stumf-os/qt", "QT_QPA_PLATFORM=offscreen"]
             run("chroot", n, "install", "-d", "-o", str(self.u.pw_uid), "/tmp/stumf-try")
-            r = run(*c, "bash", "-c", "cd /run/v3 && exec python3 stumf.py --selftest", timeout=900)
+            r = run(*c, "bash", "-c", "cd /run/v3 && exec python3 stumf.py --selftest", timeout=patience)
             if r.returncode or "SELFTEST OK" not in r.stdout + r.stderr:
                 bad.append("STUMF V3 doesn't start on it: " + (r.stdout + r.stderr).strip()[-300:])
             if (Path(app) / "native").is_dir():

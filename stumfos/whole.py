@@ -374,6 +374,21 @@ class Whole(base.Install):
         (w / "stumf.service").symlink_to("../stumf.service")
         self.v3_at = str(to)
 
+    def try_v3(self, n: Path, patience: int = 420) -> List[str]:
+        """A STUMF on the stick that is damaged, old or too slow for this PC must never leave it without a system: the drive is empty by now. He's left
+        out then, and "Connect to my STUMF" shows the real one."""
+        bad = super().try_v3(n, patience) if self.v3_at else []
+        if bad:
+            self.say("The STUMF on the stick doesn't start on this PC, so only STUMF OS is installed. Connect to my STUMF shows the one from your PC at home.")
+            home = self.d.top / "home" / self.name
+            shutil.rmtree(home / "stumf", ignore_errors=True)
+            for f in ("stumf.service", "default.target.wants/stumf.service"):
+                (home / ".config/systemd/user" / f).unlink(missing_ok=True)
+            self.v3_at = ""
+            self.i.update(v3=False, v3_left_out=bad[0][:200])
+            write_json(self.d.path(self.version) / "etc/stumf-os/install.json", self.i)
+        return []
+
     def menu(self) -> None:
         v, g = self.version, self.at / "grub2"
         write_text(g / "stumf-os.env", "")

@@ -7,6 +7,13 @@ on:
 permissions: {contents: read}
 jobs:
   final:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: "Only the file on the stick", id: alone, more: "/tmp/note.txt"}
+          - {name: "Also a STUMF on it that can't start", id: broken, more: ""}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
@@ -30,9 +37,9 @@ jobs:
       - name: A Ventoy stick with it, and a laptop with Windows
         run: |
           lab/need.sh qemu-system-x86 ovmf swtpm mtools parted exfat-fuse exfatprogs ntfs-3g grub-efi-amd64-bin grub-common; sudo chmod 666 /dev/kvm
-          sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img; rm /tmp/in/STUMF-OS.iso; sudo lab/laptop/windows.sh /tmp/pc.img 64 58; sudo chown "$USER" /tmp/v.img /tmp/pc.img
+          echo hello >/tmp/note.txt; sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img ${{ matrix.more }}; rm /tmp/in/STUMF-OS.iso; sudo lab/laptop/windows.sh /tmp/pc.img 64 58; sudo chown "$USER" /tmp/v.img /tmp/pc.img
       - name: Install it, and start without the stick
         run: python3 lab/story_final.py /tmp/v.img /tmp/pc.img /tmp/out
       - uses: actions/upload-artifact@v7
         if: always()
-        with: {name: final, path: /tmp/out, retention-days: 14}
+        with: {name: "final-${{ matrix.id }}", path: /tmp/out, retention-days: 14}

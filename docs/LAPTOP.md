@@ -8,7 +8,7 @@ You need the charger, the Wi-Fi password, and the stick. The PC your STUMF lives
 ## 1. Put the file on the stick (still in Windows)
 1. Download the newest file that passed every test: `STUMF-OS.iso` on the [releases page](https://github.com/sodaro-coder/STUMF-OS/releases).
 2. Delete older `STUMF-OS` files from the Ventoy stick, then copy the new one onto it. Everything else on the stick can stay, also a Windows installer.
-3. Don't put STUMF's own zip on this stick when the laptop should show the STUMF from your PC at home: without it, the laptop has no second STUMF at all.
+3. Don't put STUMF's own zip on this stick when the laptop should show the STUMF from your PC at home: without it, the laptop has no second STUMF at all. An older one there is best deleted too.
 4. Right-click the stick, **Eject**, and wait until Windows says it can come out.
 
 ## 2. Start from the stick
