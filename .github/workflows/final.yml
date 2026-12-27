@@ -1,0 +1,38 @@
+name: The exact file for download
+# Takes a release exactly as people download it and installs it on a laptop with Windows in a virtual machine. Run by hand with the release's name.
+on:
+  workflow_dispatch:
+    inputs:
+      tag: {description: "The release, like v0.1.0-7413839c", required: true}
+permissions: {contents: read}
+jobs:
+  final:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+      - name: The file, as it's downloaded
+        env: {TAG: "${{ inputs.tag }}"}
+        run: |
+          mkdir -p /tmp/in && cd /tmp/in; u="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
+          curl -fsSL --retry 4 -O "$u/STUMF-OS.iso" -O "$u/STUMF-OS.iso.sha256"; sha256sum -c STUMF-OS.iso.sha256; cat STUMF-OS.iso.sha256; ls -l STUMF-OS.iso
+          mkdir m; sudo mount -o ro,loop STUMF-OS.iso m
+          python3 - <<'P'
+          import hashlib, json
+          r, h = json.load(open("m/LiveOS/released.json")), hashlib.sha256()
+          with open("m/LiveOS/rootfs.img", "rb") as f:
+              while b := f.read(1 << 22):
+                  h.update(b)
+          assert r["system"] == h.hexdigest(), "the mark is for another system"
+          print("The mark that lets it install is there, for exactly this system:", r)
+          P
+          (cd m && sha256sum --quiet -c SHA256SUMS) && echo "Every file on it is whole."; sudo umount m
+      - name: A Ventoy stick with it, and a laptop with Windows
+        run: |
+          lab/need.sh qemu-system-x86 ovmf swtpm mtools parted exfat-fuse exfatprogs ntfs-3g grub-efi-amd64-bin grub-common; sudo chmod 666 /dev/kvm
+          sudo lab/ventoy.sh /tmp/in/STUMF-OS.iso /tmp/v.img; rm /tmp/in/STUMF-OS.iso; sudo lab/laptop/windows.sh /tmp/pc.img 64 58; sudo chown "$USER" /tmp/v.img /tmp/pc.img
+      - name: Install it, and start without the stick
+        run: python3 lab/story_final.py /tmp/v.img /tmp/pc.img /tmp/out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: final, path: /tmp/out, retention-days: 14}
