@@ -4,7 +4,7 @@
   <margin top="50"/>
   <placement><policy>cascade</policy></placement>
   <theme>
-    <name>Stumf</name><cornerRadius>12</cornerRadius><keepBorder>yes</keepBorder><dropShadows>no</dropShadows>
+    <name>Stumf</name><icon>Adwaita</icon><fallbackAppIcon>stumf</fallbackAppIcon><cornerRadius>12</cornerRadius><keepBorder>yes</keepBorder><dropShadows>no</dropShadows>
     <titlebar><layout>icon:iconify,max,close</layout><showTitle>yes</showTitle></titlebar>
     <font place="ActiveWindow"><name>Noto Sans</name><size>10</size><weight>bold</weight></font>
     <font place="InactiveWindow"><name>Noto Sans</name><size>10</size></font>

@@ -1,0 +1,24 @@
+/* STUMF's colors for GTK 4 programs (../gtk-3.0/gtk.css says what is what). Programs made with libadwaita bring a dark look of their own and don't read this. */
+@import url("resource:///org/gtk/libgtk/theme/Default/Default-dark.css");
+@define-color theme_bg_color #061219;
+@define-color theme_fg_color #dff4fb;
+@define-color theme_base_color #061019;
+@define-color theme_text_color #dcebf0;
+@define-color theme_selected_bg_color #1f6f88;
+@define-color theme_selected_fg_color #ffffff;
+@define-color borders #1c5a6c;
+/* :backdrop is a window that isn't the one in front: without these lines it would turn grey */
+window, dialog, .background, stack, notebook, window:backdrop, dialog:backdrop, .background:backdrop, stack:backdrop, notebook:backdrop { background-color: #061219; color: #dff4fb; }
+headerbar, .toolbar, actionbar > revealer > box, notebook > header, searchbar > revealer > box, headerbar:backdrop, .toolbar:backdrop, actionbar > revealer > box:backdrop, notebook > header:backdrop, searchbar > revealer > box:backdrop { background: #071923; color: #e6f6fb; border-color: #12303c; box-shadow: none; }
+.view, textview, textview text, listview, columnview, gridview, treeview.view, list, .sidebar, .view:backdrop, textview:backdrop, textview text:backdrop, listview:backdrop, columnview:backdrop, gridview:backdrop, treeview.view:backdrop, list:backdrop, .sidebar:backdrop { background-color: #061019; color: #dcebf0; }
+entry, spinbutton, entry:backdrop, spinbutton:backdrop { background: #04141c; color: #e6f6fb; border: 1px solid #2b7f96; border-radius: 8px; box-shadow: none; }
+button, button:backdrop { background: #0b222d; color: #dff4fb; border: 1px solid #1c5a6c; border-radius: 8px; box-shadow: none; text-shadow: none; }
+button:hover { background: #0d3a4b; border-color: #3fe0ff; }
+button:checked, button:active, button.suggested-action, button:checked:backdrop, button:active:backdrop, button.suggested-action:backdrop { background: #1f6f88; color: #ffffff; }
+button.destructive-action, button.destructive-action:backdrop { background: #b0382e; color: #ffffff; }
+button:disabled, button:disabled:backdrop { background: #08161d; color: #6d8b98; border-color: #17333d; }
+button.flat:not(:hover):not(:checked):not(:active) { background: transparent; border-color: transparent; }
+popover > contents { background-color: #061219; color: #dff4fb; border: 1px solid #1c5a6c; }
+row:selected, listview > row:selected, columnview row:selected, treeview.view:selected, textview text selection, entry selection, modelbutton:hover, row:selected:backdrop, listview > row:selected:backdrop, columnview row:selected:backdrop, treeview.view:selected:backdrop, textview text selection:backdrop, entry selection:backdrop { background-color: #1f6f88; color: #ffffff; }
+tooltip > contents { background-color: #071923; color: #e6f6fb; border: 1px solid #1c5a6c; }
+*:link, link, button.link, *:link:backdrop, link:backdrop, button.link:backdrop { color: #3fe0ff; }

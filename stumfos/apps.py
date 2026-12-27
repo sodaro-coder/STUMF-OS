@@ -121,6 +121,8 @@ def start(a: Dict[str, Any], files: Optional[List[str]] = None) -> None:
     cmd = command(a, files)
     if a["id"] in BROWSERS and not a["id"].startswith("chromium"):       # (Chromium's own settings file does this, see image/build.sh)
         subprocess.run(["busctl", "--user", "set-property", "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status", "IsEnabled", "b", "true"], capture_output=True, timeout=5)
+    if cmd and os.path.basename(cmd[0]) == "flatpak":                  # programs from Flathub keep their own look and their own Open window: only what came with the system wears STUMF's colors
+        cmd = ["env", "-u", "QT_QPA_PLATFORMTHEME", *cmd]
     unit = "app-" + re.sub(r"[^A-Za-z0-9]", "_", a["id"])[:60] + f"-{os.getpid()}"
     if shutil.which("systemd-run") and os.environ.get("XDG_RUNTIME_DIR"):
         r = subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--slice=app.slice", f"--unit={unit}", f"--description={a['name']}",

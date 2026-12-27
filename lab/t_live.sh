@@ -68,6 +68,17 @@ printf '1\n' | stumf-os install-pc >/run/i 2>&1; t "nothing is installed without
 knobs() { cat /proc/sys/vm/{swappiness,vfs_cache_pressure,dirty_bytes,dirty_ratio} /proc/sys/net/ipv4/tcp_congestion_control /sys/kernel/mm/transparent_hugepage/enabled /sys/block/sd?/queue/{scheduler,read_ahead_kb} 2>/dev/null; }
 knobs >/run/k0; stumf-os tune max | tee -a "$L"; knobs >/run/k1; stumf-os tune normal | tee -a "$L"; knobs >/run/k2
 t "PC Doctor's MAX changes the PC's settings" '! cmp -s /run/k0 /run/k1'; t "and Normal puts every one of them back" 'diff /run/k0 /run/k2'
+# the programs that came with the system: one family with STUMF's windows. A window that opens white (its colors weren't found) fails; the pictures are for looking at
+show() { as env WAYLAND_DISPLAY=wayland-0 stumf-os open "$2" ${3:+"$3"}; wait_for "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi '^$2'" 40; local r=$?; sleep 4; say "@@shot $1"; sleep 3; return $r; }
+white() { as env WAYLAND_DISPLAY=wayland-0 grim -t ppm /home/stumf/look.ppm; python3 -I -c 'd=open("/home/stumf/look.ppm","rb").read()[20:];n=len(d)//3000;w=sum(min(d[i*3000:i*3000+3])>190 for i in range(n));print("light:",100*w//n,"%");raise SystemExit(100*w>8*n)'; }
+t "the system's programs are told to wear STUMF's colors" 'as gsettings get org.gnome.desktop.interface gtk-theme | grep Stumf && as systemctl --user show-environment | grep "^QT_QPA_PLATFORMTHEME=gtk3" && [ ! -e /usr/lib/stumf-os/qt/PySide6/Qt/plugins/platformthemes/libqgtk3.so ]'
+pkill -x foot
+for x in "editor featherpad /etc/os-release" "pictures lximage-qt /usr/share/stumf-os/login/background.jpg" "files pcmanfm-qt /usr/share"; do
+  show $x && ok "it opens as a window: ${x%% *}" || bad "it opens as a window: ${x%% *}"
+  white | tee -a "$L"; [ "${PIPESTATUS[0]}" = 0 ] && ok "and is dark: ${x%% *}" || bad "and is dark: ${x%% *}"
+  pkill -x "$(echo $x | cut -d' ' -f2)"; sleep 1
+done
+show player mpv; pkill -x mpv; show browser chromium-browser; pkill -f '[c]hromium-browser'; sleep 2          # only pictures: a test machine has no graphics chip for them
 . /run/lab/box.sh
 as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-install-pc; sleep 15
 t "the installer opens as a window" "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -q stumf-install-pc"; say "@@shot installer"; sleep 3; pkill -f '[s]tumf-os setup'
