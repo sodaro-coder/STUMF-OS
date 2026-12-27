@@ -1,0 +1,86 @@
+[
+ {
+  "start": "l1-stick-asks-first",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 102,
+  "passed": 6,
+  "failed": [
+   "nobody could start it as STUMF himself ::  "
+  ]
+ },
+ {
+  "start": "l2-install-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 66,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "l3-install",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 770,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "l4-first-start",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 63,
+  "passed": 15,
+  "failed": []
+ },
+ {
+  "start": "l5-finds-his-stumf",
+  "ok": false,
+  "ended": "failed",
+  "seconds": 95,
+  "passed": 8,
+  "failed": [
+   "the sign-in is in a folder only he can open ::  "
+  ]
+ },
+ {
+  "start": "l6-finds-him-again",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 98,
+  "passed": 6,
+  "failed": []
+ },
+ {
+  "start": "l7-updates-by-itself",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 99,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "l8-updated",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 62,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "l9-went-back",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 55,
+  "passed": 4,
+  "failed": []
+ },
+ {
+  "start": "l10-stick-again",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 34,
+  "passed": 2,
+  "failed": []
+ }
+]
