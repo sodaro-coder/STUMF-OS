@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 from .common import INSTALL, read_json
 
 SKIP = re.compile(r"^(labwc|foot(client|-server)|org\.freedesktop\.|xdg-|qt.*settings|lxqt-|pcmanfm-qt-desktop|cups|chromium-browser-privacy|qterminal)", re.I)
-NAMES = {"foot": "Terminal", "lximage-qt": "Pictures", "featherpad": "Notes", "pcmanfm-qt": "File manager", "chromium-browser": "Chromium"}     # what they are, for programs with a name of their own
+NAMES = {"foot": "Terminal", "lximage-qt": "Pictures", "featherpad": "Notes", "pcmanfm-qt": "File manager", "chromium-browser": "Chromium", "mpv": "Videos and music"}     # what they are, for programs with a name of their own
 BROWSERS = ("google-chrome", "com.google.Chrome", "chromium-browser", "org.chromium.Chromium", "brave-browser", "microsoft-edge", "org.mozilla.firefox", "firefox")
 GROUPS = (("Internet", ("Network", "WebBrowser", "Email", "Chat")), ("Create", ("Graphics", "AudioVideo", "Audio", "Video", "Photography")),
           ("Office", ("Office", "TextEditor", "Viewer")), ("Games", ("Game",)), ("Code", ("Development", "TerminalEmulator")),
