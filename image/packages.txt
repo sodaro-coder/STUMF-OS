@@ -62,6 +62,7 @@ NetworkManager-bluetooth
 wpa_supplicant
 NetworkManager-openvpn      # a VPN from its provider's file; WireGuard is in already
 wireless-regdb
+iw                          # PC Doctor switches Wi-Fi's saving off without a break in the connection (0.3 MB)
 openssh-clients
 tailscale
 # --- firmware: graphics, radio, Bluetooth and sound of nearly every PC and laptop. Without its firmware a graphics chip stays black.

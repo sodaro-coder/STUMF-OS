@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
     inputs:
       only: {description: "Only these starts, like 01,02,03 (empty: all)", default: ""}
+      run: {description: "The build's run, by its number (empty: the last good one)", default: ""}
+      sha: {description: "and the commit it was made from", default: ""}
   workflow_run:
     workflows: ["Build and start the image"]
     types: [completed]
@@ -29,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: The build to test
-        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ github.event.workflow_run.id }}"}
+        env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.run || github.event.workflow_run.id }}"}
         run: |
           run="${RUN:-$(gh run list -w image.yml -b main -s success --limit 1 --json databaseId -q '.[0].databaseId')}"
           gh run download "$run" -n stick -n build-info -D /tmp/dl
@@ -58,7 +60,7 @@ jobs:
             zstd -q -d --sparse /tmp/old.img.zst -o /tmp/old.img
           fi
           if [ "${{ matrix.id }}" = laptop ]; then        # his PC at home, on a tailnet of its own; its STUMF asks for exactly this STUMF OS
-            new=$(git rev-parse HEAD); old=$(gh api "repos/$GITHUB_REPOSITORY/commits/$new" --jq '.parents[0].sha')
+            new="${{ inputs.sha }}"; new=${new:-$(git rev-parse HEAD)}; old=$(gh api "repos/$GITHUB_REPOSITORY/commits/$new" --jq '.parents[0].sha')
             sudo env PAIR="$new" lab/home_net.sh /tmp/home
           fi
           mkdir -p /tmp/stick && (cd /tmp/stick && unzip -q /tmp/built/stumf-os-usb.zip) && rm -rf /tmp/built
@@ -81,7 +83,7 @@ jobs:
   publish:
     name: Keep this build for the PC to install
     needs: story
-    if: needs.story.result == 'success' && !inputs.only
+    if: needs.story.result == 'success' && !inputs.only && !inputs.run
     runs-on: ubuntu-latest
     permissions: {contents: write, actions: read}
     steps:

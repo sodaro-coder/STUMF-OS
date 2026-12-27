@@ -219,10 +219,22 @@ def job_tailscale(uid: int, _d: Dict[str, Any], _fds: List[int]) -> Dict[str, An
     return {"ok": not r, "error": "" if not r else "Its service didn't start."}
 
 
+def job_tune(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
+    """PC Doctor's presets (tune.py): only the settings it knows, only to values it knows, and always the way back."""
+    from . import tune
+    if d.get("do") == "apply":
+        own = d.get("own") if isinstance(d.get("own"), dict) else {}
+        with _looking:
+            r = tune.apply(str(d.get("preset") or ""), own)
+        audit(uid, "tune", r["preset"], "done")
+        return {"ok": True, **r}
+    return {"ok": True, **tune.state()}
+
+
 JOBS: Dict[str, Callable[[int, Dict[str, Any], List[int]], Dict[str, Any]]] = {
     "ping": job_ping, "status": job_status, "judge": job_judge, "run": job_run, "stop": job_stop, "go": job_go, "setting": job_setting, "back": job_back,
     "next": job_next, "space": job_space, "older": job_older, "bring": job_bring, "update": _cli("update", "--now"), "check": _cli("update", "--look"), "look": _cli("update", "--look"), "update-os": _cli("update", "--now", "--os-only"),
-    "update-v3": _cli("update", "--now", "--v3-only"), "v3-undo": _cli("v3", "undo"), "load": job_load, "carry": job_carry, "tailscale": job_tailscale, "snapshot": _cli("snapshot"), "bench": _cli("bench"), "audit": _cli("security"),
+    "update-v3": _cli("update", "--now", "--v3-only"), "v3-undo": _cli("v3", "undo"), "load": job_load, "carry": job_carry, "tailscale": job_tailscale, "tune": job_tune, "snapshot": _cli("snapshot"), "bench": _cli("bench"), "audit": _cli("security"),
 }
 
 
@@ -285,6 +297,8 @@ def main() -> int:
         pass
     s.listen(16)
     ready()
+    from . import tune
+    threading.Thread(target=tune.again, daemon=True).start()
     while True:
         c, _ = s.accept()
         threading.Thread(target=handle, args=(c,), daemon=True).start()

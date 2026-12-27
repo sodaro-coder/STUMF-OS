@@ -64,7 +64,10 @@ plain=$(python3 -I /run/report.py 2>/dev/null | grep -c "Ventoy: False")      # 
 [ "$plain$(findmnt -no FSTYPE /run/initramfs/live)" = 1iso9660 ] || t "the hardware report is written on the stick" 'stumf-os hardware-auto --short >/dev/null && python3 -I /run/report.py | grep -q "HARDWARE REPORT"'
 python3 -I /run/report.py 2>/dev/null | tee -a "$L"
 t "the stick is known, so nothing is ever installed on it" 'python3 -I /run/report.py | grep -q "the stick is /dev/sd"'
-printf '1\n' | stumf-os install-pc >/run/i 2>&1; t "a PC without his STUMF isn't offered an install" 'grep -q "isn.t on this PC, so STUMF OS isn.t installed here" /run/i'; tail -3 /run/i | tee -a "$L"
+printf '1\n' | stumf-os install-pc >/run/i 2>&1; t "nothing is installed without a name, a password and the typed word" 'grep -q "Nothing was changed" /run/i && ! grep -q "^DONE" /run/i && ! lsblk -dnpo NAME,RO,TRAN | grep -v "usb\|zram\|loop\|sr" | grep -q "^/dev/sda *0"'; tail -3 /run/i | tee -a "$L"
+knobs() { cat /proc/sys/vm/{swappiness,vfs_cache_pressure,dirty_bytes,dirty_ratio} /proc/sys/net/ipv4/tcp_congestion_control /sys/kernel/mm/transparent_hugepage/enabled /sys/block/sd?/queue/{scheduler,read_ahead_kb} 2>/dev/null; }
+knobs >/run/k0; stumf-os tune max | tee -a "$L"; knobs >/run/k1; stumf-os tune normal | tee -a "$L"; knobs >/run/k2
+t "PC Doctor's MAX changes the PC's settings" '! cmp -s /run/k0 /run/k1'; t "and Normal puts every one of them back" 'diff /run/k0 /run/k2'
 . /run/lab/box.sh
 as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-install-pc; sleep 15
 t "the installer opens as a window" "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -q stumf-install-pc"; say "@@shot installer"; sleep 3; pkill -f '[s]tumf-os setup'
