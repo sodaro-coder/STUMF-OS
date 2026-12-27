@@ -6,15 +6,19 @@ The way back to Windows is a stick with the Windows installer.
 You need the charger, the Wi-Fi password, and the stick. The PC your STUMF lives on stays switched on.
 
 ## 1. Put the file on the stick (still in Windows)
-1. Download the newest file that passed every test: `STUMF-OS.iso` on the [releases page](https://github.com/sodaro-coder/STUMF-OS/releases).
-2. Delete older `STUMF-OS` files from the Ventoy stick, then copy the new one onto it. Everything else on the stick can stay, also a Windows installer.
-3. Don't put STUMF's own zip on this stick when the laptop should show the STUMF from your PC at home: without it, the laptop has no second STUMF at all. An older one there is best deleted too.
+1. Plug in the Ventoy stick. Open **PowerShell** in Windows, paste this line and press Enter. It downloads the file that passed every test, copies it onto the stick and reads it back. Nothing on the stick is erased.
+
+   ```
+   irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/stick.ps1 | iex
+   ```
+2. Wait for the green **READY** or **GOOD**. The file on the stick is **STUMF-OS-A0BC.iso**.
+3. An older STUMF zip on the stick gets another name, so the laptop has no second STUMF: it shows the one from your PC at home.
 4. Right-click the stick, **Eject**, and wait until Windows says it can come out.
 
 ## 2. Start from the stick
 1. Plug in the charger and the stick.
 2. Hold **Shift** and press **Restart**. Pick **Use a device**, then the USB stick. (Or on an ASUS: press **Esc** again and again right after switching on.)
-3. In Ventoy: **STUMF-OS.iso**, **Boot in normal mode**, then **Try STUMF OS**.
+3. In Ventoy: **STUMF-OS-A0BC.iso**, **Boot in normal mode**, then **Try STUMF OS**. If that stops with an error, start again and pick **Boot in grub2 mode**.
 4. Join your Wi-Fi with the sign at the top right. Check the touchpad, the keyboard and the sound now: nothing has been changed yet.
 
 ## 3. Install it

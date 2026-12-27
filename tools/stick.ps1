@@ -3,7 +3,7 @@
 # In Windows PowerShell:  irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/stick.ps1 | iex
 & {
   # the file that passed every install test and can install itself (never `next` or `try`: those are only for looking); its size and fingerprint come from beside it
-  $url = 'https://github.com/sodaro-coder/STUMF-OS/releases/download/v0.1.0-7413839c/STUMF-OS.iso'
+  $url = 'https://github.com/sodaro-coder/STUMF-OS/releases/download/v0.1.0-2d7d0f97/STUMF-OS.iso'
   $want = "$(curl.exe -sL --fail --retry 3 "$url.sha256")".Split(' ')[0].Trim()
   $size = [int64]"0$(((@(curl.exe -sIL --fail --retry 3 $url) -match '^content-length:\s*[1-9]') | Select-Object -Last 1) -replace '\D')"      # 0 when it isn't told
   if ($want.Length -ne 64) { Write-Host 'GitHub does not answer. Check the internet, then run this again.' -ForegroundColor Red; return }
@@ -18,6 +18,11 @@
   if (-not $v.Count) { $v = @(Get-Volume | Where-Object { $_.DriveLetter -and $_.DriveType -eq 'Removable' -and (Test-Path "$($_.DriveLetter):\STUMF*.iso") }) }
   if ($v.Count -ne 1) { Say 'Plug in the Ventoy stick (only that one), wait until Windows shows it, then run this again.' Yellow; return }
   $stick = "$($v[0].DriveLetter):\"
+  # an older STUMF beside the file would be put on the laptop too, as a second one: it stays on the stick under another name
+  foreach ($f in @(Get-ChildItem -LiteralPath $stick -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'STUMF*.zip' })) {
+    Rename-Item -LiteralPath $f.FullName -NewName "$($f.Name).old"
+    Say "The older STUMF on the stick ($($f.Name)) got another name, so it isn't used." Yellow
+  }
 
   Say "1 of 3: reading the STUMF OS file on the stick ($stick). This takes a few minutes."
   $old = @(Get-ChildItem -LiteralPath $stick -Recurse -File -Filter *.iso -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'STUMF*' })

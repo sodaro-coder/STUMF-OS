@@ -15,15 +15,15 @@ jobs:
           "create vdisk file=C:\stick.vhd maximum=12000 type=expandable`nselect vdisk file=C:\stick.vhd`nattach vdisk`ncreate partition primary`nformat fs=exfat label=Ventoy quick`nassign letter=V" | Set-Content -Encoding ascii C:\d.txt
           diskpart /s C:\d.txt
           Get-Volume | Format-Table
-          Set-Content V:\Win11.iso 'Windows'
-          curl.exe -L --fail -s -o C:\good.iso https://github.com/${{ github.repository }}/releases/download/v0.1.0-7413839c/STUMF-OS.iso
+          Set-Content V:\Win11.iso 'Windows'; Set-Content V:\STUMF.v2-MAIN-BRANCH.zip 'an older STUMF'
+          curl.exe -L --fail -s -o C:\good.iso https://github.com/${{ github.repository }}/releases/download/v0.1.0-2d7d0f97/STUMF-OS.iso
           Copy-Item C:\good.iso V:\STUMF-OS.iso
           $f = [IO.File]::Open('V:\STUMF-OS.iso', 'Open', 'ReadWrite'); $f.Position = 66545664; $f.Write((New-Object byte[] 4000000), 0, 4000000); $f.Close()
       - name: Damaged on the stick, nothing downloaded
         run: |
           $t = irm "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/tools/stick.ps1"
           $t | iex 6>&1 | Tee-Object -Variable o; if (-not ("$o" -match 'READY\.')) { throw 'not ready' }
-          dir V:\; if ((Get-Content V:\Win11.iso) -ne 'Windows' -or @(dir V:\*.old).Count -ne 1) { throw 'something else changed' }
+          dir V:\; if ((Get-Content V:\Win11.iso) -ne 'Windows' -or @(dir V:\*.iso*.old).Count -ne 1 -or (Get-Content V:\STUMF.v2-MAIN-BRANCH.zip.old) -ne 'an older STUMF') { throw 'something else changed' }
       - name: Whole now
         run: '$o = Get-Content -Raw tools/stick.ps1 | iex 6>&1; $o; if (-not ("$o" -match "GOOD\.")) { throw "not good" }'
       - name: A good file in Downloads under another name, a stick that gives back something else
