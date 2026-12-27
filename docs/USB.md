@@ -55,5 +55,8 @@ If the STUMF at home is older than the desktop on the stick, pages he doesn't ha
 
 Take the stick out and restart: the PC is as it was.
 
+## Install it on a laptop that has Windows
+Alone or beside Windows: the steps are in [LAPTOP.md](LAPTOP.md).
+
 ## The same stick repairs
 Pick **Repair a PC** on its menu. It can put STUMF OS back on a lost startup menu or go back to an earlier version, after you type YES.
