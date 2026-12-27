@@ -199,9 +199,10 @@ def cut(p: Dict[str, Any]) -> List[Dict[str, Any]]:
         raise Stop("The drive's new parts didn't show up. Restart from the stick and try once more.")
     for x in new:
         run("blockdev", "--setrw", x["path"])
+    # the drive isn't told to forget everything first: a small laptop's built-in card can take many minutes over that, and the weekly trim does it later
     must("mkfs.vfat", "-F", "32", "-n", "STARTUP", new[0]["path"], why="The startup part couldn't be made")
-    must("mkfs.ext4", "-q", "-F", "-L", "boot", new[1]["path"], why="The menu's part couldn't be made", timeout=900)
-    must("mkfs.btrfs", "-q", "-f", "-L", "system", new[2]["path"], why="The system's part couldn't be made", timeout=900)
+    must("mkfs.ext4", "-q", "-F", "-E", "nodiscard", "-L", "boot", new[1]["path"], why="The menu's part couldn't be made", timeout=900)
+    must("mkfs.btrfs", "-q", "-f", "-K", "-L", "system", new[2]["path"], why="The system's part couldn't be made", timeout=900)
     run("udevadm", "settle", "-t", "20")
     for x in new:
         x["uuid"] = must("blkid", "-p", "-s", "UUID", "-o", "value", x["path"], why="The drive's new parts can't be read").strip()

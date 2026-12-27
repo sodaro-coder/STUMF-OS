@@ -71,12 +71,39 @@ class Knob:
         return "" if got == v else f"It stayed at {self.word(got)}."
 
     def word(self, v: Any) -> str:
-        return self.values.get(str(v), str(v))
+        return "each drive its own way" if v == "mixed" else self.values.get(str(v), str(v))
+
+    def back(self, was: Any) -> str:
+        """To what was written down: one value, or one for each drive."""
+        return put(was) if isinstance(was, dict) else "" if self.now() == was else self.set(was)
 
 
 def _sys(p: str) -> Tuple[Callable[[], str], Callable[[str], None]]:
     f = "proc/sys/" + p.replace(".", "/")
     return (lambda: _read(f)), (lambda v: _write(f, v))
+
+
+LINKS = "sys/class/scsi_host/host*/link_power_management_policy"
+
+
+def parts(i: str) -> Dict[str, str]:
+    """The setting's own files with what is in them now, for a PC whose drives don't all have the same."""
+    L = {"drive": [f"sys/block/{d}/queue/scheduler" for d in drives()], "ahead": [f"sys/block/{d}/queue/read_ahead_kb" for d in drives()], "link": _all(LINKS)}.get(i, [])
+    return {p: _chosen(_read(p)) for p in L}
+
+
+def put(was: Dict[str, str]) -> str:
+    """Each file gets its own value back. '' when all of them have it."""
+    bad = ""
+    for p, v in was.items():
+        if not re.fullmatch(r"sys/(?:block/[\w-]+/queue/(?:scheduler|read_ahead_kb)|class/scsi_host/host\d+/link_power_management_policy)", p) or not (ROOT / p).exists():
+            continue                                  # a drive that has gone needs nothing
+        try:
+            _write(p, v)
+            bad = bad or ("" if _chosen(_read(p)) == v else "One of the drives kept its value.")
+        except OSError as e:
+            bad = f"This PC doesn't take it ({e.strerror or e})."
+    return bad
 
 
 def _many(pat: str, pick: Callable[[str], str] = lambda t: t) -> Tuple[Callable[[], str], Callable[[str], None]]:
@@ -188,7 +215,7 @@ KNOBS: List[Knob] = [
     Knob("files", "Remembering files", "How long the list of files stays in memory.", {"50": "long", "100": "normal", "200": "short"}, *_sys("vm.vfs_cache_pressure")),
     Knob("pages", "Memory in big pieces", "Quicker for programs that use a lot of it, like an AI.", {"madvise": "when a program asks", "always": "always", "never": "never"}, *_many("sys/kernel/mm/transparent_hugepage/enabled", _chosen)),
     Knob("wifi", "Wi-Fi saving", "Saving power makes every answer from the internet wait a little.", {"on": "saves power", "off": "always awake"}, _wifi_r, _wifi_w),
-    Knob("link", "Drive's cable", "Whether the way to the drive sleeps in short breaks.", {"max_performance": "always awake", "med_power_with_dipm": "sleeps in breaks", "medium_power": "sleeps a little", "min_power": "sleeps deeply"}, *_many("sys/class/scsi_host/host*/link_power_management_policy")),
+    Knob("link", "Drive's cable", "Whether the way to the drive sleeps in short breaks.", {"max_performance": "always awake", "med_power_with_dipm": "sleeps in breaks", "medium_power": "sleeps a little", "min_power": "sleeps deeply"}, *_many(LINKS)),
     Knob("sends", "Sending on a weak line", "Keeps uploads and calls steady on Wi-Fi that loses pieces.", {"cubic": "the usual way", "bbr": "steady"}, *_sys("net.ipv4.tcp_congestion_control")),
 ]
 BY = {k.id: k for k in KNOBS}
@@ -240,12 +267,12 @@ def apply(name: str, own: Optional[Dict[str, Any]] = None, quiet: bool = False) 
         if k not in BY or v not in BY[k].values:
             raise Stop(f"{k} can't be set to that.")
     s = saved()
-    was: Dict[str, str] = dict(s.get("was") or {})
+    was: Dict[str, Any] = dict(s.get("was") or {})
     done: List[Dict[str, Any]] = []
     # from one preset to the next goes by way of how it was, so nothing of the last one stays behind
     for i, v in was.items():
-        if i not in want and i in BY and BY[i].now() not in (None, v):
-            BY[i].set(v)
+        if i not in want and i in BY and BY[i].now() is not None:
+            BY[i].back(v)
     for i, v in want.items():
         k = BY[i]
         now = k.now()
@@ -254,8 +281,8 @@ def apply(name: str, own: Optional[Dict[str, Any]] = None, quiet: bool = False) 
         if not _can(k, v):
             done.append({"id": i, "label": k.label, "was": k.word(now), "now": k.word(now), "ok": False, "why": "This PC doesn't have it."})
             continue
-        if i not in was and now != "mixed":
-            was[i] = now
+        if i not in was:
+            was[i] = parts(i) if now == "mixed" else now
             write_json(STATE, {**s, "was": was, "preset": s.get("preset", "normal"), "t": int(time.time())})          # what it was is safe before it changes
         why = "" if now == v else k.set(v)
         done.append({"id": i, "label": k.label, "was": k.word(now), "now": k.word(k.now()), "ok": not why, "why": why, "changed": now != v and not why})
@@ -276,8 +303,8 @@ def back() -> Dict[str, Any]:
         now = k.now() if k else None
         if k is None or now is None:
             continue
-        why = "" if now == v else k.set(v)
-        done.append({"id": i, "label": k.label, "was": k.word(now), "now": k.word(k.now()), "ok": not why, "why": why, "changed": now != v and not why})
+        why = k.back(v)
+        done.append({"id": i, "label": k.label, "was": k.word(now), "now": k.word(k.now()), "ok": not why, "why": why, "changed": now != k.now() and not why})
     write_json(STATE, {"preset": "normal", "was": {}, "own": s.get("own") or {}, "t": int(time.time())})
     if done:
         note("tune", "PC Doctor: everything is as it was before.", all(x["ok"] for x in done))

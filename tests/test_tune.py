@@ -51,6 +51,22 @@ class Tune(unittest.TestCase):
     def all(self):
         return {k: v for k, v in ((k.id, k.now()) for k in tune.KNOBS) if v is not None}
 
+    def test_drives_that_differ_get_their_own_back(self):
+        for f, v in (("scheduler", "[none] mq-deadline bfq"), ("read_ahead_kb", "4096")):
+            FILES[f"sys/block/sda/queue/{f}"] = v
+            self.addCleanup(FILES.pop, f"sys/block/sda/queue/{f}")
+            (self.r / "sys/block/sda/queue").mkdir(parents=True, exist_ok=True)
+            (self.r / f"sys/block/sda/queue/{f}").write_text(v)
+        files = [f"sys/block/{d}/queue/{f}" for d in ("sda", "mmcblk0") for f in ("scheduler", "read_ahead_kb")]
+        before = [(self.r / f).read_text() for f in files]
+        tune.apply("max")
+        self.assertEqual({tune.BY["drive"].now(), tune.BY["ahead"].now()}, {"bfq", "2048"})
+        tune.apply("work")
+        self.assertTrue(all(x["ok"] for x in tune.back()["done"]))
+        self.assertEqual([(self.r / f).read_text() for f in files], before)
+        self.assertEqual(tune.put({"../etc/shadow": "x", "proc/sys/vm/swappiness": "1"}), "")
+        self.assertEqual((self.r / "proc/sys/vm/swappiness").read_text(), "120")
+
     def test_every_preset_goes_on_at_once_and_back_leaves_nothing(self):
         before = self.all()
         self.assertEqual(before["drive"], "mq-deadline")
