@@ -1,0 +1,82 @@
+[
+ {
+  "start": "l1-stick-asks-first",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 97,
+  "passed": 7,
+  "failed": []
+ },
+ {
+  "start": "l2-install-power-cut",
+  "ok": true,
+  "ended": "cut",
+  "seconds": 65,
+  "passed": 0,
+  "failed": []
+ },
+ {
+  "start": "l3-install",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 954,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "l4-first-start",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 65,
+  "passed": 15,
+  "failed": []
+ },
+ {
+  "start": "l5-finds-his-stumf",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 96,
+  "passed": 9,
+  "failed": []
+ },
+ {
+  "start": "l6-finds-him-again",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 96,
+  "passed": 6,
+  "failed": []
+ },
+ {
+  "start": "l7-updates-by-itself",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 103,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "l8-updated",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 37,
+  "passed": 5,
+  "failed": []
+ },
+ {
+  "start": "l9-went-back",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 42,
+  "passed": 4,
+  "failed": []
+ },
+ {
+  "start": "l10-stick-again",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 34,
+  "passed": 2,
+  "failed": []
+ }
+]
