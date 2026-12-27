@@ -2,6 +2,32 @@
 
 Read this first, every time, whichever AI you are. Update it in the same push as your work, so the next one can go on at once.
 
+## Handover to Opus (2026-12-27, about 14:45 ET)
+
+Nothing was published to `stable` in this round. The GitHub tests below were left running.
+
+**Running tests, and what they decide** (states at the time of writing)
+- Story run 52160225940 (build 5edeefae, image run 52156869275): the four install stories. All four pass = the file is published as a release and is the laptop file. So far: A laptop with Windows: STUMF OS alone: in_progress; Beside Windows: success; Install, update, break, go back, remove: in_progress; From the stick, instead of everything: success
+- "Other kinds of PC" run 52160225942, same build. So far: 12 GB, 4 processors, 3440x1440: success; 8 GB, 4 processors, 2560x1440: success; 2 GB, 2 processors, 1024x768: success; 1.5 GB, 1 processor, 1280x800: success; Before UEFI, 2 GB, 2 processors, 1366x768: success; Keep the pictures and logs: success
+- Story run 52155145542 (build 2fd07c0) is superseded: it lacks the guard repair.
+- Image run 52156869275 failed once on "and is right now" (test PC's clock 40 to 50 s from the servers' dates) and passed when the failed job was run again.
+
+**What is on which branch**
+- STUMF-OS `main`: 5edeefa (the guard repair) and this note.
+- STUMF-OS `untested-stumf-colours`: STUMF's colors for the system's own programs (GTK, Qt through `qt6ct`). Unit tests pass; never built or looked at.
+- V3 `MAIN-BRANCH`: cb563f07 (one test line, four old notes marked out of date, handoff). V3 `stable`: 51a2896, unchanged by me.
+
+**What is left**
+1. Laptop file: when 52160225940 passes, check the exact published file holds `LiveOS/released.json`, then give the owner the link, the full SHA256 and the steps of `docs/LAPTOP.md`. Also check, not done yet: V3's `release/pair.json` still names v0.1.0-23b8c562, which is older than the laptop install. A laptop follows the pair its STUMF names, so make sure it isn't moved back.
+2. PC Doctor: MAX and Normal passed on the built stick. Nothing else known.
+3. Directory: the V3 test set passes for everything that runs without Qt. The screen tests and `python3 -m native --check` need PySide6, which needs the owner's yes before it is installed on a cloud computer. Then `tools/release.py check` and `publish`; the Directory page is not on `stable` yet.
+4. Look, labels, old info: build and look at the colors branch (screenshot "editor" in the stick test); no screen-by-screen label pass yet; only the four old notes were handled, nothing else swept.
+
+**What Opus should review**
+- 5edeefa: `stumfos/onto.py` `by_stumf` (guards the erase), `tests/test_setup.py`, `lab/laptop/l_ask.sh`. Least sure: the cause (`sudo` moving into its own session) is inferred; the running laptop story tests it. The guard still can't see a program that has systemd start a unit under another name.
+- `untested-stumf-colours`: the whole commit. Least sure: the GTK 4 stylesheet's import path, whether `qt6ct` reads `/etc/xdg` and takes 22 color roles, and the new check in `lab/t_live.sh` (if it is wrong, it stops publishing).
+- V3: `tests/test_v3_desktop_nav.py`, the lines taken out of `handoff.md`, the notices on the four old files under `docs/`.
+
 ## Two rules that decide everything else
 1. **One STUMF, one desktop, one brain.** STUMF OS is the PC under STUMF. The desktop is STUMF V3's own native app started with `--desktop`; the brain is his own server. Never build a second shell, assistant, memory or orchestrator here.
 2. **The owner's PC is the last step.** Everything is proven in a virtual machine, then from a USB stick, before anything touches the PC he uses. Nothing in this repository may change a real PC by itself, erase or resize an existing system, or overwrite his data.
