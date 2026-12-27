@@ -33,7 +33,7 @@ PASS a desktop is on the screen
 PASS STUMF's zip on the stick was loaded
 PASS the time zone is the one STUMF names
 PASS the clock was right before the network came
-FAIL and is right now ::                     ^^^^^^^^^^^^^^^^^^ AssertionError [-40.87352967262268, -51.924654960632324, 336850.00852775574] 
+PASS and is right now
 PASS the PC's own clock still shows Windows' time
 PASS the PC's own clock is only read
 PASS his logs can be read
@@ -44,7 +44,7 @@ PASS the PC's own drive /dev/sda is locked
 PASS the hardware report is written on the stick
 the stick is /dev/sdb | Ventoy: True | on the PC: []
 STUMF OS HARDWARE REPORT
-2026-12-27 14:15, version f44-20261227-1904
+2026-12-27 14:28, version f44-20261227-1904
 This is a virtual machine (kvm). It proves nothing about a real PC.
 No problems found.
 
@@ -55,13 +55,13 @@ LOOK     Start time: the start isn't finished yet
 OK       Graphics: virtio-pci, with help from the graphics chip; screens: Virtual-1 1920x1080
 NOT HERE  Wi-Fi: no Wi-Fi adapter found (or it has no driver)
 OK       Network cable: in use, -1 Mbit
-OK       Internet: reachable (0.2 s)
+OK       Internet: reachable (0.5 s)
 OK       Tailscale: its service runs. The stick isn't signed in on purpose: your phone's address belongs to the installed STUMF.
 NOT HERE  Bluetooth: no adapter found
 OK       Sound: can go to: headphones or speakers with a cable; there is a socket for a microphone
 NOT HERE  Camera: none found
 OK       PC's own drive: QEMU HARDDISK, 9 GB: the drive says it's healthy, read-only while the stick runs
-OK       USB stick: QEMU HARDDISK, 8 GB, reads 1056 MB/s
+OK       USB stick: QEMU HARDDISK, 8 GB, reads 991 MB/s
 LOOK     PC's own drive: drive, 0 GB: the drive doesn't say how it is, read-only while the stick runs
 NOT HERE  Heat: this PC shows no temperature
 OK       Drivers: nothing is missing
@@ -70,7 +70,7 @@ LOOK     Sound from the speakers: not tried yet: open "Check this PC"
 LOOK     Microphone: not tried yet: open "Check this PC"
 LOOK     Screen, keyboard and touchpad: not tried yet: open "Check this PC"
 
-Memory: 859 MB in use of 3892
+Memory: 867 MB in use of 3892
 
 PASS the stick is known, so nothing is ever installed on it
 PASS nothing is installed without a name, a password and the typed word
@@ -128,15 +128,15 @@ Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMono
 Please try again later.
 Hint: Use 'systemctl list-jobs' to see active jobs
                total        used        free      shared  buff/cache   available
-Mem:            3892         853         530         201        2953        3038
+Mem:            3892         845         538         201        2952        3047
 Swap:           1945           0        1945
 failed: 
 No journal files were found.
 -- No entries --
-Dec 27 09:14:38 stumf kernel: virt/tdx: TDX not supported by the host platform
-Dec 27 09:14:40 stumf kernel: [33B blob data]
-Dec 27 09:14:42 stumf alsactl[1258]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
-Dec 27 14:14:44 stumf dbus-broker-launch[1256]: Activation request for 'org.freedesktop.home1' failed.
-Dec 27 14:14:49 stumf systemd[1453]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
-58 checks, 1 failed
-@@done failed
+Dec 27 09:27:32 stumf kernel: virt/tdx: TDX not supported by the host platform
+Dec 27 09:27:34 stumf kernel: [33B blob data]
+Dec 27 09:27:37 stumf alsactl[1264]: /usr/sbin/alsactl: load_state:1745: Cannot open /var/lib/alsa/asound.state for reading: No such file or directory
+Dec 27 14:27:39 stumf dbus-broker-launch[1262]: Activation request for 'org.freedesktop.home1' failed.
+Dec 27 14:27:45 stumf systemd[1467]: Failed to start stumf-desktop.service - STUMF's desktop (his native app).
+58 checks, 0 failed
+@@done ok
