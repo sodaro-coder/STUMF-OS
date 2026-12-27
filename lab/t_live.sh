@@ -78,7 +78,11 @@ for x in "editor featherpad /etc/os-release" "pictures lximage-qt /usr/share/stu
   white | tee -a "$L"; [ "${PIPESTATUS[0]}" = 0 ] && ok "and is dark: ${x%% *}" || bad "and is dark: ${x%% *}"
   pkill -x "$(echo $x | cut -d' ' -f2)"; sleep 1
 done
-show player mpv; pkill -x mpv; show browser chromium-browser; pkill -f '[c]hromium-browser'; sleep 2          # only pictures: a test machine has no graphics chip for them
+show browser chromium-browser; pkill -f '[c]hromium-browser'; sleep 2          # only a picture: a test machine has no graphics chip for it
+# the same for the player of films and music, with a line about each way it was started, so a crash can be told from its settings (124: it was still running)
+show player mpv; pkill -x mpv
+for o in "" --no-config --vo=wlshm "--no-config --vo=gpu"; do as env WAYLAND_DISPLAY=wayland-0 timeout 6 mpv --idle --force-window $o >/run/mpv.log 2>&1; say "mpv ${o:-as it comes}: $? $(grep -v '^ *$' /run/mpv.log | tail -2 | tr '\n' ' ' | cut -c1-200)"; done
+coredumpctl info mpv 2>/dev/null | grep -A9 'Signal:\|Stack trace' | grep 'Signal:\|#[0-6] ' | head -8 | tee -a "$L"
 . /run/lab/box.sh
 as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-install-pc; sleep 15
 t "the installer opens as a window" "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -q stumf-install-pc"; say "@@shot installer"; sleep 3; pkill -f '[s]tumf-os setup'
