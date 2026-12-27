@@ -75,6 +75,7 @@ class Screen(QWidget):
         self.pw = QLineEdit(self)
         self.pw.setEchoMode(QLineEdit.EchoMode.Password)
         self.pw.setPlaceholderText("Password")
+        self.pw.setAccessibleName("Password")
         self.pw.returnPressed.connect(self.go)
         self.pw.textEdited.connect(lambda _t: self.say(""))
         self.enter = QPushButton("\u2192", self)

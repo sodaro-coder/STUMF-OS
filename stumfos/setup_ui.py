@@ -29,9 +29,10 @@ QPushButton#go { background: #12b5d6; color: #021016; font-weight: 700; border: 
 QPushButton#red { background: #d5483c; color: #ffffff; font-weight: 700; border: 0; } QPushButton#red:hover, QPushButton#red:focus { background: #f0604f; } QPushButton#red:disabled { background: #3a1916; color: #a88480; }
 QPushButton#small { padding: 5px 14px; border-radius: 9px; }
 QLineEdit { background: #04141c; border: 1px solid #2b7f96; border-radius: 10px; padding: 11px 14px; } QLineEdit:focus { border-color: #3fe0ff; }
-QCheckBox { spacing: 12px; background: transparent; } QCheckBox::indicator { width: 24px; height: 24px; border-radius: 7px; border: 2px solid #3a93aa; background: #04141c; } QCheckBox::indicator:checked { background: #ff8a7d; border-color: #ff8a7d; }
+QCheckBox { spacing: 12px; background: transparent; } QCheckBox::indicator { width: 24px; height: 24px; border-radius: 7px; border: 2px solid #3a93aa; background: #04141c; } QCheckBox::indicator:checked { background: #ff8a7d; border-color: #ff8a7d; image: url(/usr/share/stumf-os/tick.svg); }
 QCheckBox:focus { color: #7fecff; }
 QProgressBar { background: #0b212c; border: 0; border-radius: 5px; max-height: 10px; } QProgressBar::chunk { background: #22cdf0; border-radius: 5px; }
+QMessageBox { background: #081a24; } QToolTip { background: #0b212c; color: #e6f6fb; border: 1px solid #22697d; padding: 6px; }
 QScrollArea { border: 0; background: transparent; } QScrollArea > QWidget > QWidget { background: transparent; }
 QScrollBar:vertical { width: 12px; background: transparent; } QScrollBar::handle:vertical { background: #2a6475; border-radius: 6px; min-height: 40px; } QScrollBar::add-line, QScrollBar::sub-line { height: 0; }"""
 
@@ -49,12 +50,28 @@ def label(t: str, name: str = "") -> QLabel:
     return x
 
 
-def button(t: str, f: Callable[[], Any], name: str = "") -> QPushButton:
-    b = QPushButton(t)
+def button(t: str, f: Callable[[], Any], name: str = "", tells: str = "") -> QPushButton:
+    b = QPushButton(t.replace("&", "&&"))         # one & alone would be swallowed as a shortcut's sign
     b.setObjectName(name)
-    b.setAccessibleName(t)
+    b.setAccessibleName(tells or t)                       # what a screen reader says where the words on the button aren't enough
     b.clicked.connect(lambda _=False: f())
     return b
+
+
+class Name(QCheckBox):
+    """A box to tick with a file's name. A long one loses its middle, never its end, so it's always clear which one it is."""
+
+    def __init__(self, name: str):
+        super().__init__()
+        self.name = name
+        self.setAccessibleName(name)
+        self.setToolTip(name)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.setMinimumHeight(30)
+
+    def resizeEvent(self, e: Any) -> None:
+        super().resizeEvent(e)
+        self.setText(self.fontMetrics().elidedText(self.name, Qt.TextElideMode.ElideMiddle, self.width() - 44).replace("&", "&&"))
 
 
 class Setup(QWidget):
@@ -64,7 +81,9 @@ class Setup(QWidget):
         self.setObjectName("w")
         self.setWindowTitle(title)
         self.setStyleSheet(CSS)
-        self.resize(1080, 700)
+        room = self.screen().availableGeometry()            # on a small laptop: above the edge of the screen, with STUMF's bar and the window's frame
+        self.resize(min(1080, room.width() - 24), min(700, room.height() - 110))
+        self.tight = self.height() < 650
         self.said: List[str] = []
         self.buf = b""
         self.way, self.working, self.ended = "", False, False
@@ -72,7 +91,7 @@ class Setup(QWidget):
         self.off: List[str] = []
         self.lines: List[Dict[str, Any]] = []
         v = QVBoxLayout(self)
-        v.setContentsMargins(44, 32, 44, 28)
+        v.setContentsMargins(*((28, 16, 28, 14) if self.tight else (44, 32, 44, 28)))
         self.pages = QStackedWidget()
         v.addWidget(self.pages)
         self.wait("Looking at this PC", "Nothing is changed.")
@@ -158,6 +177,7 @@ class Setup(QWidget):
         bar = QProgressBar()
         bar.setRange(0, 0)
         bar.setTextVisible(False)
+        bar.setAccessibleName(title)
         self.now = label("", "dim")
         stop = [] if self.working else [button("Stop", self.close)]
         self.page(None, bar, self.now, None, self.row(*stop), title=title, sub=sub)
@@ -171,12 +191,12 @@ class Setup(QWidget):
             c = QFrame()
             c.setObjectName("card")
             v = QVBoxLayout(c)
-            v.setContentsMargins(28, 26, 28, 26)
-            v.setSpacing(12)
+            v.setContentsMargins(*((22, 14, 22, 14) if self.tight else (28, 26, 28, 26)))
+            v.setSpacing(8 if self.tight else 12)
             for x in (label(t, "s"), label(does), label(more, "dim")):
                 v.addWidget(x)
             v.addStretch(1)
-            v.addWidget(button("Choose this", lambda n=n: self.pick(n), name))
+            v.addWidget(button("Choose this", lambda n=n: self.pick(n), name, f"Choose this: {t}. {does}"))
             h.addWidget(c, 1)
         self.page(h, label("Either way every API key, sign-in, setting, memory and file of STUMF comes along. It's read and listed before anything changes.", "good"),
                   self.copy_first(bool(d.get("saved"))), None, self.row(button("Stop", self.close)),
@@ -380,11 +400,9 @@ class Setup(QWidget):
         r.setObjectName("row")
         h = QHBoxLayout(r)
         h.setContentsMargins(14, 8, 14, 8)
-        b = QCheckBox(name)
+        b = Name(name)
         b.setChecked(on)
         b.toggled.connect(f)
-        b.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        b.setToolTip(name)
         h.addWidget(b, 1)
         says = sized("")
 
@@ -417,14 +435,15 @@ class Setup(QWidget):
             h.setSpacing(20)
             q = QVBoxLayout()
             q.setSpacing(6)
-            q.addWidget(label(f"Only STUMF OS, on {p['model']} ({gb(p['size'])})" if alone else f"Beside {other_system(p)}, on {p['model']}", "s"))
+            what = f"Only STUMF OS, on {p['model']} ({gb(p['size'])})" if alone else f"Beside {other_system(p)}, on {p['model']}"
+            q.addWidget(label(what, "s"))
             q.addWidget(label("Everything on this drive is erased." if alone else f"Nothing is erased. It uses the {gb(p['room'])} of free room, and you pick the system each time the PC starts.", "red" if alone else "good"))
             if alone:
                 q.addWidget(label("On it now: " + (", ".join(p.get("holds") or []) or "nothing that was recognised") + ".", "dim"))
             elif p.get("locked"):
                 q.addWidget(label("Windows is locked with BitLocker, so it may ask for its recovery key once. Have that key ready.", "dim"))
             h.addLayout(q, 1)
-            h.addWidget(button("Choose this", lambda n=n: self.answer(str(n)), "" if alone and len(L) > 1 else "go"), 0, Qt.AlignmentFlag.AlignVCenter)
+            h.addWidget(button("Choose this", lambda n=n: self.answer(str(n)), "" if alone and len(L) > 1 else "go", f"Choose this: {what}. {'Everything on this drive is erased.' if alone else 'Nothing is erased.'}"), 0, Qt.AlignmentFlag.AlignVCenter)
             v.addWidget(c)
         v.addStretch(1)
         both = any(p.get("way") == "beside" for p in L)
