@@ -83,7 +83,7 @@ jobs:
   publish:
     name: Keep this build for the PC to install
     needs: story
-    if: needs.story.result == 'success' && !inputs.only && !inputs.run
+    if: needs.story.result == 'success' && !inputs.only && !inputs.run && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main')      # a build of a side branch is tested, never handed out
     runs-on: ubuntu-latest
     permissions: {contents: write, actions: read}
     steps:

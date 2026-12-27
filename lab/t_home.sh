@@ -15,7 +15,7 @@ sleep 4; say "@@shot home1"; sleep 3; t "Tailscale keeps its keys in memory" 'pg
 curl -fsS "$H/register/$(url)" >/dev/null
 wait_for 'tailscale status --json | grep -q "\"BackendState\": \"Running\""' 30 && ok "the laptop is in the tailnet" || bad "the laptop is in the tailnet"
 wait_for "curl -fsS $H/seen | grep -q api/ping" 40 && ok "STUMF was found there by himself" || bad "STUMF was found there by himself"; tailscale status | grep -v "^#\|^$" | tee -a $L; as stumf-os home look | tee -a $L; curl -sS -m 10 -o /dev/null -w "%{http_code}\n" https://beelink.home.test/api/ping 2>&1 | tee -a $L
-sleep 3; say "@@type 2468"; sleep 2; say "@@shot home2"; sleep 2; say "@@keys ret"
+sleep 3; say "@@type 24681357"; sleep 2; say "@@shot home2"; sleep 2; say "@@keys ret"
 wait_for "curl -fsS $H/seen | grep -q auth/poll" 30 && ok "the passcode went to him, and the laptop waits for the phone" || bad "the passcode went to him, and the laptop waits for the phone"
 sleep 2; say "@@shot home3"; sleep 3; curl -fsS $H/yes
 wait_for 'as systemctl --user is-active stumf-home' 40 && ok "the door is open" || bad "the door is open"
@@ -24,7 +24,7 @@ t "every program on the laptop now talks to the STUMF at home" 'curl -fsS http:/
 t "a website can't use the door" '[ "$(curl -s -o /dev/null -w "%{http_code}" -H "Origin: https://example.com" http://127.0.0.1:8888/api/chat -d "{}")" = 403 ]'
 t "the door is on this laptop only" 'ss -ltn | grep -q "127.0.0.1:8888" && ! ss -ltn | grep -qE "(0.0.0.0|\*|\[::\]):8888"'
 [ -z "$v3" ] || t "the stick's own STUMF is stopped: there is one" '! as systemctl --user is-active stumf'
-t "the passcode is nowhere, and the sign-in only in memory" '! grep -rqs 2468 /run/user/1000/stumf-home /home/stumf/.config && [ "$(stat -c %a /run/user/1000/stumf-home/at.json)" = 600 ] && [ "$(stat -f -c %T /run/user/1000)" = tmpfs ]'
+t "the passcode is nowhere, and the sign-in only in memory" '! grep -rqs 24681357 /run/user/1000/stumf-home /home/stumf/.config && [ "$(stat -c %a /run/user/1000/stumf-home/at.json)" = 600 ] && [ "$(stat -f -c %T /run/user/1000)" = tmpfs ]'
 wait_for 'as systemctl --user is-active stumf-home-helper' 20
 curl -fsS "$H/do/id%20-un%3B%20stumf-os%20open%20terminal" | tee -a $L; echo | tee -a $L; sleep 6
 t "STUMF at home opens a program on this laptop" 'as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi foot'; say "@@shot home5"; sleep 2; pkill -x foot
@@ -45,7 +45,7 @@ for ln in p.stdout:
     if not ln.startswith("\x01"): continue
     d=json.loads(ln[1:]); print(str(d)[:120],flush=True)
     if d.get("kind")=="tail": get("register/"+d["url"])
-    if d.get("kind")=="pass": p.stdin.write('"2468"\n'); p.stdin.flush()
+    if d.get("kind")=="pass": p.stdin.write('"24681357"\n'); p.stdin.flush()
     if d.get("kind")=="phone": get("yes")
 P
 as timeout 90 python3 -I /run/again.py 2>&1 | tail -4 | tee -a $L

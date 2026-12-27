@@ -49,7 +49,7 @@ class Him(http.server.BaseHTTPRequestHandler):
         if p == "/api/ping":
             return self.say({"ok": True, "version": "7.0.0"})
         if p == "/api/auth/login":
-            if a.get("passcode") != "2468":
+            if a.get("passcode") != "24681357":
                 return self.say({"error": "Wrong passcode"}, 403)
             self.pend["p1"] = "waiting"
             return self.say({"pending": "p1", "code": "123456"})
@@ -229,7 +229,7 @@ class AtHome(unittest.TestCase):
 
     def test_the_whole_sign_in(self):
         Him.devices = [{"id": "old", "name": home.NAME}, {"id": "me", "name": "Linux PC", "this": True}, {"id": "ph", "name": "iPhone"}]
-        told, says = [], iter(["1111", "2468"])
+        told, says = [], iter(["1111", "24681357"])
 
         def tell(**d):
             told.append(d)
@@ -244,7 +244,7 @@ class AtHome(unittest.TestCase):
             self.assertEqual(told[-1]["k"], "done")
             self.assertEqual(home.kept()["cookie"], "SESSION")
             self.assertEqual((home.mem() / "at.json").stat().st_mode & 0o777, 0o600)
-            self.assertNotIn("2468", (home.mem() / "at.json").read_text())
+            self.assertNotIn("24681357", (home.mem() / "at.json").read_text())
             self.assertEqual([a for v, p, _h, a in Him.seen if p == "/api/devices/remove"], [{"id": "old"}])        # last evening's laptop, never the iPhone
             c = [x.args for x in sysd.call_args_list]
             self.assertLess(c.index(("stop", "stumf.service")), c.index(("restart", home.DOOR)))                    # never two of him

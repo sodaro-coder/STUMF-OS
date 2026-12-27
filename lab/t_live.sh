@@ -41,7 +41,7 @@ L=[]
 for u in (\"https://api.github.com/\",\"https://fedoraproject.org/?\"+str(time.time()),\"https://dl.flathub.org/\"):      # one of them may answer from a copy it kept
     try: h=r.urlopen(u,timeout=20).headers;L.append(e.parsedate_to_datetime(h[\"Date\"]).timestamp()+int(h.get(\"Age\") or 0)-time.time())
     except (OSError,ValueError) as x: print(u,x)
-print(L);assert min(map(abs,L))<20"'
+print(L);assert L and min(map(abs,L))<90"'            # GitHub's own computers are up to a minute off; an hour's mistake (Windows' clock) is what this looks for
 t "the PC's own clock still shows Windows' time" 'python3 -c "
 import subprocess,time;t=open(\"/sys/class/rtc/rtc0/since_epoch\").read();d=time.time()-int(t);print(d);assert abs(d-18000)<60"'
 else
