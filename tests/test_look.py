@@ -72,7 +72,7 @@ class Look(unittest.TestCase):
     def test_the_colors_reach_programs_but_not_stumfs_own_windows(self):
         s = OVER / "usr/lib/stumf-os/session"
         self.assertIn("export QT_QPA_PLATFORMTHEME=gtk3", (s / "start").read_text())
-        self.assertRegex((s / "ready").read_text(), r"dbus-update-activation-environment --systemd[^\n]*\\\n[^\n]*QT_QPA_PLATFORMTHEME")     # programs are started by the session's services
+        self.assertRegex((s / "ready").read_text(), r"(?m)^systemctl --user import-environment .*QT_QPA_PLATFORMTHEME")     # programs are started by the session's services
         self.assertNotIn("GTK_THEME", (s / "start").read_text())                               # it takes the whole look away from programs made with libadwaita
         self.assertIn("platformthemes/libqgtk3.so", (ROOT / "image/slim_qt.sh").read_text())
 
