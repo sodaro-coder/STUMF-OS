@@ -33,7 +33,7 @@ ESP, LINUX = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B", "0FC63DAF-8483-4772-8E79-3D
 NAME = re.compile(r"^[a-z][a-z0-9_-]{0,30}$")
 SHORTEST = 4
 NEVER = re.compile(r"/dev/(zram|loop|sr|ram|fd|nbd|md|dm-|mapper/)|/dev/mmcblk\d+(boot\d|rpmb)")
-LINUXES = {"btrfs": "ro,rescue=nologreplay", "ext4": "ro,noload", "ext3": "ro,noload", "ext2": "ro", "xfs": "ro,norecovery", "f2fs": "ro,norecovery"}
+LINUXES = {"btrfs": "ro,rescue=nologreplay,subvolid=5", "ext4": "ro,noload", "ext3": "ro,noload", "ext2": "ro", "xfs": "ro,norecovery", "f2fs": "ro,norecovery"}
 MARK = "stumfos/whole.json"                      # at the top of the drive's btrfs part, from the first moment: this drive was made here
 
 
@@ -60,7 +60,7 @@ def _his(at: Path) -> bool:
     """Is there a STUMF with a memory of his own somewhere on this part? Homes lie at the top, one down or two down."""
     for deep in ("*/.stumf", "*/*/.stumf", "*/*/*/.stumf"):
         try:
-            if any(p.is_dir() for p in at.glob(deep)):
+            if any(p.is_dir() or p.is_symlink() for p in at.glob(deep)):
                 return True
         except OSError:
             continue
@@ -127,7 +127,7 @@ def on_it(d: Dict[str, Any]) -> Dict[str, Any]:
 
 def gap(d: Dict[str, Any]) -> Tuple[int, int]:
     """(first sector, sectors) of the biggest stretch of a drive that belongs to no part, on whole megabytes. Only on a drive with a modern (GPT) list."""
-    if run("lsblk", "-dno", "PTTYPE", d["path"]).stdout.strip() != "gpt":
+    if run("lsblk", "-dno", "PTTYPE,LOG-SEC", d["path"]).stdout.split() != ["gpt", "512"]:          # the few drives that count in bigger steps are left alone
         return 0, 0
     end = int(d["size"]) // 512 - 2048
     took = sorted((int(x["start"]), int(x["start"]) + int(x["size"]) // 512) for x in d.get("children") or [] if x.get("start") is not None and x.get("type") == "part")
@@ -209,6 +209,17 @@ def cut(p: Dict[str, Any]) -> List[Dict[str, Any]]:
     return new
 
 
+def uncut(p: Dict[str, Any]) -> None:
+    """An install beside Windows that stopped: the parts it made go again, so the free room is there for the next try. Only parts that weren't there
+    when he saw the drive and lie wholly inside that free room."""
+    had = {x[0] for x in p["sign"][3]}
+    lo, hi = p["start"], p["start"] + p["room"] // 512
+    mine = [x for x in _parts(p["drive"]) if x.get("partuuid") and x["partuuid"] not in had and lo <= int(x["start"]) and int(x["start"]) + int(x["size"]) // 512 <= hi]
+    if mine and all(x.get("partn") for x in mine):
+        run("sfdisk", "-q", "--delete", p["drive"], *(str(x["partn"]) for x in mine))
+        _parts(p["drive"])
+
+
 START = """# STUMF OS: where its startup menu lies
 search --no-floppy --fs-uuid --set=dev {uuid}
 if [ -z "$dev" ]; then
@@ -273,7 +284,7 @@ class Whole(base.Install):
         self.u: Any = SimpleNamespace(pw_name=self.name, pw_uid=1000, pw_gid=1000, pw_dir=f"/home/{self.name}")
         self.tmp = Path(tempfile.mkdtemp(prefix="stumf-os-", dir="/run"))
         self.mounts: List[Path] = []
-        self.version, self.erased, self.errors, self.listed = "", False, 0, True
+        self.version, self.erased, self.cut, self.errors, self.listed = "", False, False, 0, True
         self.i: Dict[str, Any] = {}
 
     def look(self) -> None:
@@ -303,7 +314,7 @@ class Whole(base.Install):
         live.unlock(self.p["drive"])
         if run("blockdev", "--getro", self.p["drive"]).stdout.strip() != "0":
             raise Stop("This drive can't be written to. Nothing was changed.")
-        self.erased = self.p["way"] == "alone"
+        self.erased, self.cut = self.p["way"] == "alone", True
         self.start, menu, system = cut(self.p)
         self.gone, self.win = gone if self.erased else [], win
         top = self.mount("-o", "subvolid=5,compress=zstd:1", system["path"], where="top")
@@ -482,6 +493,8 @@ def talk(w: Any) -> int:
     except (Stop, OSError) as e:
         why = str(e) if isinstance(e, Stop) else f"{type(e).__name__}: {e}"
         if not x.erased:
+            if p["way"] == "beside" and x.cut:
+                uncut(p)
             live.protect_drives()
             raise Stop(why) from None
         t = f"The drive is empty, and STUMF OS isn't on it yet. {why} Leave the stick in and start Install STUMF OS again."

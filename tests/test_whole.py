@@ -30,15 +30,27 @@ class Drives(unittest.TestCase):
                                    d("/dev/loop0"), d("/dev/dm-0"), {**d("/dev/sr0"), "type": "rom"}), ["/dev/mmcblk0"])
 
     def test_free_room_is_found_and_nothing_else_is_called_free(self):
-        gpt = mock.patch.object(whole, "run", return_value=subprocess.CompletedProcess([], 0, "gpt\n", ""))
+        gpt = mock.patch.object(whole, "run", return_value=subprocess.CompletedProcess([], 0, "gpt 512\n", ""))
         with gpt:
             self.assertLess(whole.gap(windows())[1] * 512, 2 * G)
             lo, n = whole.gap(windows(size=119 * G, last=60 * G))
             self.assertGreaterEqual(lo * 512, 60 * G - (1 << 20))
             self.assertLessEqual((lo + n) * 512, 119 * G - (1 << 20))
             self.assertEqual((lo % 2048, n % 2048), (0, 0))
-        with mock.patch.object(whole, "run", return_value=subprocess.CompletedProcess([], 0, "dos\n", "")):
+        with mock.patch.object(whole, "run", return_value=subprocess.CompletedProcess([], 0, "dos 512\n", "")):
             self.assertEqual(whole.gap(windows(size=119 * G, last=60 * G)), (0, 0))
+
+
+    def test_a_stopped_install_beside_windows_takes_only_its_own_parts_away(self):
+        w = windows(size=119 * G, last=60 * G)
+        lo = 60 * G // 512
+        p = {"drive": "/dev/mmcblk0", "way": "beside", "start": lo, "room": 58 * G, "sign": whole.sign(w)}
+        new = [part(4, lo, 1 * G, "vfat", partn=4), part(5, lo + 2097152, 50 * G, "btrfs", partn=5)]
+        for kids, gone in ((new, ("4", "5")), ([], None), ([part(6, 4096, 1 << 20, partn=6)], None)):       # the last one isn't in the free room: not ours
+            with mock.patch.object(whole.space, "blocks", return_value=[{**w, "children": [{**x, "partn": n} for n, x in enumerate(w["children"], 1)] + kids}]), mock.patch.object(whole, "run") as r:
+                whole.uncut(p)
+            did = [c.args for c in r.call_args_list if c.args[0] == "sfdisk"]
+            self.assertEqual(did, [("sfdisk", "-q", "--delete", "/dev/mmcblk0", *gone)] if gone else [])
 
 
 class Refused(unittest.TestCase):
