@@ -1,0 +1,6 @@
+{
+  "homepage_is_newtabpage": true,
+  "browser": {"custom_chrome_frame": false, "theme": {"color_scheme2": 2, "user_color2": -16041396, "color_variant2": 1}},
+  "extensions": {"theme": {"id": "user_color_theme_id", "system_theme": 0}},
+  "distribution": {"show_welcome_page": false, "skip_first_run_ui": true, "create_all_shortcuts": true, "system_level": false, "verbose_logging": false}
+}

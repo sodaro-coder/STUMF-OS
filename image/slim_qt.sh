@@ -10,5 +10,6 @@ cd Qt/lib
 rm -f libQt6{Qml,Quick,Designer,Help,Sql,Test,Labs,ShaderTools,UiTools,WebSockets,EglFS,Bodymovin}*.so* 2>/dev/null || true
 cd ../plugins
 rm -rf qmltooling qmllint qmlls sqldrivers designer egldeviceintegrations assetimporters 2>/dev/null || true
+rm -f platformthemes/libqgtk3.so      # the colors of the system's programs (session/start) stay out of STUMF's own windows
 rm -f platforms/libq{eglfs,linuxfb,vnc,minimal,minimalegl,vkkhrdisplay}*.so 2>/dev/null || true
 du -sh "$q" | cut -f1

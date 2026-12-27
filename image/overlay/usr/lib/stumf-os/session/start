@@ -4,6 +4,9 @@
 export XDG_CURRENT_DESKTOP=labwc:wlroots XDG_SESSION_DESKTOP=stumf XDG_SESSION_TYPE=wayland
 export MOZ_ENABLE_WAYLAND=1 QT_QPA_PLATFORM="wayland;xcb" SDL_VIDEODRIVER="wayland,x11" _JAVA_AWT_WM_NONREPARENTING=1
 export XCURSOR_THEME=Adwaita XCURSOR_SIZE=24
+# the Qt programs that came with the system (files, notes, pictures) take their colors from the theme Stumf, as GTK programs do. STUMF's own windows paint
+# themselves: the toolkit he carries has no such part (image/slim_qt.sh), so this does nothing to them
+export QT_QPA_PLATFORMTHEME=gtk3
 # a PC without a usable graphics chip (or a virtual one) still gets a picture
 if [ ! -e /dev/dri/renderD128 ]; then export WLR_RENDERER=pixman WLR_RENDERER_ALLOW_SOFTWARE=1; fi
 cfg="${XDG_CONFIG_HOME:-$HOME/.config}/stumf-os/labwc"
@@ -21,5 +24,5 @@ if [ $r != 0 ] && [ $((SECONDS - t)) -lt 15 ]; then
 fi
 rm -f "$log"
 systemctl --user stop graphical-session.target stumf-os-session.target 2>/dev/null
-systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP 2>/dev/null
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME 2>/dev/null
 exit 0

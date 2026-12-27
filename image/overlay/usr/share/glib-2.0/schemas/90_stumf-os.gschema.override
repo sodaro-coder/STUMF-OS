@@ -1,0 +1,11 @@
+# What GTK programs, the Open and Save windows and (through them) the Qt programs start with: STUMF's colors, dark. A choice of his own always wins.
+[org.gnome.desktop.interface]
+gtk-theme='Stumf'
+color-scheme='prefer-dark'
+icon-theme='Adwaita'
+font-name='Noto Sans 11'
+document-font-name='Noto Sans 11'
+monospace-font-name='JetBrains Mono 11'
+# the same three buttons as on STUMF's own windows, also on programs that draw their own frame
+[org.gnome.desktop.wm.preferences]
+button-layout=':minimize,maximize,close'

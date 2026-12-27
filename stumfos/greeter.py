@@ -75,6 +75,7 @@ class Screen(QWidget):
         self.pw = QLineEdit(self)
         self.pw.setEchoMode(QLineEdit.EchoMode.Password)
         self.pw.setPlaceholderText("Password")
+        self.pw.setAccessibleName("Password")
         self.pw.returnPressed.connect(self.go)
         self.pw.textEdited.connect(lambda _t: self.say(""))
         self.enter = QPushButton("\u2192", self)
@@ -87,7 +88,9 @@ class Screen(QWidget):
             q.clicked.connect(lambda _=False, c=c: os.spawnlp(os.P_NOWAIT, "systemctl", "systemctl", c))
             self.low.append(q)
         for x in (self.name, self.msg):
-            x.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            x.setAlignment(Qt.AlignmentFlag.AlignHCenter | (Qt.AlignmentFlag.AlignTop if x is self.msg else Qt.AlignmentFlag.AlignVCenter))
+        self.msg.setWordWrap(True)
+        self.msg.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.anim = QVariantAnimation(self)
         self.anim.setDuration(360)
         self.anim.setStartValue(0.0)
@@ -119,13 +122,13 @@ class Screen(QWidget):
         self.setStyleSheet(f"""* {{ font-family: Inter, "Noto Sans"; color: #eef9fd; }}
 QLineEdit {{ background: rgba(4,18,26,190); border: 1px solid rgba(120,220,245,90); border-radius: {px(50) // 2}px; padding: 0 {px(56)}px 0 {px(22)}px; font-size: {px(17)}px; selection-background-color: #1d6f86; }}
 QLineEdit:focus {{ border: 1px solid #4fe3ff; }} QLineEdit:disabled {{ color: #7f9aa5; }}
-QPushButton {{ background: transparent; border: 0; border-radius: {px(36) // 2}px; color: #a9c6d1; font-size: {px(16)}px; padding: 0 {px(16)}px; }}
+QPushButton {{ background: transparent; border: 0; border-radius: {px(36) // 2}px; color: #a9c6d1; font-size: {max(13, px(16))}px; padding: 0 {px(16)}px; }}
 QPushButton:hover, QPushButton:focus {{ color: #fff; background: rgba(120,220,245,28); }}
 QPushButton#go {{ background: #4fe3ff; color: #03222b; font-size: {px(19)}px; font-weight: 600; border-radius: {px(38) // 2}px; padding: 0; }} QPushButton#go:hover {{ background: #8deeff; }}""")
         self.clock.setStyleSheet(f'font-family: "Inter Display Light", "Inter Display", Inter, "Noto Sans"; font-size: {px(92)}px; font-weight: 300;')
         self.day.setStyleSheet(f"font-size: {px(19)}px; color: #b5d2dc;")
         self.name.setStyleSheet(f"font-size: {px(21)}px; font-weight: 600;")
-        self.msg.setStyleSheet(f"font-size: {px(14)}px; color: #ffc266;")
+        self.msg.setStyleSheet(f"font-size: {max(13, px(14))}px; color: #ffc266;")
         k = max(w / self.art.width(), h / self.art.height()) if not self.art.isNull() else 1
         if not self.art.isNull():
             im = self.art.scaled(math.ceil(self.art.width() * k), math.ceil(self.art.height() * k), Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)
@@ -144,7 +147,7 @@ QPushButton#go {{ background: #4fe3ff; color: #03222b; font-size: {px(19)}px; fo
         x = (w - px(330)) // 2 + round(dx * z)
         self.pw.setGeometry(x, y + px(44), px(330), px(50))
         self.enter.setGeometry(x + px(330 - 44), y + px(50), px(38), px(38))
-        self.msg.setGeometry(0, y + px(100), w, px(24))
+        self.msg.setGeometry(w // 4, y + px(100), w - 2 * (w // 4), h - y - px(100))          # why a login failed may take two lines on a small screen
         left, bottom = px(56), h - px(48)
         self.day.setGeometry(left + px(4), bottom - px(26), w // 3, px(26))
         self.clock.setGeometry(left, bottom - px(26 + 104), w // 3, px(104))

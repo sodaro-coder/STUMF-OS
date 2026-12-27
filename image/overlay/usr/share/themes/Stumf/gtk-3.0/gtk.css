@@ -1,0 +1,52 @@
+/* STUMF's colors for programs that came with the system: the same dark blue and cyan as the window frames (../openbox-3/themerc).
+   Everything not named here is Adwaita's dark look. The Qt programs read their colors from here too. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+@define-color theme_bg_color #061219;
+@define-color theme_fg_color #dff4fb;
+@define-color theme_base_color #061019;
+@define-color theme_text_color #dcebf0;
+@define-color theme_selected_bg_color #1f6f88;
+@define-color theme_selected_fg_color #ffffff;
+@define-color insensitive_bg_color #08161d;
+@define-color insensitive_fg_color #6d8b98;
+@define-color insensitive_base_color #061019;
+@define-color borders #1c5a6c;
+@define-color theme_unfocused_bg_color #061219;
+@define-color theme_unfocused_fg_color #dff4fb;
+@define-color theme_unfocused_base_color #061019;
+@define-color theme_unfocused_text_color #dcebf0;
+@define-color theme_unfocused_selected_bg_color #1f6f88;
+@define-color theme_unfocused_selected_fg_color #ffffff;
+@define-color content_view_bg #061019;
+@define-color text_view_bg #061019;
+/* :backdrop is a window that isn't the one in front: without these lines it would turn grey */
+window, dialog, .background, stack, notebook, notebook > stack:not(:only-child), window:backdrop, dialog:backdrop, .background:backdrop, stack:backdrop, notebook:backdrop, notebook > stack:not(:only-child):backdrop { background-color: #061219; color: #dff4fb; }
+headerbar, .titlebar:not(headerbar), menubar, toolbar, actionbar > revealer > box, .toolbar, statusbar, notebook > header, searchbar > revealer > box, headerbar:backdrop, .titlebar:not(headerbar):backdrop, menubar:backdrop, toolbar:backdrop, actionbar > revealer > box:backdrop, .toolbar:backdrop, statusbar:backdrop, notebook > header:backdrop, searchbar > revealer > box:backdrop { background: #071923; color: #e6f6fb; border-color: #12303c; box-shadow: none; }
+.view, textview, textview text, treeview.view, iconview, list, list row, placessidebar, .sidebar, placessidebar list, .view:backdrop, textview:backdrop, textview text:backdrop, treeview.view:backdrop, iconview:backdrop, list:backdrop, list row:backdrop, placessidebar:backdrop, .sidebar:backdrop, placessidebar list:backdrop { background-color: #061019; color: #dcebf0; }
+treeview.view header button, treeview.view header button:backdrop { background: #071923; color: #9fc3cf; border-color: #12303c; border-radius: 0; }
+entry, spinbutton:not(.vertical), entry:backdrop, spinbutton:not(.vertical):backdrop { background: #04141c; color: #e6f6fb; border: 1px solid #2b7f96; border-radius: 8px; box-shadow: none; }
+entry:focus { border-color: #3fe0ff; }
+entry:disabled, entry:disabled:backdrop { color: #6d8b98; border-color: #17333d; }
+button, button:backdrop { background: #0b222d; color: #dff4fb; border: 1px solid #1c5a6c; border-radius: 8px; box-shadow: none; text-shadow: none; }
+button:hover, button:focus { background: #0d3a4b; border-color: #3fe0ff; }
+button:checked, button:active, button.suggested-action, button:checked:backdrop, button:active:backdrop, button.suggested-action:backdrop { background: #1f6f88; color: #ffffff; }
+button.suggested-action:hover { background: #23809c; }
+button.destructive-action, button.destructive-action:backdrop { background: #b0382e; color: #ffffff; }
+button:disabled, button:disabled:backdrop { background: #08161d; color: #6d8b98; border-color: #17333d; }
+button.flat, placessidebar button, pathbar button:not(:hover):not(:checked), button.flat:backdrop, placessidebar button:backdrop, pathbar button:not(:hover):not(:checked):backdrop { background: transparent; }
+menu, .menu, .context-menu, popover, popover.background, menu:backdrop, .menu:backdrop, .context-menu:backdrop, popover:backdrop, popover.background:backdrop { background-color: #061219; color: #dff4fb; border: 1px solid #1c5a6c; }
+.view:selected, treeview.view:selected, iconview:selected, row:selected, list row:selected, textview text selection, entry selection, label selection, menuitem:hover, menubar > menuitem:hover, modelbutton.flat:hover, .view:selected:backdrop, treeview.view:selected:backdrop, iconview:selected:backdrop, row:selected:backdrop, list row:selected:backdrop, textview text selection:backdrop, entry selection:backdrop, label selection:backdrop { background-color: #1f6f88; color: #ffffff; }
+row:selected label, row:selected image, row:selected label:backdrop, row:selected image:backdrop { color: #ffffff; }
+row:hover:not(:selected) { background-color: #0b222d; }
+tooltip, tooltip.background { background-color: #071923; color: #e6f6fb; border: 1px solid #1c5a6c; }
+scrollbar, scrollbar trough, scrollbar:backdrop, scrollbar trough:backdrop { background-color: transparent; border-color: transparent; }
+scrollbar slider, scrollbar slider:backdrop { background-color: #2a6475; }
+scrollbar slider:hover, scrollbar slider:active { background-color: #3a93aa; }
+progressbar progress, scale highlight, levelbar block.filled, progressbar progress:backdrop, scale highlight:backdrop, levelbar block.filled:backdrop { background: #22cdf0; border-color: #22cdf0; }
+progressbar trough, scale trough, progressbar trough:backdrop, scale trough:backdrop { background: #0b212c; border-color: #12303c; }
+check, radio, check:backdrop, radio:backdrop { background: #04141c; border: 1px solid #3a93aa; box-shadow: none; }
+check:checked, radio:checked, check:indeterminate, check:checked:backdrop, radio:checked:backdrop, check:indeterminate:backdrop { background: #3fe0ff; border-color: #3fe0ff; color: #021016; }
+switch, switch:backdrop { background: #0b222d; border-color: #1c5a6c; }
+switch:checked, switch:checked:backdrop { background: #1f6f88; }
+separator, separator:backdrop { background-color: #12303c; }
+*:link, link, button.link, *:link:backdrop, link:backdrop, button.link:backdrop { color: #3fe0ff; }

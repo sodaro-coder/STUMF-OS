@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 from .common import INSTALL, read_json
 
 SKIP = re.compile(r"^(labwc|foot(client|-server)|org\.freedesktop\.|xdg-|qt.*settings|lxqt-|pcmanfm-qt-desktop|cups|chromium-browser-privacy|qterminal)", re.I)
-NAMES = {"foot": "Terminal", "lximage-qt": "Pictures", "featherpad": "Notes", "pcmanfm-qt": "File manager", "chromium-browser": "Chromium"}     # what they are, for programs with a name of their own
+NAMES = {"foot": "Terminal", "lximage-qt": "Pictures", "featherpad": "Notes", "pcmanfm-qt": "File manager", "chromium-browser": "Chromium", "mpv": "Videos and music"}     # what they are, for programs with a name of their own
 BROWSERS = ("google-chrome", "com.google.Chrome", "chromium-browser", "org.chromium.Chromium", "brave-browser", "microsoft-edge", "org.mozilla.firefox", "firefox")
 GROUPS = (("Internet", ("Network", "WebBrowser", "Email", "Chat")), ("Create", ("Graphics", "AudioVideo", "Audio", "Video", "Photography")),
           ("Office", ("Office", "TextEditor", "Viewer")), ("Games", ("Game",)), ("Code", ("Development", "TerminalEmulator")),
@@ -121,6 +121,8 @@ def start(a: Dict[str, Any], files: Optional[List[str]] = None) -> None:
     cmd = command(a, files)
     if a["id"] in BROWSERS and not a["id"].startswith("chromium"):       # (Chromium's own settings file does this, see image/build.sh)
         subprocess.run(["busctl", "--user", "set-property", "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Status", "IsEnabled", "b", "true"], capture_output=True, timeout=5)
+    if cmd and os.path.basename(cmd[0]) == "flatpak":                  # programs from Flathub keep their own look and their own Open window: only what came with the system wears STUMF's colors
+        cmd = ["env", "-u", "QT_QPA_PLATFORMTHEME", *cmd]
     unit = "app-" + re.sub(r"[^A-Za-z0-9]", "_", a["id"])[:60] + f"-{os.getpid()}"
     if shutil.which("systemd-run") and os.environ.get("XDG_RUNTIME_DIR"):
         r = subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--slice=app.slice", f"--unit={unit}", f"--description={a['name']}",

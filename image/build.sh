@@ -60,6 +60,7 @@ cat >>"$root/etc/chromium/chromium.conf" <<'C'
 # STUMF OS: let screen readers and STUMF read pages (STUMF V3, core/a11y.py)
 busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true 2>/dev/null
 C
+chroot "$root" glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null      # with 90_stumf-os.gschema.override: the theme Stumf, dark, and the three buttons on every window
 chroot "$root" foot --config=/etc/xdg/foot/foot.ini --check-config || sed -i "s/colors-dark/colors/" "$root/etc/xdg/foot/foot.ini"   # the name of that part changed between versions
 step "services"
 systemd-sysusers --root="$root" >/dev/null 2>&1 || true
