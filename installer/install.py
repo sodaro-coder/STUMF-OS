@@ -109,13 +109,21 @@ def _line(f: Path, name: str) -> str:
 
 def put_account(new: Path, u: pwd.struct_passwd, etc: Path = Path("/etc")) -> None:
     """The owner's account as it is here: same number, same password (its hash is copied from file to file, never shown), same groups by name."""
-    e = new / "etc"
     shell = u.pw_shell if (new / u.pw_shell.lstrip("/")).exists() else "/bin/bash"
     sh = _line(etc / "shadow", u.pw_name)
     if not sh or sh.split(":")[1] in ("", "!", "!!", "*"):
         raise Stop("Your account has no password on this Fedora, so nobody could log in to STUMF OS. Set one first with: passwd")
-    gname = grp.getgrgid(u.pw_gid).gr_name
-    for f, line in (("passwd", f"{u.pw_name}:x:{u.pw_uid}:{u.pw_gid}:{u.pw_gecos}:{u.pw_dir}:{shell}"), ("group", f"{gname}:x:{u.pw_gid}:"), ("gshadow", f"{gname}:!::"), ("shadow", sh)):
+    write_account(new, u.pw_name, u.pw_uid, u.pw_gid, grp.getgrgid(u.pw_gid).gr_name, u.pw_gecos, u.pw_dir, shell, sh)
+    for f in ("subuid", "subgid"):
+        ln = _line(etc / f, u.pw_name) if (etc / f).exists() else ""
+        if ln:
+            write_text(new / "etc" / f, ln + "\n")
+
+
+def write_account(new: Path, name: str, uid: int, gid: int, gname: str, gecos: str, home: str, shell: str, shadow: str) -> None:
+    """One person's account in the new system's own files. root stays locked: the owner uses his own password for everything."""
+    e = new / "etc"
+    for f, line in (("passwd", f"{name}:x:{uid}:{gid}:{gecos}:{home}:{shell}"), ("group", f"{gname}:x:{gid}:"), ("gshadow", f"{gname}:!::"), ("shadow", shadow)):
         t = (e / f).read_text() if (e / f).exists() else ""
         key, num = line.split(":")[0], line.split(":")[2] if f in ("passwd", "group") else ""
         keep = [ln for ln in t.splitlines() if ln.split(":")[0] != key and not (num and ln.split(":")[2] == num)]
@@ -125,15 +133,10 @@ def put_account(new: Path, u: pwd.struct_passwd, etc: Path = Path("/etc")) -> No
     out = []
     for ln in G:
         p = ln.split(":")
-        if p[0] in mine and u.pw_name not in p[3].split(","):
-            p[3] = ",".join([x for x in p[3].split(",") if x] + [u.pw_name])
+        if p[0] in mine and name not in p[3].split(","):
+            p[3] = ",".join([x for x in p[3].split(",") if x] + [name])
         out.append(":".join(p))
     write_text(e / "group", "\n".join(out) + "\n")
-    for f in ("subuid", "subgid"):
-        ln = _line(etc / f, u.pw_name) if (etc / f).exists() else ""
-        if ln:
-            write_text(e / f, ln + "\n")
-    # root stays locked: the owner uses his own password for everything
     write_text(e / "shadow", "\n".join(re.sub(r"^root:[^:]*:", "root:!:", x) for x in (e / "shadow").read_text().splitlines()) + "\n", 0o000)
 
 
@@ -169,6 +172,8 @@ def fstab(i: Dict[str, Any], efi: Dict[str, str]) -> str:
 
 
 class Install:
+    v3_at = ""                    # where STUMF's code lies right now, when that isn't where it will be (stumfos/whole.py)
+
     def __init__(self, image: Path, user: str, v3_dir: str = "", later: bool = False, anyway: bool = False, carried: bool = False):
         self.anyway, self.carried, self.carry = anyway, carried, None                 # carried: the USB stick made and showed the list of what comes along
         self.image, self.u, self.v3, self.later = Path(image), account(user), v3_dir, later      # later: from the USB stick, where STUMF himself is brought up to date in the first start
@@ -302,8 +307,8 @@ class Install:
 
     def try_v3(self, n: Path) -> List[str]:
         """His own start test and his desktop's, inside the new system, with an empty data folder and no network."""
-        app = self.i.get("v3_dir")
-        if not app or self.later:
+        app = self.v3_at or self.i.get("v3_dir")
+        if not app or self.later or not (Path(app) / "stumf.py").is_file():
             return []
         at = n / "run/v3"
         at.mkdir(parents=True)

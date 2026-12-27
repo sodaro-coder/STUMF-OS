@@ -7,8 +7,8 @@ import sys
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
-from . import apps, daemon
-from .common import RUN, read_json, run
+from . import apps, daemon, v3
+from .common import INSTALL, RUN, read_json, run
 
 CSS = """* { font-family: "Noto Sans"; font-size: 18px; color: #e6f6fb; } QWidget#d { background: #03080c; }
 QPushButton { background: #0b1f2a; border: 1px solid #1c5a6c; border-radius: 12px; padding: 14px 16px; text-align: left; }
@@ -39,7 +39,8 @@ def main() -> int:
     h.setObjectName("h")
     v.addWidget(h)
     stick = bool((read_json(RUN / "live-v3.json", {}) or {}).get("why"))
-    why = QLabel(("STUMF isn't loaded yet, so this plain desktop is here. " if stick else "STUMF's own desktop isn't running, so this plain one is. Your files and apps are all here. ") + reason())
+    bare = not stick and bool((read_json(INSTALL, {}) or {}).get("whole")) and not (v3.path() / "stumf.py").is_file()          # a laptop that hasn't met his STUMF yet
+    why = QLabel("Press Connect to my STUMF: this laptop then shows your one STUMF from your PC at home, with his desktop, and finds him by itself at every start. It asks for your Wi-Fi first." if bare else ("STUMF isn't loaded yet, so this plain desktop is here. " if stick else "STUMF's own desktop isn't running, so this plain one is. Your files and apps are all here. ") + reason())
     why.setWordWrap(True)
     why.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
     v.addWidget(why)
@@ -66,6 +67,8 @@ def main() -> int:
         d = daemon.ask("load", timeout=300)
         why.setText("STUMF is loaded. His desktop opens in a moment." if d.get("ok") else str(d.get("error") or "It didn't work."))
     first = (("Load STUMF", load),) if stick else (("Try STUMF's desktop again", again), ("Take back the last STUMF update", undo))
+    if bare:
+        first = (("Connect to my STUMF", lambda: run("stumf-os", "open", "stumf-home")),)
     for t, f in (*first, ("Terminal", lambda: run("stumf-os", "open", "terminal")),
                  ("Restart", lambda: run("systemctl", "reboot")), ("Shut down", lambda: run("systemctl", "poweroff"))):
         b = QPushButton(t)

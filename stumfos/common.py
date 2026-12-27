@@ -257,6 +257,20 @@ def memory() -> Dict[str, int]:
     return {"total": d.get("MemTotal", 0), "available": d.get("MemAvailable", 0), "used": d.get("MemTotal", 0) - d.get("MemAvailable", 0)}
 
 
+def charger(at: Path = Path("/sys/class/power_supply")) -> Optional[bool]:
+    """Is the charger in? None on a PC without a battery."""
+    try:
+        bat = [(b / "status").read_text().strip() for b in at.glob("BAT*")]
+    except OSError:
+        bat = []
+    return None if not bat else "Discharging" not in bat
+
+
+def visitor() -> bool:
+    """A PC STUMF OS was put on alone (whole.py): it isn't the one STUMF lives on, and may be off most of the day."""
+    return bool((read_json(INSTALL, {}) or {}).get("whole"))
+
+
 def good_time_for_heavy_work(s: Optional[Dict[str, Any]] = None, now: Optional[time.struct_time] = None, temp: Any = "read") -> str:
     """'' when tests and builds may run, else the plain reason they wait."""
     s = s or settings()
@@ -266,6 +280,10 @@ def good_time_for_heavy_work(s: Optional[Dict[str, Any]] = None, now: Optional[t
     t = temperature() if temp == "read" else temp
     if t is not None and t >= s["max_temp"]:
         return f"The PC is at {t:.0f}°, so heavy work waits until it's under {s['max_temp']}°."
+    if not inside and visitor():             # a laptop is off at night: for it, a quiet moment with the charger in is the time
+        plug = charger()
+        if plug is not None:
+            return "" if plug and os.getloadavg()[1] < 1.5 else "The system update waits for a quiet moment with the charger in."
     if not inside:
         return f"Heavy work waits for the quiet hours ({a}:00 to {b}:00)."
     return ""

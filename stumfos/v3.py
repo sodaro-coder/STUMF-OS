@@ -22,8 +22,19 @@ BRANCHES = {"stable": "stable", "experimental": "MAIN-BRANCH"}
 WATCH_S = 300
 
 
+def at_home(home: Path) -> Optional[Path]:
+    """This laptop shows the owner's STUMF on his PC at home (home.py): his program, in the version he has there. None when it doesn't."""
+    p = home / ".local/share/stumf-home"
+    return p / "STUMF.v2" if (p / "on").exists() and (p / "STUMF.v2/stumf.py").is_file() else None
+
+
 def path() -> Path:
     i = read_json(INSTALL, {}) or {}
+    if i.get("live") or i.get("whole"):
+        o = health.owner()
+        p = at_home(Path(o.pw_dir) if o else Path.home())
+        if p:
+            return p
     if i.get("v3_dir"):
         return Path(i["v3_dir"])
     o = health.owner()
@@ -108,6 +119,11 @@ def look() -> Dict[str, Any]:
     """One small question to GitHub. Only when a branch moved is anything downloaded."""
     st = read_json(STATE, {}) or {}
     ch = settings()["channel"]
+    if not (path() / ".git").exists():             # a laptop that shows the STUMF at home, or has none: his version is decided there, and names the STUMF OS that belongs to it
+        f = path().parent / "version"
+        st = {"t": int(time.time()), "error": "", "channel": ch, "behind": 0, "incoming": [], "dev_ahead": 0, "latest": f.read_text().strip() if f.is_file() else "", "pair": read_json(path() / "release/pair.json", {}) or {}, "fits": {"ok": True}, "home": True}
+        write_json(STATE, st)
+        return st
     follow(BRANCHES[ch])
     r = git("ls-remote", "origin", *[f"refs/heads/{b}" for b in BRANCHES.values()])
     if r.returncode:

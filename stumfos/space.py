@@ -600,13 +600,14 @@ menuentry "This PC's firmware settings" --id firmware { fwsetup }
 '''
 
 
-def own_menu(d: "boot.Disk") -> None:
-    """The menu that starts STUMF OS by itself. Written, and checked, before the old system goes."""
+def own_menu(d: "boot.Disk", more: str = "", wait: int = 3) -> None:
+    """The menu that starts STUMF OS by itself. Written, and checked, before the old system goes. `more`: a line for another system on the PC (whole.py)."""
     g = d.grub / "grub.cfg"
     if g.exists() and OWN not in g.read_text(errors="replace"):
         shutil.copy2(g, d.grub / "grub.cfg.before-stumf-os")
     t = d.grub / "grub.cfg.try"
-    write_text(t, OWN)
+    last = 'menuentry "This PC\'s firmware'
+    write_text(t, OWN.replace("set timeout=3\n", f"set timeout={wait}\n").replace(last, more + last))
     if shutil.which("grub2-script-check"):
         r = run("grub2-script-check", t)
         if r.returncode:

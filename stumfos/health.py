@@ -149,8 +149,8 @@ def stumf_runs() -> str:
 
 
 def _stumf() -> str:
-    i = read_json(INSTALL, {}) or {}
-    if not i.get("v3"):
+    i, o = read_json(INSTALL, {}) or {}, owner()
+    if not i.get("v3") or (i.get("whole") and o and (Path(o.pw_dir) / ".local/share/stumf-home/on").exists()):     # he runs on the PC at home, which may be off
         return ""
     t0, first = time.time(), stumf_runs()
     while time.time() - t0 < 900:

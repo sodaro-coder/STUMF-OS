@@ -8,6 +8,8 @@ from PySide6.QtCore import QProcess, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLineEdit, QSizePolicy, QVBoxLayout, QWidget
 
+from .home import own_stumf
+from .live import is_live
 from .setup_ui import Setup, button, label, scroll
 
 TITLE = "Connect to my STUMF"
@@ -68,7 +70,7 @@ class Home(Setup):
         if k == "busy":
             self.wait(str(d.get("t") or ""), str(d.get("s") or ""))
         elif k == "ask":
-            {"tail": self.tail, "which": self.which, "pass": self.word, "phone": self.phone, "on": self.is_on}.get(str(d.get("kind")), lambda _d: None)(d)
+            {"wifi": self.wifi, "tail": self.tail, "which": self.which, "pass": self.word, "phone": self.phone, "on": self.is_on}.get(str(d.get("kind")), lambda _d: None)(d)
         elif k in ("done", "stop"):
             self.over_now(k == "done", d)
         else:
@@ -84,6 +86,43 @@ class Home(Setup):
             h.addWidget(x, 0, Qt.AlignmentFlag.AlignTop) if isinstance(x, QWidget) else h.addLayout(x, 1)
         return c
 
+    def wifi(self, d: Dict[str, Any]) -> None:
+        L = d.get("list") or []
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 8, 0)
+        v.setSpacing(8)
+        for x in L:
+            bars = "strong" if x["signal"] >= 60 else "good enough" if x["signal"] >= 35 else "weak"
+            v.addWidget(button(f"{x['name']}   ({bars}{', needs a password' if x['locked'] else ', open'})", lambda x=x: self.wifi_word(x, d) if x["locked"] else self.answer({"name": x["name"]})))
+        if not L:
+            v.addWidget(label("No Wi-Fi network was found. A network cable works too: plug it in and press Look again.", "red"))
+        v.addStretch(1)
+        bad = [label(str(d["why"]), "red")] if d.get("why") else []
+        on = [button("Go on anyway", lambda: self.answer("go"))] if d.get("joined") else []
+        self.page(*bad, scroll(w), self.row(button("Stop", self.close), *on, button("Look again", lambda: self.answer("again"), "" if L else "go")), title="Connect this laptop to the internet", sub="Pick your Wi-Fi.")
+
+    def wifi_word(self, x: Dict[str, Any], d: Dict[str, Any]) -> None:
+        one = QLineEdit()
+        one.setEchoMode(QLineEdit.EchoMode.Password)
+        one.setPlaceholderText("Wi-Fi password")
+        one.setAccessibleName("Wi-Fi password")
+        one.setMaximumWidth(420)
+        see = QCheckBox("Show what I type")
+        see.toggled.connect(lambda on: one.setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password))
+
+        def send() -> None:
+            t = one.text()
+            if len(t) >= 8:
+                one.clear()
+                self.answer({"name": x["name"], "password": t})
+        go = button("Join", send, "go")
+        go.setEnabled(False)
+        one.textChanged.connect(lambda t: go.setEnabled(len(t) >= 8))
+        one.returnPressed.connect(send)
+        self.page(one, see, None, self.row(button("Back", lambda: self.wifi(d)), go), title=f"Join {x['name']}", sub="Type its password. It's kept on this laptop only.")
+        one.setFocus()
+
     def tail(self, d: Dict[str, Any]) -> None:
         url = str(d.get("url") or "")
         here = button("Sign in on this screen instead", lambda: QProcess.startDetached("xdg-open", [url]), "" if d.get("qr") else "go")
@@ -91,7 +130,7 @@ class Home(Setup):
         v.addStretch(1)
         box = self.card(Code(d["qr"]), v) if d.get("qr") else self.card(label("Your browser opens Tailscale's own page. Sign in there with your account and press Connect. This window goes on by itself."))
         self.page(box, None, self.row(button("Stop", self.close), here), title="Sign this laptop in to your Tailscale",
-                  sub="It's your own network. The sign-in lives in this laptop's memory and is gone when it's switched off.")
+                  sub="It's your own network. " + ("The sign-in lives in this laptop's memory and is gone when it's switched off." if is_live() else "This laptop stays signed in, so it finds your STUMF by itself at every start."))
 
     def which(self, d: Dict[str, Any]) -> None:
         L = d.get("found") or []
@@ -150,8 +189,8 @@ class Home(Setup):
         t = ("Connected. What you see and tell him here is your real STUMF." if well else "He doesn't answer right now. The PC may be off, or this laptop is offline. The desktop tries again by itself." if not d.get("there")
              else "He doesn't know this laptop any more. Sign it out here, then connect again.")
         more = [label("He can also open things on this laptop when you ask him to." if d.get("helper") else "He can't open things on this laptop itself: his helper isn't running here.", "dim")] if well else []
-        self.page(label(t, "good" if well else "red"), *more, None, self.row(button("Use the STUMF on the stick again", lambda: self.answer("off"), "" if well else "go"), button("Close", self.close, "go" if well else "")),
-                  title=f"Your STUMF on {d.get('pc', 'your PC')}", sub="This laptop is signed in to your Tailscale until you sign it out or switch it off.")
+        self.page(label(t, "good" if well else "red"), *more, None, self.row(button("Use the STUMF on the stick again" if is_live() else "Use this laptop's own STUMF" if own_stumf() else "Sign this laptop out", lambda: self.answer("off"), "" if well else "go"), button("Close", self.close, "go" if well else "")),
+                  title=f"Your STUMF on {d.get('pc', 'your PC')}", sub="This laptop is signed in to your Tailscale until you sign it out" + (" or switch it off." if is_live() else "."))
 
     def closeEvent(self, e: Any) -> None:
         if self.p.state() != QProcess.ProcessState.NotRunning:         # it may be waiting for his phone: it's told to stop, and nobody waits for it

@@ -48,6 +48,51 @@ REPLACE = [
 ]
 
 
+# a small laptop with Windows on it: from the stick, with its storage soldered in, Secure Boot and its security chip on, 4 GB of memory
+L = {"laptop": True, "secure": True, "size": "1366x768"}
+CARD = {**L, "stick": True, "stick_first": True, "card": True}
+LAPTOP = [
+    ("l1-stick-asks-first", "l_ask.sh", {**CARD}),
+    ("l2-install-power-cut", "l_cut.sh", {**CARD, "expect": "cut"}),
+    ("l3-install", "l_install.sh", {**CARD, "seconds": 3000}),
+    ("l4-first-start", "l_first.sh", {**L, "seconds": 1200}),
+    ("l5-finds-his-stumf", "l_home.sh", {**L}),
+    ("l6-finds-him-again", "l_again.sh", {**L}),
+    ("l7-updates-by-itself", "l_update.sh", {**L, "seconds": 3000}),
+    ("l8-updated", "l_updated.sh", {**L}),
+    ("l9-went-back", "l_back.sh", {**L}),
+    ("l10-stick-again", "l_stick.sh", {**CARD}),
+]
+BESIDE = [
+    ("b1-install-beside-windows", "b_install.sh", {"stick": True, "stick_first": True, "seconds": 3000}),
+    ("b2-stumfos-starts", "b_first.sh", {}),
+    ("b3-windows-starts", "", {"menu": "down down ret", "expect": "WINDOWS-STARTED"}),
+]
+
+
+def pick(disk: str, out: Path, vf: Path, keys: str, want: str) -> str:
+    """Start without a test script, pick a line on the startup menu, and wait for what that system says on the serial port."""
+    for wait in (6, 9, 13):
+        m = vm.VM([disk], out, vars_file=vf)
+        try:
+            time.sleep(wait)
+            m.picture("menu")
+            m.keys(*keys.split()[:1])
+            for k in keys.split()[1:]:
+                time.sleep(.5)
+                m.keys(k)
+            for _ in range(20):
+                if want in (out / "console.log").read_text(errors="replace"):
+                    return want
+                time.sleep(1)
+            m.picture("end")
+        except (ConnectionError, BrokenPipeError):
+            pass
+        finally:
+            m.clean()
+    return "nothing"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--disk", required=True)
@@ -55,17 +100,27 @@ def main() -> int:
     ap.add_argument("--out", default="story")
     ap.add_argument("--only", default="")
     ap.add_argument("--replace", action="store_true", help="the other story: from the stick, instead of everything")
+    ap.add_argument("--laptop", action="store_true", help="a laptop with Windows on it: STUMF OS alone")
+    ap.add_argument("--beside", action="store_true", help="a PC with Windows and free room on it: STUMF OS beside it")
+    ap.add_argument("--env", default="", help="lines for every script, like OLDER=abc")
     ap.add_argument("--secure", action="store_true")
     ap.add_argument("--stop-at-failure", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     vf, rows, bad = out / "vars.fd", [], 0
-    for name, script, x in (REPLACE if a.replace else STORY):
+    for name, script, x in (LAPTOP if a.laptop else BESIDE if a.beside else REPLACE if a.replace else STORY):
         if a.only and not any(name.startswith(o) for o in a.only.split(",")):
             continue
         t = time.time()
-        m = vm.VM([a.disk], out / name, mem=x.get("mem", 4096), script=(x.get("env", "") + "\n" + (HERE / ("replace" if a.replace else "story") / script).read_text()), files=[HERE / "box.sh", HERE / "lib.sh", HERE / "story" / "slib.sh", HERE / "fullstumf.py"], secure=a.secure,
+        if x.get("menu"):
+            (out / name).mkdir(exist_ok=True)
+            r = pick(a.disk, out / name, vf, x["menu"], x["expect"])
+            bad += r != x["expect"]
+            rows.append({"start": name, "ok": r == x["expect"], "ended": r, "seconds": round(time.time() - t), "passed": int(r == x["expect"]), "failed": []})
+            print(("ok   " if r == x["expect"] else "FAIL ") + name, flush=True)
+            continue
+        m = vm.VM([] if x.get("card") else [a.disk], out / name, card=a.disk if x.get("card") else None, laptop=x.get("laptop", False), mem=x.get("mem", 4096), script=(x.get("env", "") + "\n" + a.env + "\n" + (HERE / ("laptop" if a.laptop or a.beside else "replace" if a.replace else "story") / script).read_text()), files=[HERE / "box.sh", HERE / "lib.sh", HERE / "story" / "slib.sh", HERE / "fullstumf.py", HERE / "laptop" / "llib.sh"], secure=a.secure or x.get("secure", False),
                   stick=a.stick if x.get("stick") else None, stick_first=x.get("stick_first", False), vars_file=vf, size=x.get("size", "1280x800"))
         try:
             r = m.run(x.get("seconds", 900))

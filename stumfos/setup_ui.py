@@ -106,14 +106,14 @@ class Setup(QWidget):
             if L and hasattr(self, "now") and (self.working or len(L[-1]) < 90):
                 self.now.setText(L[-1])
         elif k == "ask":
-            {"way": self.choose, "erase": self.review, "install": self.beside, "lock": self.lock, "saved": self.saved, "failed": self.failed, "damaged": self.damaged}.get(str(d.get("kind")), self.other)(d)
+            {"way": self.choose, "erase": self.review, "install": self.beside, "lock": self.lock, "saved": self.saved, "failed": self.failed, "damaged": self.damaged, "place": self.place, "who": self.who, "wipe": self.wipe}.get(str(d.get("kind")), self.other)(d)
         elif k == "along":
             self.lines = d.get("lines") or []
         elif k == "work":
             self.working = True
-            self.wait("Installing STUMF OS", "Keep the PC switched on. With a lot of data it can take an hour.")
+            self.wait(str(d.get("t") or "Installing STUMF OS"), str(d.get("s") or "Keep the PC switched on. With a lot of data it can take an hour."))
         elif k in ("done", "stop"):
-            self.end(k == "done", str(d.get("t") or ""))
+            self.end(k == "done", str(d.get("t") or ""), str(d.get("title") or ""))
 
     def answer(self, a: Any) -> None:
         self.p.write((json.dumps(a) + "\n").encode())
@@ -401,12 +401,107 @@ class Setup(QWidget):
         self.answer({"keep": self.keep, "off": self.off, "word": "" if self.keep else word})
         self.wait("Looking again" if self.keep else "Writing down what you chose", "Nothing is erased yet.")
 
-    def end(self, good: bool, t: str) -> None:
+    # a PC without STUMF on it: the drive, a name and a password, and the word (whole.py)
+    def place(self, d: Dict[str, Any]) -> None:
+        L = d.get("list") or []
+        w = QWidget()
+        v = QVBoxLayout(w)
+        v.setContentsMargins(0, 0, 8, 0)
+        v.setSpacing(12)
+        for n, p in enumerate(L, 1):
+            alone = p.get("way") == "alone"
+            c = QFrame()
+            c.setObjectName("card")
+            h = QHBoxLayout(c)
+            h.setContentsMargins(24, 18, 20, 18)
+            h.setSpacing(20)
+            q = QVBoxLayout()
+            q.setSpacing(6)
+            q.addWidget(label(f"Only STUMF OS, on {p['model']} ({gb(p['size'])})" if alone else f"Beside {other_system(p)}, on {p['model']}", "s"))
+            q.addWidget(label("Everything on this drive is erased." if alone else f"Nothing is erased. It uses the {gb(p['room'])} of free room, and you pick the system each time the PC starts.", "red" if alone else "good"))
+            if alone:
+                q.addWidget(label("On it now: " + (", ".join(p.get("holds") or []) or "nothing that was recognised") + ".", "dim"))
+            elif p.get("locked"):
+                q.addWidget(label("Windows is locked with BitLocker, so it may ask for its recovery key once. Have that key ready.", "dim"))
+            h.addLayout(q, 1)
+            h.addWidget(button("Choose this", lambda n=n: self.answer(str(n)), "" if alone and len(L) > 1 else "go"), 0, Qt.AlignmentFlag.AlignVCenter)
+            v.addWidget(c)
+        v.addStretch(1)
+        both = any(p.get("way") == "beside" for p in L)
+        self.page(scroll(w), *([] if both or not any("Windows" in x for p in L for x in p.get("holds") or []) else [label("To keep Windows too, first make at least 26 GB of free room in Windows: right-click Start, Disk Management, right-click C:, Shrink Volume. Then open this again.", "dim")]),
+                  self.row(button("Stop", self.close)), title="Where should STUMF OS go?", sub="Nothing is changed yet. The stick isn't on this list.")
+
+    def who(self, d: Dict[str, Any]) -> None:
+        least = int(d.get("least") or 4)
+        name, one, two = QLineEdit(), QLineEdit(), QLineEdit()
+        says = label("", "dim")
+        go = button("Go on", lambda: send(), "go")
+        for x, t in ((name, "Your name"), (one, "A password for this PC"), (two, "The same password once more")):
+            x.setPlaceholderText(t)
+            x.setAccessibleName(t)
+            x.setMaximumWidth(560)
+            x.textChanged.connect(lambda _t: fresh())
+        for x in (one, two):
+            x.setEchoMode(QLineEdit.EchoMode.Password)
+        name.returnPressed.connect(one.setFocus)
+        one.returnPressed.connect(two.setFocus)
+        two.returnPressed.connect(lambda: send() if go.isEnabled() else None)
+        see = QCheckBox("Show what I type")
+        see.toggled.connect(lambda on: [x.setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password) for x in (one, two)])
+
+        def fresh() -> None:
+            n, a, b = name.text().strip(), one.text(), two.text()
+            letters = any(c.isascii() and c.isalpha() for c in n)
+            go.setEnabled(letters and len(a) >= least and a == b)
+            says.setText("Your name needs at least one letter from A to Z." if not letters else f"The password needs at least {least} letters or numbers." if len(a) < least else "Type the password once more." if not b
+                         else "The two passwords aren't the same yet." if a != b else "Ready.")
+
+        def send() -> None:
+            a = {"name": name.text().strip(), "password": one.text()}
+            one.clear()
+            two.clear()
+            self.answer(a)
+        self.page(name, one, two, see, says, None, self.row(button("Stop", self.close), go), title="Who uses this PC?",
+                  sub="You log in with this when the PC starts, and type it before anything big is changed. It stays on this PC.")
+        fresh()
+        name.setFocus()
+
+    def wipe(self, d: Dict[str, Any]) -> None:
+        p, need = d.get("place") or {}, str(d.get("word") or "ERASE")
+        alone = p.get("way") == "alone"
+        box = QLineEdit()
+        box.setPlaceholderText(f"Type {need}")
+        box.setAccessibleName(f"Type {need} to confirm")
+        box.setMaximumWidth(260)
+
+        def go() -> None:
+            if box.text() == need:
+                self.answer(need)
+        b = button("Erase and install" if alone else "Install beside it", go, "red" if alone else "go")
+        b.setEnabled(False)
+        box.textChanged.connect(lambda t: b.setEnabled(t == need))
+        c = QFrame()
+        c.setObjectName("card")
+        v = QVBoxLayout(c)
+        v.setContentsMargins(28, 22, 28, 22)
+        v.setSpacing(10)
+        v.addWidget(label(f"{p.get('model')} ({gb(p.get('size') or 0)})", "s"))
+        if alone:
+            v.addWidget(label("Everything on this drive goes for good. It can't be brought back.", "red"))
+            for t in d.get("tell") or []:
+                v.addWidget(label(t))
+            v.addWidget(label("Afterwards STUMF OS is the only system on it.", "dim"))
+        else:
+            v.addWidget(label(f"{other_system(p)} stays as it is. STUMF OS goes into the {gb(p.get('room') or 0)} of free room.", "good"))
+        v.addWidget(label(f"You log in as {d.get('name')}."))
+        self.page(c, None, self.row(button("Stop, change nothing", self.close, "" if not alone else "go"), box, b), title="Last look" if alone else "Ready", sub="Leave the stick in and the charger on." )
+
+    def end(self, good: bool, t: str, title: str = "") -> None:
         self.ended = True
         if good:
             self.page(label(t), None, self.row(button("Later", self.close), button("Restart now", lambda: QProcess.startDetached("systemctl", ["reboot"]), "go")), title="STUMF OS is on this PC")
         else:
-            self.page(scroll(top(label(t))), self.row(button("Close", self.close, "go")), title="No copy was made" if self.title == COPY else "Nothing was installed" if t != "Nothing was changed." else "Nothing was changed")
+            self.page(scroll(top(label(t))), self.row(button("Close", self.close, "go")), title=title or "No copy was made" if title or self.title == COPY else "Nothing was installed" if t != "Nothing was changed." else "Nothing was changed")
 
     def closeEvent(self, e: Any) -> None:
         if self.working and not self.ended:
@@ -418,6 +513,10 @@ class Setup(QWidget):
             self.p.closeWriteChannel()                # no answer is a stop
             self.p.waitForFinished(15000)
         e.accept()
+
+
+def other_system(p: Dict[str, Any]) -> str:
+    return next((x.split(",")[0] for x in p.get("holds") or []), "the other system")
 
 
 def short(name: Any) -> str:

@@ -1,10 +1,12 @@
 """The owner's home, for the test of "Connect to my STUMF": a stand-in STUMF behind HTTPS on this computer's Tailscale name, and his phone, that lets the
 laptop in. Used by lab/t_home.sh with a tailnet of its own (headscale).   sudo python3 lab/home_side.py HEADSCALE CONFIG CERT KEY LOG"""
 import http.server
+import io
 import json
 import ssl
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 from pathlib import Path
@@ -13,6 +15,32 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).res
 from test_home import Him  # noqa: E402
 
 HS, CONF, CERT, KEY, LOG = sys.argv[1:6]
+PAIR = (sys.argv[6:] or [""])[0]                                 # the STUMF OS his version names as its pair
+DESK = '''"""A stand-in for STUMF's desktop."""
+import sys
+from PySide6.QtWidgets import QApplication, QLabel
+def main():                      # --desktop
+    a = QApplication(sys.argv); a.setDesktopFileName("stumf-desktop")
+    w = QLabel("His own desktop, from the PC at home"); w.setStyleSheet("background:#04111a;color:#7fecff;font-size:40px;padding:80px"); w.showFullScreen()
+    return a.exec()
+'''
+
+
+def program(news=""):
+    """What STUMF at home hands out as his program (core/oscode.py): the stand-in for him with a desktop."""
+    here = Path(__file__).resolve().parent / "standin"
+    f = {"stumf.py": (here / "stumf.py").read_text(), "launcher.py": "", "native/__init__.py": "", "native/app.py": DESK, "native/__main__.py": "import sys\nfrom .app import main\nsys.exit(main())\n",
+         "release/contract.json": (here / "release/contract.json").read_text(), "release/pair.json": json.dumps({"pair": "lab" + news, "os": {"commit": PAIR}}), "NEWS": news}
+    o = io.BytesIO()
+    with tarfile.open(fileobj=o, mode="w:gz") as t:
+        for n, x in f.items():
+            i = tarfile.TarInfo(n)
+            i.size = len(x.encode())
+            t.addfile(i, io.BytesIO(x.encode()))
+    return o.getvalue()
+
+
+Him.code = ("1" * 40, program())
 HELPER = '''"""A stand-in for STUMF's helper: asks /api/node/poll for work."""
 import json, os, subprocess, time, urllib.request
 c = json.load(open(os.path.expanduser("~/.config/stumf-node/node.json")))
@@ -99,6 +127,8 @@ class Side(http.server.BaseHTTPRequestHandler):
             out = json.dumps(results.get(i, "no answer"))
         elif w[0] == "seen":
             out = json.dumps([x[:2] for x in Him.seen][-60:])
+        elif w[0] == "newer":                               # he was updated at home
+            Him.code = ("2" * 40, program("newer"))
         elif w[0] == "ca":
             out = Path(CERT).read_text()
         b = out.encode()

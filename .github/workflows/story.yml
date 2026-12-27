@@ -24,6 +24,8 @@ jobs:
         include:
           - {name: "Install, update, break, go back, remove", id: install, args: ""}
           - {name: "From the stick, instead of everything", id: replace, args: "--replace"}
+          - {name: "A laptop with Windows: STUMF OS alone", id: laptop, args: "--laptop", windows: "64 58"}
+          - {name: "Beside Windows", id: beside, args: "--beside", windows: "64 26"}
     steps:
       - uses: actions/checkout@v7
       - name: The build to test
@@ -33,25 +35,35 @@ jobs:
           gh run download "$run" -n stick -n build-info -D /tmp/dl
           mkdir -p /tmp/built; find /tmp/dl -type f -exec mv -t /tmp/built {} +; ls -la /tmp/built
       - name: Tools
-        run: lab/need.sh qemu-system-x86 ovmf mtools btrfs-progs; sudo chmod 666 /dev/kvm; sudo modprobe btrfs
+        run: lab/need.sh qemu-system-x86 ovmf mtools btrfs-progs swtpm ntfs-3g grub-efi-amd64-bin grub-common; sudo chmod 666 /dev/kvm; sudo modprobe btrfs
       - uses: actions/cache@v5
         id: old
+        if: "!matrix.windows"
         with:
           path: /tmp/old.img.zst
           key: oldfedora-${{ hashFiles('lab/oldfedora.sh', 'lab/standin/**') }}
       - name: A Fedora like the owner's
-        if: steps.old.outputs.cache-hit != 'true'
+        if: "!matrix.windows && steps.old.outputs.cache-hit != 'true'"
         run: |
           sudo podman run --rm --privileged -v "$PWD:/src:ro" -v /tmp:/tmp -v /dev:/dev registry.fedoraproject.org/fedora:44 bash -ec '
             dnf -y -q install btrfs-progs dosfstools e2fsprogs util-linux git-core policycoreutils systemd python3 >/dev/null 2>&1
             /src/lab/oldfedora.sh /tmp/old.img'
           sudo chown "$USER" /tmp/old.img; zstd -q -T0 -3 --sparse /tmp/old.img -o /tmp/old.img.zst; rm /tmp/old.img
       - name: The story
+        env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          zstd -q -d --sparse /tmp/old.img.zst -o /tmp/old.img
+          if [ -n "${{ matrix.windows }}" ]; then
+            sudo lab/laptop/windows.sh /tmp/old.img ${{ matrix.windows }}; sudo chown "$USER" /tmp/old.img
+          else
+            zstd -q -d --sparse /tmp/old.img.zst -o /tmp/old.img
+          fi
+          if [ "${{ matrix.id }}" = laptop ]; then        # his PC at home, on a tailnet of its own; its STUMF asks for exactly this STUMF OS
+            new=$(git rev-parse HEAD); old=$(gh api "repos/$GITHUB_REPOSITORY/commits/$new" --jq '.parents[0].sha')
+            sudo env PAIR="$new" lab/home_net.sh /tmp/home
+          fi
           mkdir -p /tmp/stick && (cd /tmp/stick && unzip -q /tmp/built/stumf-os-usb.zip) && rm -rf /tmp/built
           python3 -c "import sys;sys.path.insert(0,'lab');from pathlib import Path;import vm;vm.stick_image(Path('/tmp/stick'),Path('/tmp/stick.img'),4500)"; rm -rf /tmp/stick
-          python3 lab/story.py --disk /tmp/old.img --stick /tmp/stick.img --out /tmp/story ${{ matrix.args }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+          python3 lab/story.py --disk /tmp/old.img --stick /tmp/stick.img --out /tmp/story --env "OLDER=${old:-}" ${{ matrix.args }} ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: "story-${{ matrix.id }}", path: /tmp/story, retention-days: 14}
@@ -87,6 +99,6 @@ jobs:
           lab/need.sh mtools dosfstools xorriso zip
           mkdir -p /tmp/s /tmp/o && (cd /tmp/s && unzip -q /tmp/built/stumf-os-usb.zip) && image/seal.sh /tmp/s /tmp/o released
           gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target lab --prerelease --title "STUMF OS $(cat VERSION), test build ${sha:0:8}" \
-            --notes "Built from commit $sha. It started from a stick (a plain one and a Ventoy one, with and without Secure Boot), and went through installing beside a Fedora, updates, broken updates, power cuts, going back and being removed, all in a virtual machine. Not tested on a real PC."
+            --notes "Built from commit $sha. It started from a stick (a plain one and a Ventoy one, with and without Secure Boot), and went through installing beside a Fedora, alone on a laptop with Windows, beside Windows, updates, broken updates, power cuts, going back and being removed, all in a virtual machine. Not tested on a real PC."
           gh release upload "$tag" /tmp/s/LiveOS/rootfs.img /tmp/o/stumf-os-usb.zip /tmp/o/STUMF-OS.iso /tmp/o/STUMF-OS.iso.sha256 --clobber
           gh release list --limit 30 --json tagName -q '[.[]|select(.tagName|startswith("v"))][3:][].tagName' | grep -vxFf KEEP | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

@@ -11,6 +11,8 @@ import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .common import INSTALL, read_json
+
 SKIP = re.compile(r"^(labwc|foot(client|-server)|org\.freedesktop\.|xdg-|qt.*settings|lxqt-|pcmanfm-qt-desktop|cups|chromium-browser-privacy|qterminal)", re.I)
 NAMES = {"foot": "Terminal", "lximage-qt": "Pictures", "featherpad": "Notes", "pcmanfm-qt": "File manager", "chromium-browser": "Chromium"}     # what they are, for programs with a name of their own
 BROWSERS = ("google-chrome", "com.google.Chrome", "chromium-browser", "org.chromium.Chromium", "brave-browser", "microsoft-edge", "org.mozilla.firefox", "firefox")
@@ -60,11 +62,11 @@ def _can_install() -> bool:
 
 def listing(hidden: bool = False) -> List[Dict[str, Any]]:
     seen: Dict[str, Dict[str, Any]] = {}
-    live = os.path.isdir("/run/initramfs/live/LiveOS")
+    live, laptop = os.path.isdir("/run/initramfs/live/LiveOS"), bool((read_json(INSTALL, {}) or {}).get("whole"))
     for d in folders():
         if d.is_dir():
             for f in sorted(d.rglob("*.desktop")):
-                if f.stem not in seen and (live or f.stem not in STICK_ONLY):
+                if f.stem not in seen and (live or f.stem not in STICK_ONLY or f.stem == "stumf-home" and laptop):
                     a = read(f)
                     if a and f.stem == "stumf-install-pc" and not _can_install():
                         a.update(name="Install STUMF OS (needs the other file)", about="This stick's file is only for trying. The file that installs is on the releases page: docs/USB.md says which.")

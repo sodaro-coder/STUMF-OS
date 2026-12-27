@@ -5,7 +5,7 @@ the account, Wi-Fi, printers and Tailscale's name, and Fedora's startup menu get
 this moment: what the owner confirmed on the screen is written down, and STUMF OS removes it after its own first good start on this PC, with
 STUMF answering from his own data (space.py). Until then the old system is still there to go back to.
 
-A PC without his STUMF on it (the laptop) is never offered either one: there STUMF OS can only be tried."""
+A PC without his STUMF on it (the laptop) is never offered either one. There it's a drive of its own, or room beside Windows: whole.py."""
 from __future__ import annotations
 
 import getpass
@@ -179,6 +179,8 @@ class Words:
 
 class Window(Words):
     """The same installer with a window in front (setup_ui.py): one line of JSON for everything it says, asks and shows, one for each answer."""
+    window = True
+
     def _out(self, **d: Any) -> None:
         print("\x01" + json.dumps(d), flush=True)
 
@@ -406,10 +408,8 @@ def talk(w: Words) -> int:
         raise Stop(bad + ". Copy the file onto the stick again.")
     L = find()
     if not L:
-        no = "Your STUMF isn't on this PC, so STUMF OS isn't installed here and nothing on it is erased. You can try everything from the stick."
-        say(no)
-        w.show("stop", t=no)
-        return 1
+        from . import whole
+        return whole.talk(w)
     i = L[0]
     if i["installed"]:
         raise Stop("STUMF OS is on this PC already. It updates itself. If it doesn't start, use Repair.")

@@ -25,5 +25,5 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 9 -keyout "$d/k.pem" -out "$d/c.
 k=$("$d/headscale" -c "$d/c.yaml" preauthkeys create --user 1 --expiration 2h | tail -1)
 mkdir -p "$d/bee"; (TS_NO_LOGS_NO_SUPPORT=1 setsid nohup tailscaled --tun=userspace-networking --state="$d/bee/s" --socket="$d/bee/sock" --statedir="$d/bee" >"$d/bee/log" 2>&1 &); sleep 3
 tailscale --socket="$d/bee/sock" up --login-server http://10.0.2.2:18080 --auth-key "$k" --hostname beelink --timeout 40s
-(setsid nohup python3 "$here/lab/home_side.py" "$d/headscale" "$d/c.yaml" "$d/c.pem" "$d/k.pem" "$d/home.log" >"$d/side.log" 2>&1 &); sleep 2
+(setsid nohup python3 "$here/lab/home_side.py" "$d/headscale" "$d/c.yaml" "$d/c.pem" "$d/k.pem" "$d/home.log" "${PAIR:-}" >"$d/side.log" 2>&1 &); sleep 2
 curl -fsS http://127.0.0.1:18999/seen; tailscale --socket="$d/bee/sock" status

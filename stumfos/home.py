@@ -6,6 +6,10 @@
     the same as at home. One STUMF, one memory: the stick's own STUMF is stopped while the door is open.
   * what is about the laptop itself (its network, sound, files, programs) is answered here, never by the PC at home.
   * STUMF's own helper for other computers (node/stumf_node.py) runs here without any way to become root, so he can open things and look here when asked.
+  * the desktop he sees is his own version of it: the program (never his data) comes from the STUMF at home and is renewed when he is updated there.
+
+On a laptop STUMF OS was installed on (whole.py) it's the same, and it stays: the sign-in is kept in a folder only this account can open, the door opens
+at every start, and the laptop's own empty STUMF, if there is one, stays off. So there is one STUMF, and only he writes to anybody.
 
 `stumf-os home` says how it stands, `stumf-os home off` ends it: the laptop is signed out of STUMF and of Tailscale, and the stick's own STUMF is back."""
 from __future__ import annotations
@@ -15,10 +19,12 @@ import json
 import os
 import re
 import signal
+import shutil
 import socket
 import ssl
 import subprocess
 import sys
+import tarfile
 import threading
 import time
 import urllib.parse
@@ -27,6 +33,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .common import INSTALL, Stop, read_json, run, settings, write_text
+from .live import is_live
 
 NAME, LAPTOP = "STUMF OS laptop", "stumf-os-laptop"
 AGENT = "Mozilla/5.0 (X11; Linux x86_64) STUMF-OS"
@@ -39,8 +46,16 @@ AWAY = "Your STUMF at home can't be reached right now. The PC may be off, or thi
 
 
 def mem() -> Path:
-    """Only in memory, only for this account: gone when the laptop is switched off."""
+    """Only for this account. From the stick only in memory: gone when the laptop is switched off. Installed: in a folder of its own, so it stays."""
     p = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "stumf-home"
+    if not is_live():
+        s = Path.home() / ".local/state/stumf-home"
+        s.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(s, 0o700)
+        if not p.is_symlink():                    # the helper's service looks for its program there
+            shutil.rmtree(p, ignore_errors=True)
+            p.symlink_to(s)
+        return s
     p.mkdir(mode=0o700, parents=True, exist_ok=True)
     return p
 
@@ -84,7 +99,16 @@ def ready() -> int:
                    "ExecStart=/usr/bin/tailscaled --state=mem: --statedir=/run/tailscale-stick --socket=/run/tailscale/tailscaled.sock --port=${PORT}\n")
         run("systemctl", "daemon-reload")
         return run("systemctl", "restart", "tailscaled", timeout=40).returncode
-    return run("systemctl", "start", "tailscaled", timeout=40).returncode
+    r = run("systemctl", "start", "tailscaled", timeout=40).returncode
+    who = str((read_json(INSTALL, {}) or {}).get("user") or "")
+    if not r and who:                             # so he can sign in and out himself, without a password for the whole PC
+        r = run("tailscale", "set", f"--operator={who}", timeout=30).returncode
+    return r
+
+
+def rooted(*a: str) -> List[str]:
+    """The stick's account has no password, so sudo just works there. Installed, he is Tailscale's operator (ready)."""
+    return ["sudo", *a] if is_live() else list(a)
 
 
 def pcs(t: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -205,14 +229,67 @@ def heard() -> Any:
     return json.loads(ln)
 
 
+def joined() -> bool:
+    return run("nmcli", "-g", "STATE", "general", timeout=20).stdout.startswith("connected")
+
+
+def internet() -> bool:
+    return run("nmcli", "networking", "connectivity", "check", timeout=20).stdout.strip() not in ("none", "limited", "portal") and joined()
+
+
+def networks() -> List[Dict[str, Any]]:
+    """The Wi-Fi networks around, strongest first. A name with a colon in it comes with a backslash before that."""
+    best: Dict[str, Dict[str, Any]] = {}
+    for ln in run("nmcli", "-t", "-f", "SIGNAL,SECURITY,SSID", "device", "wifi", "list", "--rescan", "auto", timeout=40).stdout.splitlines():
+        w = re.split(r"(?<!\\):", ln, maxsplit=2)
+        if len(w) == 3 and w[2] and w[0].isdigit():
+            n = re.sub(r"\\(.)", r"\1", w[2])
+            if int(w[0]) > best.get(n, {}).get("signal", -1):
+                best[n] = {"name": n, "signal": int(w[0]), "locked": bool(w[1].strip(" -"))}
+    return sorted(best.values(), key=lambda x: -x["signal"])[:30]
+
+
+def get_online() -> None:
+    """Without the internet there's no way to his STUMF: the Wi-Fi first, right here."""
+    why, tries = "", 0
+    while not internet():
+        tries += 1
+        L = networks()
+        if not L and tries < 3:                   # the radio may have only just been switched on
+            time.sleep(3)
+            continue
+        tell(k="ask", kind="wifi", list=L, why=why, joined=joined())
+        a = heard()
+        if a == "go":                             # he knows better: some networks only look as if they had no internet
+            return
+        if not isinstance(a, dict) or not a.get("name") or str(a["name"]).startswith("-"):
+            why = ""
+            continue
+        name = str(a["name"])
+        tell(k="busy", t=f"Joining {name}", s="This takes a few seconds.")
+        # the password goes in through the program's own question, never on a command line anybody could list
+        r = run("nmcli", "--wait", "30", "--ask", "device", "wifi", "connect", name, timeout=45, input=str(a.pop("password", "") or "") + "\n")
+        for _ in range(10):
+            if r.returncode or internet():
+                break
+            time.sleep(1)
+        why = f"{name} didn't let this laptop in. Check the password." if r.returncode else "" if internet() else f"{name} is joined, but it has no internet. Try another one."
+
+
 def sign_in() -> Dict[str, Any]:
     """Tailscale: it gives an address where he signs this laptop in. On his phone it's one picture and one tap."""
     t = tail()
     if t.get("BackendState") == "Running":
         return t
-    run("sudo", "stumf-os", "home", "ready", timeout=60)
+    if is_live():
+        run("sudo", "stumf-os", "home", "ready", timeout=60)
+    else:
+        from .daemon import ask
+        d = ask("tailscale", timeout=60)
+        if not d.get("ok"):
+            raise Stop("Tailscale couldn't be started on this laptop. " + str(d.get("error") or ""))
     own = str(settings()["tailscale_server"])
-    p = subprocess.Popen(["sudo", "tailscale", "up", "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", f"--hostname={LAPTOP}", *([f"--login-server={own}"] if own else [])],
+    p = subprocess.Popen([*rooted("tailscale", "up"), "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", f"--hostname={LAPTOP}", *([f"--login-server={own}"] if own else [])],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace")
     said: List[str] = []
     threading.Thread(target=lambda: [said.append(x.rstrip("\n")) for x in p.stdout or ()], daemon=True).start()
@@ -236,7 +313,7 @@ def sign_in() -> Dict[str, Any]:
         try:                                     # it ends by itself a moment after the sign-in
             p.wait(5 if t.get("BackendState") == "Running" else .1)
         except subprocess.TimeoutExpired:        # it runs as root, so only root can end it
-            run("sudo", "pkill", "-f", "[t]ailscale up --reset", timeout=10)
+            run(*rooted("pkill", "-f", "[t]ailscale up --reset"), timeout=10)
 
 
 def qr(said: List[str]) -> List[str]:
@@ -255,14 +332,18 @@ def window() -> int:
     """The steps, for the window: Tailscale, the PC, STUMF's passcode, his phone's yes, and the door opens."""
     signal.signal(signal.SIGTERM, lambda *_a: sys.exit(1))      # the window was closed on the way: what was begun is put away
     try:
+        if not may():
+            raise Stop("STUMF himself lives on this PC, so there's nothing to connect to. This is for a laptop.")
         if kept().get("cookie"):
             tell(k="ask", kind="on", **state())
             if heard() == "off":
                 tell(k="busy", t="Signing this laptop out", s="Your STUMF at home stays as he is.")
                 off()
-                tell(k="done", t="This laptop is signed out of your STUMF and of Tailscale. The STUMF on the stick is back in a moment.", off=True)
+                tell(k="done", t="This laptop is signed out of your STUMF and of Tailscale. " + ("The STUMF on the stick is back in a moment." if is_live() else "Its own STUMF is back in a moment." if own_stumf() else "Its plain desktop is here until you connect again."), off=True)
             return 0
-        tell(k="busy", t="Starting Tailscale", s="This laptop joins your own network. Nothing is written to the stick.")
+        tell(k="busy", t="Checking the internet", s="")
+        get_online()
+        tell(k="busy", t="Starting Tailscale", s="This laptop joins your own network." + (" Nothing is written to the stick." if is_live() else ""))
         t = sign_in()
         at = None
         while at is None:
@@ -294,9 +375,12 @@ def window() -> int:
             if cookie:
                 break
             why = str(d.get("error") or "STUMF didn't let this laptop in.")
-        tell(k="busy", t="Opening your STUMF", s="The STUMF on the stick stops, so there is only one.")
+        tell(k="busy", t="Opening your STUMF", s="There is only one STUMF: the real one." if not own_stumf() else "The STUMF on this laptop stops, so there is only one.")
         on(at, cookie)
-        tell(k="done", t=f"This laptop now shows your real STUMF, on {at['name']}. When you switch it off, nothing of him stays on the laptop or the stick.", v3=bool((read_json(INSTALL, {}) or {}).get("v3")), port=port())
+        tell(k="busy", t="Getting his desktop", s="The same version as on your PC at home. It takes a moment.")
+        got = code()
+        desktop()
+        tell(k="done", t=f"This laptop now shows your real STUMF, on {at['name']}. " + ("When you switch it off, nothing of him stays on the laptop or the stick." if is_live() else "It finds him again at every start, by itself."), v3=got or own_stumf(), port=port())
         return 0
     except Stop as e:
         tell(k="stop", t=str(e))
@@ -319,6 +403,94 @@ def wait_yes(at: Dict[str, Any], pid: str) -> Tuple[str, Dict[str, Any]]:
 
 
 # ---- on and off ------------------------------------------------------------------------------------------------------------------------------------------
+def may() -> bool:
+    """On the stick, and on a laptop STUMF OS was put on alone. Never on the PC STUMF himself lives on: his service would be stopped."""
+    return is_live() or bool((read_json(INSTALL, {}) or {}).get("whole"))
+
+
+def own_stumf() -> bool:
+    return bool((read_json(INSTALL, {}) or {}).get("v3"))
+
+
+def folder(home: Optional[Path] = None) -> Path:
+    """His program as the STUMF at home has it, beside a mark that says it's the one in use (v3.path)."""
+    return (home or Path.home()) / ".local/share/stumf-home"
+
+
+def at_start(yes: bool) -> None:
+    """Installed: which of the two starts with the laptop, the way to his STUMF or the laptop's own."""
+    if is_live():
+        return
+    w = Path.home() / ".config/systemd/user/default.target.wants"
+    w.mkdir(parents=True, exist_ok=True)
+    for name, on_, to in ((DOOR, yes, f"/usr/lib/systemd/user/{DOOR}"), (HELPER, yes, f"/usr/lib/systemd/user/{HELPER}"), ("stumf.service", not yes and own_stumf(), "../stumf.service")):
+        (w / name).unlink(missing_ok=True)
+        if on_:
+            (w / name).symlink_to(to)
+    sysd("daemon-reload")
+
+
+def code() -> bool:
+    """His program, when the STUMF at home has another version of it than this laptop. True when there is one here to use."""
+    k, d = kept(), folder()
+    app = d / "STUMF.v2"
+    here = (app / "stumf.py").is_file()
+    if not k.get("cookie"):
+        return here
+    try:
+        have = (d / "version").read_text().strip() if here else ""
+    except OSError:
+        have = ""
+    c = wire(k["at"], 120)
+    try:
+        c.request("GET", "/api/os/code?have=" + urllib.parse.quote(have), headers={"User-Agent": AGENT, "Cookie": f"stumf_session={k['cookie']}"})
+        r = c.getresponse()
+        v, want = r.getheader("X-Stumf-Code") or "", r.getheader("X-Stumf-Sum") or ""
+        if r.status != 200 or not re.fullmatch(r"[0-9a-f]{40}", v):
+            return here                            # the same version, or a STUMF from before this part
+        blob = r.read(200_000_000)
+    except (OSError, http.client.HTTPException):
+        return here
+    finally:
+        c.close()
+    import hashlib
+    import io
+    if hashlib.sha256(blob).hexdigest() != want:
+        return here
+    new = d / "new"
+    shutil.rmtree(new, ignore_errors=True)
+    new.mkdir(parents=True)
+    try:
+        with tarfile.open(fileobj=io.BytesIO(blob)) as t:
+            t.extractall(new, filter="data")      # nothing outside this folder, no links out of it, no special files
+    except (tarfile.TarError, OSError, EOFError):
+        shutil.rmtree(new, ignore_errors=True)
+        return here
+    if not (new / "stumf.py").is_file() or not (new / "native/app.py").is_file():
+        shutil.rmtree(new, ignore_errors=True)
+        return here
+    # into the folder that is there: the desktop runs in it, sees by itself that its files changed, and starts itself again when nobody uses it
+    app.mkdir(exist_ok=True)
+    (d / "version").unlink(missing_ok=True)       # cut off from here on: the next look brings all of it again
+    old = d / "old"
+    shutil.rmtree(old, ignore_errors=True)
+    old.mkdir()
+    for x in list(app.iterdir()):
+        x.rename(old / x.name)
+    for x in list(new.iterdir()):
+        x.rename(app / x.name)
+    write_text(d / "version", v + "\n")
+    shutil.rmtree(old, ignore_errors=True)
+    shutil.rmtree(new, ignore_errors=True)
+    return True
+
+
+def desktop() -> None:
+    """STUMF's desktop instead of the plain one, or his other version instead of the one that runs."""
+    sysd("reset-failed", "stumf-desktop.service")
+    sysd("--no-block", "restart", "stumf-desktop.service")
+
+
 def sysd(*a: str) -> int:
     return run("systemctl", "--user", *a, timeout=60).returncode
 
@@ -334,11 +506,15 @@ def on(at: Dict[str, Any], cookie: str) -> None:
                 talk(at, "/api/devices/remove", {"id": x.get("id")}, cookie)
     except (OSError, http.client.HTTPException):
         pass
-    sysd("start", END)
+    if is_live():
+        sysd("start", END)
+    folder().mkdir(parents=True, exist_ok=True)
+    (folder() / "on").touch()
+    at_start(True)
     sysd("stop", "stumf.service")
     if sysd("restart", DOOR):
         off()
-        raise Stop("The door to your STUMF couldn't be opened on this laptop. The STUMF on the stick is back.")
+        raise Stop("The door to your STUMF couldn't be opened on this laptop. Nothing was changed.")
     for _ in range(40):
         try:
             socket.create_connection(("127.0.0.1", port()), 1).close()
@@ -398,9 +574,12 @@ def off() -> int:
     sysd("stop", DOOR)
     sysd("stop", END)                             # its last act is leave(), also when the laptop is switched off
     leave()
-    run("sudo", "tailscale", "logout", timeout=20)
-    if (read_json(INSTALL, {}) or {}).get("v3"):
+    (folder() / "on").unlink(missing_ok=True)
+    at_start(False)
+    run(*rooted("tailscale", "logout"), timeout=20)
+    if own_stumf():
         sysd("--no-block", "start", "stumf.service")
+    desktop()
     return 0
 
 
@@ -464,7 +643,7 @@ class Door(BaseHTTPRequestHandler):
             return False
         try:
             if self.here is None or not type(self).here(self, self.command, u.path, urllib.parse.parse_qs(u.query), body):
-                self.send_json({"error": "This page is about the PC in front of you, and STUMF V3 isn't on the stick to show it."}, 404)
+                self.send_json({"error": "This page is about the PC in front of you, and STUMF's program isn't on this laptop to show it."}, 404)
         except (BrokenPipeError, ConnectionResetError):
             raise
         except Exception as e:
@@ -552,9 +731,10 @@ class Door(BaseHTTPRequestHandler):
 
 
 def this_pc() -> Optional[Callable[..., Any]]:
-    """The V3 on the stick answers for the laptop it runs on: its own code for the PC's pages, without its server."""
-    d = str((read_json(INSTALL, {}) or {}).get("v3_dir") or "")
-    if not d or not os.path.isfile(d + "/core/v3routes/ospc.py"):
+    """The V3 on this laptop answers for the laptop it runs on: its own code for the PC's pages, without its server."""
+    from . import v3
+    d = str(v3.path())
+    if not os.path.isfile(d + "/core/v3routes/ospc.py"):
         return None
     sys.path.insert(0, d)
     try:
@@ -598,8 +778,22 @@ def serve() -> int:
     if s is None:
         raise Stop(f"Port {port()} is taken on this laptop.")
     signal.signal(signal.SIGTERM, lambda *_a: threading.Thread(target=s.shutdown, daemon=True).start())
+    threading.Thread(target=follow, daemon=True).start()
     s.serve_forever(.3)
     return 0
+
+
+def follow() -> None:
+    """When STUMF at home was updated, his desktop here follows. The first look waits until the laptop is on the internet."""
+    while True:
+        time.sleep(90)
+        try:
+            had = (folder() / "STUMF.v2/stumf.py").is_file()
+            if code() and not had:
+                desktop()
+        except Exception as e:                    # the door stays open whatever this meets
+            print(f"His program couldn't be renewed: {type(e).__name__}: {e}", file=sys.stderr)
+        time.sleep(600)
 
 
 def main(a: List[str] = ()) -> int:
@@ -621,7 +815,7 @@ def main(a: List[str] = ()) -> int:
     if do == "off":
         return off()
     s = state()
-    print("The stick's own STUMF." if not s["on"] else f"Your STUMF on {s['pc']}, " + ("connected." if s["there"] and s["let"] else "but he doesn't answer right now." if not s["there"] else "but this laptop was signed out there."))
+    print(("The stick's own STUMF." if is_live() else "Not connected to a STUMF at home.") if not s["on"] else f"Your STUMF on {s['pc']}, " + ("connected." if s["there"] and s["let"] else "but he doesn't answer right now." if not s["there"] else "but this laptop was signed out there."))
     return 0
 
 

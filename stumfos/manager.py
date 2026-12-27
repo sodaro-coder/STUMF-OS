@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from . import boot, contract, health, osupdate, v3
-from .common import INSTALL, LIB, RUN, VAR, Stop, good_time_for_heavy_work, history, memory, note, only_one, read_json, run, settings, write_json
+from .common import INSTALL, LIB, RUN, VAR, Stop, charger, good_time_for_heavy_work, history, memory, note, only_one, read_json, run, settings, visitor, write_json
 
 STATE = VAR / "manager.json"
 SRC = VAR / "src.git"
@@ -49,6 +49,12 @@ def fetch_layer(commit: str) -> Path:
     if p.returncode:
         raise Stop("STUMF OS's files couldn't be unpacked.")
     return out
+
+
+def newer(commit: str) -> bool:
+    """Is the STUMF OS the pair names newer than the one that runs? A fresh install can be ahead of the pair, and that isn't taken back."""
+    have = str(deployment().get("commit") or "")
+    return not have or run("git", "-C", SRC, "merge-base", "--is-ancestor", commit, have).returncode != 0
 
 
 def went_back(layer: str) -> str:
@@ -159,6 +165,8 @@ def update(a: List[str]) -> int:
                         health.notify("A STUMF update wasn't good, so the version before is back.")
             if os_due:
                 w = good_time_for_heavy_work(s) if auto and not (p["v3_waits_for_os"] or p["security"]) else ""
+                if auto and visitor() and charger() is False:
+                    w = "The system update waits until the charger is in."
                 w = w or ("The memory is nearly full." if memory()["available"] < 1500 else "")
                 w = w or (went_back(p["layer"]) if auto else "")
                 if w:
@@ -167,8 +175,11 @@ def update(a: List[str]) -> int:
                     _busy("Building the next STUMF OS")
                     try:
                         src = fetch_layer(p["layer"]) if p["layer"] else None
-                        v = osupdate.build(src, p["layer"], why=f"{p['packages']} Fedora packages" + (", a new STUMF OS layer" if src else ""), packages=True, v3=v3.path() if v3.installed().get("here") else None)
-                        health.notify(f"STUMF OS {v} is ready. It's used the next time the PC restarts.")
+                        if src and not newer(p["layer"]):
+                            src, p["layer"] = None, ""
+                        if src or p["fedora"] or p["packages"]:
+                            v = osupdate.build(src, p["layer"], why=f"{p['packages']} Fedora packages" + (", a new STUMF OS layer" if src else ""), packages=True, v3=v3.path() if v3.installed().get("here") else None)
+                            health.notify(f"STUMF OS {v} is ready. It's used the next time the PC restarts.")
                     except Stop as e:
                         bad = 1
                         print(e)

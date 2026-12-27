@@ -34,7 +34,7 @@ WantedBy=multi-user.target
 
 
 class VM:
-    def __init__(self, drives, out: Path, mem=4096, cpus=4, script="", files=(), secure=False, net=True, size="1920x1080", cmdline_serial=True, stick=None, vars_file=None, stick_first=True, bios=False, rtc="", laptop=False):
+    def __init__(self, drives, out: Path, mem=4096, cpus=4, script="", files=(), secure=False, net=True, size="1920x1080", cmdline_serial=True, stick=None, vars_file=None, stick_first=True, bios=False, rtc="", laptop=False, card=None):
         self.out = Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
         self.tmp = Path(tempfile.mkdtemp(prefix="stumf-vm-"))
@@ -58,6 +58,8 @@ class VM:
         for n, d in enumerate(drives):
             fmt = "qcow2" if str(d).endswith("qcow2") else "raw"
             a += ["-drive", f"if=none,id=d{n},format={fmt},file={d},cache=unsafe,discard=unmap", "-device", f"ide-hd,drive=d{n},bus=ide.{n},rotation_rate=1,bootindex={2 + n}"]
+        if card:        # storage soldered in, as in a small laptop (/dev/mmcblk0). This firmware can't start from it: later starts give the same file as a drive
+            a += ["-device", "sdhci-pci", "-drive", f"if=none,id=card,format=raw,file={card},cache=unsafe,discard=unmap", "-device", "sd-card,drive=card"]
         if stick:
             a += ["-drive", f"if=none,id=stick,format=raw,file={stick},cache=unsafe", "-device", f"usb-storage,drive=stick,removable=on,bootindex={1 if stick_first else 9}"]
         if script:

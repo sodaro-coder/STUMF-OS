@@ -1,10 +1,13 @@
 """The way to the owner's STUMF at home (stumfos/home.py): a stand-in for him behind HTTPS on this computer, and the real door in front of it."""
+import hashlib
 import http.client
 import http.server
+import io
 import json
 import os
 import ssl
 import subprocess
+import tarfile
 import tempfile
 import threading
 import time
@@ -22,6 +25,7 @@ class Him(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     seen: list = []
     pend: dict = {}
+    code: tuple = ("a" * 40, b"")
     devices: list = []
 
     def log_message(self, *_a):
@@ -55,6 +59,15 @@ class Him(http.server.BaseHTTPRequestHandler):
             return self.say({"error": "locked"}, 401)
         if p == "/api/auth/status":
             return self.say({"authed": "SESSION" in cookie})
+        if p == "/api/os/code":
+            v, b = self.code
+            if self.path.endswith("have=" + v):
+                return self.say({"same": True, "version": v})
+            self.send_response(200)
+            for k, x in (("Content-Type", "application/gzip"), ("Content-Length", str(len(b))), ("X-Stumf-Code", v), ("X-Stumf-Sum", hashlib.sha256(b).hexdigest())):
+                self.send_header(k, x)
+            self.end_headers()
+            return self.wfile.write(b)
         if p == "/api/devices":
             return self.say({"devices": self.devices})
         if p in ("/api/devices/remove", "/api/devices/rename"):
@@ -87,6 +100,16 @@ def serve_him(cert, key, port=0):
     s.socket = c.wrap_socket(s.socket, server_side=True)
     threading.Thread(target=s.serve_forever, args=(.05,), daemon=True).start()
     return s
+
+
+def program(**files):
+    o = io.BytesIO()
+    with tarfile.open(fileobj=o, mode="w:gz") as t:
+        for n, b in {"stumf.py": "1", "native/app.py": "1", **{k.replace("__", "/"): v for k, v in files.items()}}.items():
+            i = tarfile.TarInfo(n)
+            i.size = len(b)
+            t.addfile(i, io.BytesIO(b.encode()))
+    return o.getvalue()
 
 
 class AtHome(unittest.TestCase):
@@ -214,7 +237,8 @@ class AtHome(unittest.TestCase):
                 Him.pend["p1"] = "yes"
         with mock.patch.object(home, "sign_in", return_value={}), mock.patch.object(home, "look", return_value=[self.at]), mock.patch.object(home, "tell", tell), \
                 mock.patch.object(home, "heard", lambda: next(says)), mock.patch.object(home, "sysd", return_value=0) as sysd, mock.patch.object(home, "port", return_value=self.door.server_port), \
-                mock.patch.object(home, "read_json", lambda p, d=None: json.loads(Path(p).read_text()) if Path(p).exists() else d), mock.patch.object(home.time, "sleep"):
+                mock.patch.object(home, "read_json", lambda p, d=None: json.loads(Path(p).read_text()) if Path(p).exists() else d), mock.patch.object(home.time, "sleep"), \
+                mock.patch.object(home, "is_live", return_value=True), mock.patch.object(home, "get_online"):
             self.assertEqual(home.window(), 0)
             self.assertEqual([d.get("why") for d in told if d.get("kind") == "pass"], ["", "Wrong passcode"])
             self.assertEqual(told[-1]["k"], "done")
@@ -229,7 +253,53 @@ class AtHome(unittest.TestCase):
             self.assertEqual(home.kept(), {})
 
 
+    def test_on_an_installed_laptop_it_stays_and_brings_his_program(self):
+        Him.code = ("a" * 40, program(old="x"))
+        root = Path(self.t.name) / "installed"
+        inst = root / "install.json"
+        w = root / ".config/systemd/user/default.target.wants"
+        w.mkdir(parents=True)
+        (w / "stumf.service").symlink_to("../stumf.service")
+        inst.write_text(json.dumps({"whole": True, "v3": True, "user": "aj"}))
+        run = root / "run"
+        run.mkdir()
+        with mock.patch.dict(os.environ, {"HOME": str(root), "XDG_RUNTIME_DIR": str(run)}), mock.patch.object(home, "INSTALL", inst), mock.patch.object(home, "is_live", return_value=False), \
+                mock.patch.object(home, "sysd", return_value=0) as sysd, mock.patch.object(home, "run") as cmd, mock.patch.object(home, "port", return_value=self.door.server_port), mock.patch.object(home.time, "sleep"):
+            self.assertTrue(home.may())
+            home.on(self.at, "SESSION")
+            self.assertEqual({x.name for x in w.iterdir()}, {home.DOOR, home.HELPER})                                  # his real STUMF at every start, and never the laptop's own beside him
+            self.assertNotIn(("start", home.END), [x.args for x in sysd.call_args_list])                              # switched off isn't signed out here
+            self.assertEqual((home.mem().stat().st_mode & 0o777, (home.mem() / "at.json").stat().st_mode & 0o777), (0o700, 0o600))
+            self.assertEqual((run / "stumf-home").resolve(), home.mem().resolve())
+            self.assertTrue(home.code())
+            app = home.folder() / "STUMF.v2"
+            self.assertTrue((app / "native/app.py").is_file() and (app / "old").is_file())
+            Him.code = ("b" * 40, program(new="y"))
+            self.assertTrue(home.code())                                                                                # he was updated at home
+            self.assertEqual(sorted(x.name for x in app.iterdir()), ["native", "new", "stumf.py"])
+            Him.code = ("c" * 40, program(**{"..__..__out": "z"}))                                                      # a file that wants out of its folder
+            self.assertTrue(home.code())
+            self.assertEqual(((home.folder() / "version").read_text().strip(), (root / "out").exists()), ("b" * 40, False))
+            home.off()
+            self.assertEqual({x.name for x in w.iterdir()}, {"stumf.service"})
+            self.assertEqual((home.kept(), (home.folder() / "on").exists()), ({}, False))
+            self.assertIn(("tailscale", "logout"), [x.args for x in cmd.call_args_list])
+
+    def test_the_pc_he_lives_on_is_never_turned_into_a_visitor(self):
+        f = Path(self.t.name) / "beelink.json"
+        f.write_text(json.dumps({"user": "aj", "v3": True, "only": True}))
+        told = []
+        with mock.patch.object(home, "INSTALL", f), mock.patch.object(home, "is_live", return_value=False), mock.patch.object(home, "tell", lambda **d: told.append(d)), mock.patch.object(home, "sysd") as s:
+            self.assertEqual(home.window(), 1)
+        self.assertEqual((told[-1]["k"], s.called), ("stop", False))
+
+
 class Small(unittest.TestCase):
+    def test_wifi_names_with_a_colon(self):
+        out = "70:WPA2:Home\\:5G\n30:WPA2:Home\\:5G\n55::Cafe\n10:WPA2:\n"
+        with mock.patch.object(home, "run", return_value=subprocess.CompletedProcess([], 0, out, "")):
+            self.assertEqual(home.networks(), [{"name": "Home:5G", "signal": 70, "locked": True}, {"name": "Cafe", "signal": 55, "locked": False}])
+
     def test_which_pcs(self):
         p = {"a": {"DNSName": "beelink.x.ts.net.", "TailscaleIPs": ["fd7a::1", "100.64.0.1"], "OS": "linux", "Online": True},
              "b": {"DNSName": "iphone.x.ts.net.", "TailscaleIPs": ["100.64.0.2"], "OS": "iOS", "Online": True}, "c": {"DNSName": "alt.x.ts.net.", "TailscaleIPs": ["100.64.0.3"], "OS": "windows", "Online": False}}
