@@ -51,6 +51,9 @@ This repository stays public for now (his answer, 2026-12-27 20:08 ET): no keys,
 
 ## Where it stands
 
+- **2026-12-28 03:00 ET, `copy`** (a line for STUMF's Terminal, also from the phone): a fresh locked copy of STUMF's records to the owner's private GitHub release, made when his PC's drive had
+  locked itself for writing and the nightly copy (which writes a file first) couldn't run. Only reads; refuses a repository that isn't private; checks what arrived. Tried with a drive forced read-only,
+  an unreadable file, a refusal, a public repository and no network.
 - **2026-12-27 23:40 ET, v0.1.0-326dac1f is the pair 2026-12-28.2** (a laptop's door starts again with his program; the clock finds its zone). Image test 52211957163, all four install stories 52213954033, other kinds of PC 52213954189. New installs stay on v0.1.0-f7d58ebe, whose exact download was tried; the PC and the laptop move up to the pair by themselves.
 - **2026-12-27 22:00 ET, v0.1.0-f7d58ebe is the pair 2026-12-28.1 and the file for new installs**, SHA256 b79dc31a88a0cf8a5e5c75b6ca0583052d5d3722080756da73ae4ce1195b1e9d (STUMF-OS-B79D.iso). Image test, all four install stories (run 52205738961, the laptop through the real window) and the other kinds of PC (52205739064) passed; its exact download, from a Ventoy stick over Windows, in `final.yml` run 52210133999. `tools/stick.ps1`, `docs/LAPTOP.md`, `docs/USB.md` and `KEEP` name it. The laptop that has the A0BC file installed moves up by itself.
 - **2026-12-27 21:40 ET, his laptop (2d7d0f97) on its first evening** (branch `laptop-by-itself`). Two faults, both made again on a practice laptop with exactly that system.

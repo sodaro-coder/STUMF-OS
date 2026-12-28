@@ -1,0 +1,131 @@
+#!/bin/bash
+# A fresh copy of STUMF's records off this PC, also when its drive only lets itself be read:
+#
+#     curl -L https://github.com/sodaro-coder/STUMF-OS/raw/main/copy | bash
+#
+# It changes nothing on this PC and restarts nothing. Everything is read into memory, locked there with the backup password the owner set in STUMF
+# (AES-256, STUMF's own backup.py), opened again to see that it's whole, and put where STUMF's nightly copies go: the release "stumf-backups" of the
+# owner's own private repository. A repository that isn't private gets nothing. Older copies stay. A file the drive can't read is named.
+main() {
+  local p d py h="" a=""
+  for p in /proc/[0-9]*; do
+    [ -O "$p" ] || continue
+    d=$(tr '\0' ' ' <"$p/cmdline" 2>/dev/null) || continue
+    case "$d" in *python*stumf.py*) ;; *) continue ;; esac
+    a=$(readlink "$p/cwd"); py=$(tr '\0' '\n' <"$p/cmdline" | head -1); h=$(tr '\0' '\n' <"$p/environ" 2>/dev/null | sed -n 's/^STUMF_HOME=//p'); [ -f "$a/backup.py" ] && break
+  done
+  [ -f "$a/backup.py" ] || { a=$HOME/stumf/STUMF.v2; py=python3; }
+  [ -f "$a/backup.py" ] || { echo "STOPPED  STUMF's folder wasn't found. Nothing was changed."; return 1; }
+  PYTHONDONTWRITEBYTECODE=1 "${py:-python3}" - "$a" "${h:-$HOME/.stumf}" <<'P'
+import base64, hashlib, io, json, os, re, sys, tarfile, time, urllib.error, urllib.request
+app, home = sys.argv[1:3]
+os.chdir(app)
+sys.path.insert(0, app)
+
+
+def stop(t):
+    print("STOPPED  " + t, flush=True)
+    raise SystemExit(1)
+
+
+def say(t):
+    print(time.strftime("%H:%M  ") + t, flush=True)
+
+
+try:
+    import backup
+    from core import secretstore
+    cfg = secretstore.open_config(json.loads(open(os.path.join(home, "config.json"), encoding="utf-8").read()), home)
+except Exception as e:
+    stop(f"STUMF's settings couldn't be read ({type(e).__name__}). Nothing was changed.")
+word = str(cfg.get("backup_pass") or "")
+if len(word) < 10:
+    stop("No backup password is set in STUMF, so nothing was sent.")
+
+say("Reading STUMF's records. Nothing on this PC is changed.")
+buf, n, lost = io.BytesIO(), 0, []
+with tarfile.open(fileobj=buf, mode="w:gz", compresslevel=6) as tar:
+    for root, dirs, files in os.walk(home, onerror=lambda e: lost.append(os.path.relpath(e.filename or home, home) + "/")):
+        dirs[:] = [d for d in dirs if not backup._skip(root, d)]
+        for f in files:
+            p = os.path.join(root, f)
+            r = os.path.relpath(p, home)
+            try:
+                if os.path.islink(p) or not os.path.isfile(p) or os.path.getsize(p) > backup.MAX_FILE or f.endswith((".tmp", ".lock", ".wav", ".mp3", ".mp4", ".onnx", ".bin")):
+                    continue
+                b = open(p, "rb").read()                # whole or not at all: half a file would spoil the ones after it
+                i = tar.gettarinfo(p, arcname=r)
+            except OSError:
+                lost.append(r)
+                continue
+            i.size = len(b)
+            tar.addfile(i, io.BytesIO(b))
+            n += 1
+data = buf.getvalue()
+say(f"{n:,} files, {len(data) / 1e6:.0f} MB. Locking them with your backup password.")
+blob = backup.encrypt(data, word)
+if backup.decrypt(blob, word) != data:
+    stop("The locked copy didn't open again, so it wasn't sent.")
+
+api = os.environ.get("STUMF_COPY_API", "https://api.github.com")
+up = os.environ.get("STUMF_COPY_UP", "https://uploads.github.com")
+
+
+def ask(method, url, tok, body=None, kind="application/json"):
+    q = urllib.request.Request(url, method=method, data=body if isinstance(body, bytes) or body is None else json.dumps(body).encode(),
+                               headers={"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "User-Agent": "STUMF", "Content-Type": kind})
+    with urllib.request.urlopen(q, timeout=1800) as r:
+        t = r.read()
+        return json.loads(t) if t else {}
+
+
+def tokens():
+    """STUMF's own sign-in at GitHub, as his nightly copy uses it."""
+    if cfg.get("github_app_id") and cfg.get("github_app_key") and cfg.get("github_app_install"):
+        try:
+            from cryptography.hazmat.primitives import hashes, serialization
+            from cryptography.hazmat.primitives.asymmetric import padding
+            b64, t = (lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()), int(time.time())
+            m = b64(b'{"alg":"RS256","typ":"JWT"}') + "." + b64(json.dumps({"iat": t - 60, "exp": t + 540, "iss": str(cfg["github_app_id"])}).encode())
+            k = serialization.load_pem_private_key(str(cfg["github_app_key"]).encode(), password=None)
+            yield ask("POST", f"{api}/app/installations/{cfg['github_app_install']}/access_tokens", m + "." + b64(k.sign(m.encode(), padding.PKCS1v15(), hashes.SHA256())))["token"]
+        except Exception:
+            pass
+    for name in ("github_push_token", "github_token"):
+        m = re.search(r"(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}", re.sub(r"[^\x21-\x7e]", "", str(cfg.get(name) or "")))
+        if m:
+            yield m.group(0)
+
+
+try:
+    url = re.search(r"url\s*=\s*\S*github\.com[:/]+([\w.-]+/[\w.-]+?)(?:\.git)?/?\s*$", open(".git/config", encoding="utf-8").read(), re.M)
+except OSError:
+    url = None
+if not url:
+    stop("STUMF's own repository wasn't found, so nothing was sent.")
+name, why = time.strftime("stumf-%Y%m%d-%H%M.stumfbak"), "STUMF has no sign-in at GitHub"
+say(f"Sending {len(blob) / 1e6:.0f} MB to your private GitHub.")
+for tok in tokens():
+    try:
+        repo = ask("GET", f"{api}/repos/{url[1]}", tok)
+        if repo.get("private") is not True:
+            stop("That repository isn't private, so nothing was sent.")
+        slug = repo.get("full_name") or url[1]
+        rel = ask("GET", f"{api}/repos/{slug}/releases/tags/stumf-backups", tok)
+        a = ask("POST", f"{up}/repos/{slug}/releases/{rel['id']}/assets?name={name}", tok, blob, "application/octet-stream")
+        a = ask("GET", f"{api}/repos/{slug}/releases/assets/{a['id']}", tok)
+        if a.get("state") != "uploaded" or a.get("size") != len(blob) or a.get("digest") not in (None, "sha256:" + hashlib.sha256(blob).hexdigest()):
+            why = "what arrived isn't the same as what was sent"
+            continue
+        if lost:
+            say(f"{len(lost)} couldn't be read from the drive: " + ", ".join(lost[:12]) + (" and more" if len(lost) > 12 else ""))
+        print(f"DONE  {name} is on your private GitHub, {len(blob) / 1e6:.0f} MB, {n:,} files. It opens only with the backup password you set in STUMF.")
+        raise SystemExit(0)
+    except urllib.error.HTTPError as e:
+        why = f"GitHub said {e.code}"
+    except (OSError, KeyError, ValueError) as e:
+        why = type(e).__name__
+stop(f"The copy didn't get to GitHub: {why}. Nothing on this PC was changed.")
+P
+}
+main
