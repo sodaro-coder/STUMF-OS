@@ -310,7 +310,9 @@ class AtHome(unittest.TestCase):
         self.kind.here = staticmethod(lambda h, *a: seen.append(home.Door.asking) or h.send_json({}) or True)
         self.ask("GET", "/api/os/pc/settings")
         self.ask("GET", "/api/events")
-        self.assertEqual((seen, home.Door.asking), ([1], 0))
+        with mock.patch.object(home.Door, "answered", lambda h: seen.append(home.Door.asking) or h.send_json({})):
+            self.ask("POST", "/api/node/poll", {})                       # the helper waits there for work, all day
+        self.assertEqual((seen, home.Door.asking), ([1, 0], 0))
 
     def test_the_pc_he_lives_on_is_never_turned_into_a_visitor(self):
         f = Path(self.t.name) / "beelink.json"

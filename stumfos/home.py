@@ -609,7 +609,7 @@ class Door(BaseHTTPRequestHandler):
     at: Dict[str, Any] = {}
     cookie = ""
     here: Optional[Callable[..., Any]] = None     # answers what is about this laptop
-    asking = 0                                    # questions being answered right now, the live stream aside
+    asking = 0                                    # questions being answered right now, what stands open all the time aside
     count = threading.Lock()
 
     def log_message(self, *_a: Any) -> None:
@@ -655,7 +655,7 @@ class Door(BaseHTTPRequestHandler):
         return True
 
     def go(self) -> None:
-        if self.path.split("?")[0] == "/api/events":
+        if self.path.startswith(("/api/events", "/api/node/")):      # the live stream and this laptop's own helper stand open all the time
             return self.answered()
         with Door.count:
             Door.asking += 1
