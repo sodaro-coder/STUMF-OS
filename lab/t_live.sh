@@ -19,6 +19,8 @@ print("MIC",[p.test(h._sh,"mic",x["id"])["text"] for x in p.sockets(h._sh,"mic")
 t "every way out for sound can be picked and tested" 'grep -q "^MIC" /tmp/snd || { cat /tmp/snd; false; }'
 t "a new speaker can be heard: 60%" 'as wpctl get-volume @DEFAULT_AUDIO_SINK@ | grep -q "0.60"'
 t "the firewall is on" 'systemctl is-active firewalld'
+t "its rules can be read by the owner and only changed with the password" 'as timeout 20 firewall-cmd --list-all | grep -q "services:" && as timeout 20 firewall-cmd --get-default-zone && as timeout 20 firewall-cmd --get-active-zones && ! as timeout 20 firewall-cmd --add-port=9999/tcp </dev/null && ! firewall-cmd --query-port=9999/tcp'
+t "nothing answers the home network by surprise" 'x=$(ss -H -tlnp | awk "{print \$4}" | grep -vE "^(127\.|\[::1\]|100\.|\[fd7a)|%lo"); echo "$x"; [ -z "$x" ]'
 t "locked keys can be opened here" 'python3 -I -c "from cryptography.hazmat.primitives.ciphers.aead import AESGCM"'
 t "the small AI's program starts on this processor" '/usr/libexec/stumf-os/llama-server --version 2>&1 | grep -q version'
 as env WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/1000 HOME=/home/stumf stumf-os record; sleep 6; as env WAYLAND_DISPLAY=wayland-0 HOME=/home/stumf stumf-os record; sleep 2
