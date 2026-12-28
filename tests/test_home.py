@@ -285,6 +285,35 @@ class AtHome(unittest.TestCase):
             self.assertEqual((home.kept(), (home.folder() / "on").exists()), ({}, False))
             self.assertIn(("tailscale", "logout"), [x.args for x in cmd.call_args_list])
 
+    def test_the_door_starts_again_with_a_new_program(self):
+        """It answers this laptop's own pages with his program, which it holds in memory (2026-12-27: Update Center said it wasn't there)."""
+        now, slept = ["", ""], []
+
+        def nap(s):
+            slept.append(s)
+            if s == 1:
+                self.kind.count and setattr(home.Door, "asking", max(0, home.Door.asking - 1))
+            if len(slept) > 50:
+                raise RuntimeError("it never started again")
+
+        def code():
+            now[0] = "b" * 40
+            return False                        # the look he asked for by hand brought it, not this one
+        home.Door.asking = 2                    # someone waits for an answer: that comes first
+        with mock.patch.object(home, "version", lambda: now[0]), mock.patch.object(home, "code", code), mock.patch.object(home.time, "sleep", nap), mock.patch.object(home, "sysd") as sysd:
+            home.follow()
+        self.assertEqual((slept, home.Door.asking), ([90, 1, 1], 0))
+        sysd.assert_called_once_with("--no-block", "restart", home.DOOR)
+
+    def test_a_question_counts_until_its_answer_and_the_live_stream_doesnt(self):
+        seen = []
+        self.kind.here = staticmethod(lambda h, *a: seen.append(home.Door.asking) or h.send_json({}) or True)
+        self.ask("GET", "/api/os/pc/settings")
+        self.ask("GET", "/api/events")
+        with mock.patch.object(home.Door, "answered", lambda h: seen.append(home.Door.asking) or h.send_json({})):
+            self.ask("POST", "/api/node/poll", {})                       # the helper waits there for work, all day
+        self.assertEqual((seen, home.Door.asking), ([1, 0], 0))
+
     def test_the_pc_he_lives_on_is_never_turned_into_a_visitor(self):
         f = Path(self.t.name) / "beelink.json"
         f.write_text(json.dumps({"user": "aj", "v3": True, "only": True}))

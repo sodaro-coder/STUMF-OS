@@ -346,14 +346,18 @@ def place(home: Path) -> str:
 
 
 def find_zone() -> int:
-    """Once the network is there, and only when his STUMF didn't name his time zone."""
-    if (read_json(INSTALL, {}) or {}).get("zone") or not is_live():
+    """Once the network is there, and only when nothing named his time zone yet: on the stick his STUMF's zip can, on an installed laptop the install or he
+    himself. No answer is a failure, so that it's asked again: the Wi-Fi is often joined long after the start (2026-12-27: his laptop stood on world time)."""
+    if (read_json(INSTALL, {}) or {}).get("zone"):
         return 0
-    z = network_zone()
-    if z:
+    now = os.path.realpath("/etc/localtime").split("/zoneinfo/", 1)[-1]
+    z = now if not is_live() and now not in ("UTC", "Etc/UTC", "Universal", "/etc/localtime") else network_zone()
+    if not z:
+        return 1
+    if z != now:
         run("timedatectl", "set-timezone", z)
-        write_json(INSTALL, {**(read_json(INSTALL, {}) or {}), "zone": z})
         note("live", f"The clock shows the time of {z.split('/')[-1].replace('_', ' ')}.", True)
+    write_json(INSTALL, {**(read_json(INSTALL, {}) or {}), "zone": z})      # once: a zone he picks later stays, world time too
     return 0
 
 

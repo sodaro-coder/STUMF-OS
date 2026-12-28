@@ -1,4 +1,5 @@
 """STUMF V3 on the stick: GitHub's own zip is unpacked, and anything else is left alone."""
+import json
 import os
 import tempfile
 import unittest
@@ -93,6 +94,26 @@ class Clock(unittest.TestCase):
                 self.assertAlmostEqual(live.local_clock(shown, shown + .5), real + .5, 3)
                 self.assertEqual(live.local_clock(shown, real), 0.0, "the system already knows better")
         time.tzset()
+
+    def test_the_time_zone_finds_itself_once_and_a_picked_one_stays(self):
+        """2026-12-27: his laptop stood on world time. It was offline when it looked, and it never looked again."""
+        with tempfile.TemporaryDirectory() as d:
+            f, link, ran = Path(d) / "install.json", ["UTC"], []
+
+            def run(*a, **_k):
+                ran.append(a[-1])
+                link[0] = a[-1]
+            with mock.patch.object(live, "INSTALL", f), mock.patch.object(live, "run", run), mock.patch.object(live, "note"), mock.patch.object(live, "is_live", return_value=False), \
+                    mock.patch.object(live, "read_json", lambda p, x=None: json.loads(Path(p).read_text()) if Path(p).exists() else x), \
+                    mock.patch.object(live.os.path, "realpath", lambda p: "/usr/share/zoneinfo/" + link[0]), mock.patch.object(live, "network_zone", return_value="") as net:
+                self.assertEqual(live.find_zone(), 1, "no answer yet: the system asks again")
+                net.return_value = "America/New_York"
+                self.assertEqual((live.find_zone(), ran), (0, ["America/New_York"]))
+                link[0] = "UTC"                                          # his own choice, later
+                self.assertEqual((live.find_zone(), len(ran)), (0, 1))
+                f.unlink()
+                link[0] = "Europe/Berlin"                                # picked before the first look
+                self.assertEqual((live.find_zone(), len(ran), json.loads(f.read_text())["zone"]), (0, 1, "Europe/Berlin"))
 
 
 if __name__ == "__main__":
