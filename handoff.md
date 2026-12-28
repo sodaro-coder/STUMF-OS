@@ -41,7 +41,7 @@ Nothing was published to `stable` in this round. The GitHub tests below were lef
 | `lab/` | the test machine: starts sticks and disks in QEMU with UEFI, runs a script inside, takes pictures |
 | `tests/` | quick tests with no virtual machine: `python3 -m unittest discover -s tests` |
 
-This repository is public while it's being tested: no keys, nothing personal, no STUMF V3 code. The full spec, its checklist and the compatibility map are in the private V3 repository under `docs/os/`.
+This repository stays public for now (his answer, 2026-12-27 20:08 ET): no keys, nothing personal, no STUMF V3 code. The full spec, its checklist and the compatibility map are in the private V3 repository under `docs/os/`.
 
 ## How it works, in short
 * Fedora 44's packages, their signatures checked. Everything lives in one folder, `stumfos/`, at the top of the existing btrfs file system: `sys/<version>` (one read-only system each), `var`, `boot/`, `state.json`. No partition is made or changed.
