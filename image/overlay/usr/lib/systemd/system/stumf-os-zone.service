@@ -1,12 +1,14 @@
 [Unit]
-Description=On a stick: the right time zone, once the network is there
-ConditionKernelCommandLine=rd.live.image
+Description=The right time zone, once the network is there, when nobody has picked one yet
+ConditionKernelCommandLine=|rd.live.image
+ConditionKernelCommandLine=|stumfos
 After=network-online.target stumf-os-live.service
 Wants=network-online.target
 [Service]
-Type=oneshot
+# not oneshot: the start of the PC never waits for an answer from the network
+Type=exec
 ExecStart=/usr/bin/stumf-os live-zone
 Restart=on-failure
-RestartSec=20
+RestartSec=60
 [Install]
 WantedBy=multi-user.target

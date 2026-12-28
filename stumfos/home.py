@@ -379,6 +379,8 @@ def window() -> int:
         on(at, cookie)
         tell(k="busy", t="Getting his desktop", s="The same version as on your PC at home. It takes a moment.")
         got = code()
+        if got:
+            sysd("restart", DOOR)                 # it was opened before his program was here, and answers this laptop's own pages with it (2026-12-27: "STUMF's program isn't on this laptop")
         desktop()
         tell(k="done", t=f"This laptop now shows your real STUMF, on {at['name']}. " + ("When you switch it off, nothing of him stays on the laptop or the stick." if is_live() else "It finds him again at every start, by itself."), v3=got or own_stumf(), port=port())
         return 0
@@ -607,6 +609,8 @@ class Door(BaseHTTPRequestHandler):
     at: Dict[str, Any] = {}
     cookie = ""
     here: Optional[Callable[..., Any]] = None     # answers what is about this laptop
+    asking = 0                                    # questions being answered right now, the live stream aside
+    count = threading.Lock()
 
     def log_message(self, *_a: Any) -> None:
         pass
@@ -651,6 +655,17 @@ class Door(BaseHTTPRequestHandler):
         return True
 
     def go(self) -> None:
+        if self.path.split("?")[0] == "/api/events":
+            return self.answered()
+        with Door.count:
+            Door.asking += 1
+        try:
+            self.answered()
+        finally:
+            with Door.count:
+                Door.asking -= 1
+
+    def answered(self) -> None:
         o = self.headers.get("Origin")
         n = int(self.headers.get("Content-Length") or 0)
         # only this laptop's own programs and STUMF's own pages: a website in the browser can't knock here
@@ -783,14 +798,30 @@ def serve() -> int:
     return 0
 
 
+def version() -> str:
+    try:
+        return (folder() / "version").read_text().strip()
+    except OSError:
+        return ""
+
+
 def follow() -> None:
-    """When STUMF at home was updated, his desktop here follows. The first look waits until the laptop is on the internet."""
+    """When STUMF at home was updated, his desktop here follows. The first look waits until the laptop is on the internet. This laptop's own pages are
+    answered by his program too, which this door has in memory: it starts again with the new one as soon as nobody is in the middle of a question."""
+    began = version()
     while True:
         time.sleep(90)
         try:
             had = (folder() / "STUMF.v2/stumf.py").is_file()
             if code() and not had:
                 desktop()
+            if version() not in ("", began):
+                for _ in range(600):
+                    if not Door.asking:
+                        break
+                    time.sleep(1)
+                sysd("--no-block", "restart", DOOR)
+                return
         except Exception as e:                    # the door stays open whatever this meets
             print(f"His program couldn't be renewed: {type(e).__name__}: {e}", file=sys.stderr)
         time.sleep(600)
