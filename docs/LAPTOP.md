@@ -11,14 +11,14 @@ You need the charger, the Wi-Fi password, and the stick. The PC your STUMF lives
    ```
    irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/stick.ps1 | iex
    ```
-2. Wait for the green **READY** or **GOOD**. The file on the stick is **STUMF-OS-A0BC.iso**.
+2. Wait for the green **READY** or **GOOD**. The file on the stick is **STUMF-OS-B79D.iso**.
 3. An older STUMF zip on the stick gets another name, so the laptop has no second STUMF: it shows the one from your PC at home.
 4. Right-click the stick, **Eject**, and wait until Windows says it can come out.
 
 ## 2. Start from the stick
 1. Plug in the charger and the stick.
 2. Hold **Shift** and press **Restart**. Pick **Use a device**, then the USB stick. (Or on an ASUS: press **Esc** again and again right after switching on.)
-3. In Ventoy: **STUMF-OS-A0BC.iso**, **Boot in normal mode**, then **Try STUMF OS**. If that stops with an error, start again and pick **Boot in grub2 mode**.
+3. In Ventoy: **STUMF-OS-B79D.iso**, **Boot in normal mode**, then **Try STUMF OS**. If that stops with an error, start again and pick **Boot in grub2 mode**.
 4. Join your Wi-Fi with the sign at the top right. Check the touchpad, the keyboard and the sound now: nothing has been changed yet.
 
 ## 3. Install it
@@ -28,7 +28,7 @@ You need the charger, the Wi-Fi password, and the stick. The PC your STUMF lives
 4. Read what goes. Type **ERASE** and press the button. This is the step that can't be undone.
 5. Leave the stick in and the charger on for about ten minutes, until it says it's done. Press **Restart now** and take the stick out.
 
-**If the window asks for your name and password twice** (the file STUMF-OS-A0BC does that, and then says nothing was changed), do the same in **Terminal**:
+**If the window asks for your name and password twice** (the older file STUMF-OS-A0BC does that, and then says nothing was changed), do the same in **Terminal**:
 type `sudo stumf-os install-pc`, then the number of the line that starts with "The only system", your name, a password (it isn't shown), and `ERASE`. Wait for **DONE**.
 
 If the power goes out in the middle, start from the stick and do step 3 again.
