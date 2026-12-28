@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import re
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -112,6 +113,56 @@ class Windows(unittest.TestCase):
         self.assertTrue(t.endswith("/last") and t.startswith("Pictures/R") and len(t) < len(n), t)
         self.assertEqual((b.accessibleName(), b.toolTip()), (n, n))
         self.assertEqual(self.ui.button("Tom & Jerry", lambda: None).text(), "Tom && Jerry")
+
+    TALK = """import json, sys
+def out(**d): print("\\x01" + json.dumps(d), flush=True)
+def ask(kind, **m):
+    out(k="ask", kind=kind, **m); a = json.loads(sys.stdin.readline() or '""'); out(k="say", t=f"heard {kind}: {'account' if isinstance(a, dict) else a}"); return a
+P = {"model": "Drive", "size": 1e11, "way": "alone", "holds": ["Windows 11"]}
+out(k="say", t="Looking at this PC's drives."); ask("place", list=[P]); ask("who", least=4); out(k="say", t="Drive (100 GB), account aj.")
+out(k="say", t="Everything on this drive goes for good.")
+if ask("wipe", place=P, name="aj", word="ERASE", tell=["On it now: Windows 11."]) != "ERASE": out(k="stop", t="Nothing was changed."); sys.exit(1)
+out(k="work", t="Installing STUMF OS"); [out(k="say", t=f"{i}/5 step") for i in range(1, 6)]; out(k="done", t="Take the stick out.")
+"""
+
+    def test_the_whole_install_goes_through_the_window(self):
+        """2026-12-27, the owner's laptop: what the installer said after the account came on a page without a line for it, so the last question was
+        never shown, the account was asked for again, and that second time was taken for a no."""
+        import time
+        from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton
+        x = self.ui.Setup([sys.executable, "-c", self.TALK])
+        x.show()
+
+        def page(want):
+            end = time.time() + 20
+            while x.pages.currentWidget().findChildren(QLabel)[0].text() != want and time.time() < end:
+                self.app.processEvents()
+                self.app.sendPostedEvents(None, 52)              # pages that are gone are really gone
+                time.sleep(.01)
+            w = x.pages.currentWidget()
+            self.assertEqual(w.findChildren(QLabel)[0].text(), want, x.said)
+            return w, {b.text(): b for b in w.findChildren(QPushButton)}, w.findChildren(QLineEdit)
+        _, b, _ = page("Where should STUMF OS go?")
+        b["Choose this"].click()
+        b["Choose this"].click()                                  # a second press isn't an answer to the next question
+        _, b, e = page("Who uses this PC?")
+        for f, t in zip(e, ("Aj", "good word", "good word")):
+            f.setText(t)
+        b["Go on"].click()
+        _, b, e = page("Last look")
+        self.assertFalse(b["Erase and install"].isEnabled())
+        e[0].setText("ERASE")
+        b["Erase and install"].click()
+        page("STUMF OS is on this PC")
+        self.assertEqual([s for s in x.said if s.startswith("heard")], ["heard place: 1", "heard who: account", "heard wipe: ERASE"])
+        self.assertIn("5/5 step", x.said)
+
+    def test_a_line_that_cant_be_shown_never_hides_the_next_question(self):
+        x = self.ui.Setup()
+        with mock.patch.object(x.p, "readAllStandardOutput", lambda: b'\x01{"k": "say", "t": "x"}\n\x01{"k": "ask", "kind": "who"}\n'), mock.patch.object(self.ui.traceback, "print_exc"):
+            real, x.got = x.got, lambda d: 1 / 0 if d["k"] == "say" else real(d)
+            x.read()
+        self.assertEqual(x.pages.currentWidget().findChildren(self.ui.QLabel)[0].text(), "Who uses this PC?")
 
     def test_the_two_ways_sound_different_to_a_screen_reader(self):
         from PySide6.QtWidgets import QPushButton

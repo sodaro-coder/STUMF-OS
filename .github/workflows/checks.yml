@@ -18,7 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {fetch-depth: 0}
-      - run: python3 -m unittest discover -s tests
+      - name: The screen toolkit, so that the windows are tried too
+        run: lab/need.sh libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 && python3 -m venv --system-site-packages /tmp/qt && /tmp/qt/bin/pip -q install PySide6-Essentials==6.12.1
+      - run: /tmp/qt/bin/python -m unittest discover -s tests
       - name: Making room, on a real small drive
         run: sudo modprobe btrfs; lab/need.sh btrfs-progs restic; sudo python3 -m unittest tests.disk_space tests.disk_copy
       - name: Every script reads well

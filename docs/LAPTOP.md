@@ -28,6 +28,9 @@ You need the charger, the Wi-Fi password, and the stick. The PC your STUMF lives
 4. Read what goes. Type **ERASE** and press the button. This is the step that can't be undone.
 5. Leave the stick in and the charger on for about ten minutes, until it says it's done. Press **Restart now** and take the stick out.
 
+**If the window asks for your name and password twice** (the file STUMF-OS-A0BC does that, and then says nothing was changed), do the same in **Terminal**:
+type `sudo stumf-os install-pc`, then the number of the line that starts with "The only system", your name, a password (it isn't shown), and `ERASE`. Wait for **DONE**.
+
 If the power goes out in the middle, start from the stick and do step 3 again.
 
 ## 4. The first start

@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import traceback
 from typing import Any, Callable, Dict, List, Optional
 
 sys.path.append("/usr/lib/stumf-os/qt")                       # the screen toolkit STUMF OS carries (image/build.sh)
@@ -87,6 +88,8 @@ class Setup(QWidget):
         self.said: List[str] = []
         self.buf = b""
         self.way, self.working, self.ended = "", False, False
+        self.now: Optional[QLabel] = None                    # the line under "Looking at this PC" that says what is being done: only while that page is shown
+        self.asked = False
         self.keep: List[str] = []
         self.off: List[str] = []
         self.lines: List[Dict[str, Any]] = []
@@ -109,20 +112,24 @@ class Setup(QWidget):
         while b"\n" in self.buf:
             ln, self.buf = self.buf.split(b"\n", 1)
             t = ln.decode("utf-8", "replace")
+            d: Any = {"k": "say", "t": t}
             if t.startswith("\x01"):
                 try:
-                    self.got(json.loads(t[1:]))
-                    continue
+                    d = json.loads(t[1:])
                 except ValueError:
                     pass
-            self.got({"k": "say", "t": t})
+            self.asked = self.asked or d.get("k") == "ask"
+            try:
+                self.got(d)
+            except Exception:                                # one line that can't be shown must never hide the question that comes after it
+                traceback.print_exc()
 
     def got(self, d: Dict[str, Any]) -> None:
         k = d.get("k")
         if k == "say":
             L = [x.strip() for x in str(d.get("t") or "").splitlines() if x.strip()]
             self.said += L
-            if L and hasattr(self, "now") and (self.working or len(L[-1]) < 90):
+            if L and self.now is not None and (self.working or len(L[-1]) < 90):
                 self.now.setText(L[-1])
         elif k == "ask":
             {"way": self.choose, "erase": self.review, "install": self.beside, "lock": self.lock, "saved": self.saved, "failed": self.failed, "damaged": self.damaged, "place": self.place, "who": self.who, "wipe": self.wipe}.get(str(d.get("kind")), self.other)(d)
@@ -135,6 +142,10 @@ class Setup(QWidget):
             self.end(k == "done", str(d.get("t") or ""), str(d.get("title") or ""))
 
     def answer(self, a: Any) -> None:
+        """One answer for one question: a second press on the same button would be taken for the answer to the next one."""
+        if not self.asked:
+            return
+        self.asked = False
         self.p.write((json.dumps(a) + "\n").encode())
 
     def over(self, code: int, *_a: Any) -> None:
@@ -143,6 +154,7 @@ class Setup(QWidget):
 
     # ---- pages --------------------------------------------------------------------------------------------------------------------------------------
     def page(self, *parts: Any, title: str = "", sub: str = "") -> QWidget:
+        self.now = None                                      # it goes with the page it was on
         w = QWidget()
         v = QVBoxLayout(w)
         v.setContentsMargins(0, 0, 0, 0)
@@ -178,9 +190,10 @@ class Setup(QWidget):
         bar.setRange(0, 0)
         bar.setTextVisible(False)
         bar.setAccessibleName(title)
-        self.now = label("", "dim")
+        now = label("", "dim")
         stop = [] if self.working else [button("Stop", self.close)]
-        self.page(None, bar, self.now, None, self.row(*stop), title=title, sub=sub)
+        self.page(None, bar, now, None, self.row(*stop), title=title, sub=sub)
+        self.now = now
 
     def choose(self, d: Dict[str, Any]) -> None:
         pc = d.get("pc") or {}
@@ -480,6 +493,7 @@ class Setup(QWidget):
             one.clear()
             two.clear()
             self.answer(a)
+            self.wait("Getting the last look ready", "Nothing is changed yet.")
         self.page(name, one, two, see, says, None, self.row(button("Stop", self.close), go), title="Who uses this PC?",
                   sub="You log in with this when the PC starts, and type it before anything big is changed. It stays on this PC.")
         fresh()
