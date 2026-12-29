@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Ask this PC
+Comment=An AI that runs on this PC itself: nothing you write leaves it
+Exec=stumf-os chat
+Icon=user-available
+Terminal=false
+StartupWMClass=stumf-ask-pc
+Categories=Utility;
+Keywords=ai;chat;assistant;question;
