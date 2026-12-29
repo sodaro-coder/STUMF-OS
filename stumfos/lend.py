@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 
 from .common import INSTALL, LIB, Stop, charger, memory, read_json, run, temperature, write_json, write_text
+from .live import is_live
 
 VAR = Path(os.environ.get("STUMFOS_LEND_VAR", "/var/lib/stumf-lend"))      # lasting: who gets the power, this PC's key, the AI's file
 RUN = Path(os.environ.get("STUMFOS_LEND_RUN", "/run/stumf-lend"))          # in memory only
@@ -564,6 +565,14 @@ class Lend:
                 write_json(VAR / "paired.json", self.pair_, 0o600)
         return ok
 
+    def often(self, q: Deque[float], t: float, most: int) -> bool:
+        with self.lock:
+            while q and t - q[0] > 60:
+                q.popleft()
+            if len(q) <= most:
+                q.append(t)
+            return len(q) > most
+
     # ---- the share
     def paused(self) -> bool:
         p = self.pause
@@ -890,20 +899,13 @@ class Door(BaseHTTPRequestHandler):
         L, h, t = self.server.lend, self.headers, time.monotonic()
         if h.get("Origin") or h.get("Referer") or h.get("Cookie") or h.get("Sec-Fetch-Site") or not re.fullmatch(r"(127\.0\.0\.1|localhost)(:\d+)?", h.get("Host") or ""):
             return self.say(403, {"ok": False, "why": "not for web pages"})
-        with L.lock:
-            for q in (L.hits, L.wrong):
-                while q and t - q[0] > 60:
-                    q.popleft()
-            L.hits.append(t)
-            if len(L.hits) > 240:
-                return self.say(429, {"ok": False, "why": "too often"})
         want = {"/pair": "POST", "/ask": "POST", "/bye": "POST", "/state": "GET"}.get(self.path)
         if want != self.command:
             return self.say(404, {"ok": False, "why": "nothing here"})
         if self.path != "/pair" and not L.knows(h.get("Authorization") or ""):
-            with L.lock:
-                L.wrong.append(t)
-            return self.say(429 if len(L.wrong) > 30 else 401, {"ok": False, "why": "not let in"})
+            return self.say(429 if L.often(L.wrong, t, 30) else 401, {"ok": False, "why": "not let in"})
+        if L.often(L.hits, t, 240):                               # counted only for who knows the password, so nobody else's noise locks that one out
+            return self.say(429, {"ok": False, "why": "too often"})
         try:
             d = self.body() if want == "POST" else {}
         except (ValueError, RecursionError):
@@ -1026,7 +1028,7 @@ def get(brain: str = "stumfos.brain") -> int:
             ai = importlib.import_module(brain)
             _, d, _s = _device()
             ram = int(d.get("ram_mb") or memory()["total"])
-            m = ai.pick(d, ram * (100 - PART) // 100)
+            m = ai.pick(d, ram * (100 - PART // (2 if is_live() else 1)) // 100)       # started from a stick, its file is in memory too
             if not m:
                 note(state="none", why="No AI fits into 30% of this PC's memory.")
                 break
@@ -1069,6 +1071,9 @@ def main(a: List[str] = ()) -> Any:      # type: ignore[assignment]
     do, more = (a[0] if a else "state"), list(a[1:])
     if do in ("serve", "here", "get"):
         return {"serve": serve, "here": here, "get": get}[do]()
+    if do == "window":
+        from .lend_ui import main as window
+        return window()
     if do == "worker":
         return worker(more[0], more[1] if len(more) > 1 else "")
     if do not in ("state", "code", "pause", "resume", "stop"):

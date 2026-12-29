@@ -41,5 +41,6 @@ RestrictRealtime=yes
 LockPersonality=yes
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
-# what it's asked must not end up in a file through a crash
+# what it's asked must not end up on the drive, neither through a crash nor because memory is short
 LimitCORE=0
+MemorySwapMax=0

@@ -223,6 +223,8 @@ class TheDoor(PC):
     def test_too_often(self):
         got = {self.web("GET", "/state", Authorization="Bearer x")[0] for _ in range(35)}
         self.assertEqual(got, {401, 429})
+        for _ in range(230):
+            self.web("GET", "/state")
         self.assertEqual(self.web("GET", "/state", **self.h)[0], 200)        # somebody else's noise doesn't lock out the right one
         self.assertIn(429, {self.web("GET", "/state", **self.h)[0] for _ in range(240)})
 
