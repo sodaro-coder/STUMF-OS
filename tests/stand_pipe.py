@@ -10,7 +10,8 @@ import threading
 import time
 from pathlib import Path
 
-a = dict(zip(sys.argv[2::2], sys.argv[3::2]))
+more = [x for x in sys.argv[2:] if x != "--relay-only"]                  # here everything goes over this computer anyway
+a = dict(zip(more[::2], more[1::2]))
 me = hashlib.sha256(Path(a["--key"]).read_bytes()).hexdigest()
 F = Path(os.environ.get("STUMF_PIPE_TEST_FOLDER", "/tmp"))
 
@@ -26,6 +27,10 @@ def pour(x, y):
         y.shutdown(socket.SHUT_WR)
     except OSError:
         for s in (x, y):
+            try:
+                s.shutdown(socket.SHUT_RDWR)                                # also for the other thread, which waits at it
+            except OSError:
+                pass
             s.close()
 
 
@@ -47,8 +52,14 @@ def came(c):
         h, p = a["--to"].split(":")
         both(c, socket.create_connection((h, int(p))))
     else:
+        to = a.get("--id") or ""
+        while not a.get("--id") and not to.endswith("\n"):                 # without --id a connection says first which PC it wants
+            b = c.recv(1)
+            if not b or len(to) > 64:
+                return c.close()
+            to += b.decode("latin-1")
         try:
-            s = socket.create_connection(("127.0.0.1", int((F / a["--id"]).read_text())), 5)
+            s = socket.create_connection(("127.0.0.1", int((F / to.strip()).read_text())), 5)
         except (OSError, ValueError):
             return c.close()
         s.settimeout(None)
