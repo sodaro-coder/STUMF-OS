@@ -62,9 +62,44 @@ Pairing by a code of 12 signs (Crockford base 32, shown as XXXX-XXXX-XXXX, good 
 Then the guest listens with its lasting key and `--allow` that dialer only. Every later request carries `Authorization: Bearer <token>`.
 Guest's server on 127.0.0.1 (JSON, at most 200 KB): `GET /state` -> `{v, name, tier, cores, ram_mb, gpu, ai: brain.state(), share: {percent, why: "idle"|"in use"|"paused"|"battery"|"hot"|"memory"|"off"}, done: {jobs, secs}}`;
 `POST /ask {"id", "messages", "max_tokens" (<= 1500), "schema"?}` -> `{"ok": true, "text", "tokens", "secs", "model"}` or `{"ok": false, "why"}`; one job at a time; `POST /bye` ends the pairing from the other side.
-**Share:** 100% while nobody is at the PC (no key or mouse for 5 minutes, no sound or film playing, no full-screen program), 30% while somebody is: processor by the unit's `CPUQuota` (30% of all cores) at the lowest weight, graphics chip by working 30% of the time (a pause of 7/3 of each piece), memory at
-most 30% of the RAM (a smaller model or none when the big one doesn't fit). 0 when paused, on battery, too warm, or memory runs short. `state()/pause(hours|"start"|"always")/resume()` for the bar and the first start.
+**Share:** 100% while nobody is at the PC (no key or mouse for 5 minutes, no sound or film playing, no full-screen program), 30% while somebody is: processor by a limit of 30% of all cores, with a weight that also gives it those 30% while the PC's own programs want everything, graphics chip by working 30% of the time (by the
+kernel's own count of its time), memory at most 30% of the RAM (a smaller model or none when the big one doesn't fit). 0 when paused, on battery, too warm, or memory runs short. `state()/pause(hours|"start"|"always")/resume()` for the bar and the first start.
 
 ### STUMF V3 (part D, private repository)
 Several PCs in `workshare` and on the page "Devices" (was "Laptop"); add a guest PC by its code there or in chat; `core/guests.py` dials with `stumf-pipe` (from the system, else fetched once from this repository's release, pinned) and is an AI
 provider for public text only; kind "ai" for the owner's own devices, over their Tailscale pairing, which may also hold private text and goes to `stumf-brain` on that device.
+
+## How lent power runs (part C, as built)
+* An account `stumf-lend` that is nobody's: not root, no password, no home folder, `ProtectHome=yes`. So it goes on behind the lock screen, at the sign-in screen and whoever signs in. `stumf-lend.socket` starts
+  `stumf-lend.service` at the first question from the desktop, `stumf-lend.path` at the start of a PC that is paired; with nothing to do the service ends after two minutes.
+* Only `stumf-lend-pipe.service` (stumf-pipe) and `stumf-lend-get.service` (the AI's file, then it ends) have a network. The service itself and the AI in it reach 127.0.0.1 only (`IPAddressDeny=any`).
+* **Share:** the service owns its own cgroup (`Delegate=cpu memory`) and keeps the AI in a corner of it, `work`: `cpu.max`, `memory.max`, `cgroup.freeze`, `cgroup.kill`. No administrator and no systemd call is needed for a change. For the graphics
+  chip the corner sleeps and wakes by what the kernel counts as its time on the chip (`drm-engine-*`), or by the clock where the driver doesn't count. The slice's weight (86 beside 100 for the PC's programs and 100 for its services) is what
+  makes 30% true also on a busy PC: with the lowest weight it would be about 1% then.
+* **Somebody is there:** `stumf-lend-here.service` in the session tells it, over a line that stays open, for how long nobody touched the PC (the mark of `session/idle`), and whether something is full-screen or sounds. A session that says nothing counts as somebody.
+* **For part A:** `lend.state()` (`paired, who, percent, why, text, pause, until, ai`), `pause(1|"start"|"always")`, `resume()`, `stop()`, `code()`; `lend_ui.page(parent, done)`. Everybody signed in at the PC may use them, no password. Nothing runs while nothing is lent.
+* **For part B:** the service runs `stumfos.brain` in a process of its own as `stumf-lend`, with no session and no `systemctl --user`: `STUMF_BRAIN_PLAIN=1` (its program is a plain child), `STUMF_BRAIN_DIR` (not on a stick) and `XDG_RUNTIME_DIR` say where.
+  It calls `state()`, `ask(messages, max_tokens, schema, share)`, `share(percent)`, `stop()`; the get unit calls `ready(progress)` with `progress(name, percent)`. No question or answer may be written anywhere, also not by the AI's program (its log off), and a
+  `Stop`'s words are sent to the other PC, so none may hold a piece of a question. When `share(30)` says it's too big, the job ends with `in use` and the next one starts the smaller one.
+* **For part D:** `stumfos/lend_client.py`, copied unchanged.
+* `stumf-pipe` is one file of 5.6 MB for any 64-bit PC, uses 5 MB of memory, and is published by hand from "Lent power" (`.github/workflows/pipe.yml`).
+
+## What was checked
+Who could want what, and what stops it:
+
+| Who | What they could try | What stops it |
+|---|---|---|
+| Somebody who sees the code (over a shoulder, on a picture) | pair before the owner does | it works once, for 30 minutes; the screen shows the name of who came, and End. They'd get computing power, nothing of the PC. The name is what they typed: whoever sits there has to know it |
+| The same, the other way round | pretend to be the PC that lends | the owner's STUMF would be paired with a stranger's PC, which is no more than a guest PC is anyway: public text only |
+| Somebody who knows the id (the lookup service, a relay) | connect, or guess the code from it | with `--allow` every other key is turned away before a byte; before pairing they need the secret from the code: 60 bits, 32 MB and a tenth of a second a guess, five tries at the door |
+| The relay and the lookup (n0's public ones) | read along, change something | encrypted end to end between the two keys. They see that two ids talk, when, how much, and both internet addresses |
+| Whoever owns the guest PC | read what it's asked, answer nonsense, find the owner | they can read and forge, so: public text only, and every answer is a stranger's text. Nothing is written down. A direct connection shows both sides the other's internet address, as any website sees it; it isn't stored |
+| A web page in the guest's browser | ask 127.0.0.1 | needs the password; anything with Origin, Referer, Cookie or another Host is refused; only JSON; no word that lets a page read an answer |
+| Another account or program on the guest PC | use the power, read answers, switch it off | the password (only its fingerprint is on the PC); keys and pairing are readable by `stumf-lend` alone. Whoever is signed in may pause, end or start sharing: that's meant so. They could use up a code with five wrong tries: a new one takes a press |
+| The owner's STUMF, taken over by somebody | get into the guest PC | one door with four words, strict JSON, at most 200 KB, one job at a time, 15 minutes; behind it an account that can't write, can't see a home folder and has no internet. What's left is a fault in the AI's own program |
+| Somebody who recorded an earlier pairing | play it again | encrypted, a nonce in every signature, the code is used up, a new key for each pairing |
+
+* Tried here, on one computer: pairing, asking, breaking the line, a hard end, other keys, wrong and repeated codes, web pages' requests, sizes, pausing in the middle of an answer (under 2 seconds), through the real `stumf-pipe` without the internet
+  (`tests/test_lend.py`, `tests/test_pipe.py`). A worker that wanted all 4 processors got 99% of them with nobody there and 30.2% with somebody, by the way that needs no cgroup.
+* Tried by GitHub once "Lent power" has run, not before: the real units, account and cgroup limits (`lab/lend_share.sh`), the way over the internet between two computers with only a code, and with every direct way closed (`lab/lend_net.py`).
+* Not tried yet: a real guest PC. A graphics chip under the limit (only a made-up one), SELinux with these units, sleep and waking up, a laptop's battery. The graphics chip's own memory isn't limited, only its time.

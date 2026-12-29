@@ -1,0 +1,8 @@
+# Lent power (stumfos/lend.py): where the desktop of whoever is at this PC asks how it stands, pauses it, or gets a code. Nothing runs until it's asked.
+[Unit]
+Description=Lent power: asked and paused from here
+[Socket]
+ListenStream=/run/stumf-lend.sock
+SocketMode=0666
+[Install]
+WantedBy=sockets.target

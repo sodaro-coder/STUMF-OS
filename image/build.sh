@@ -32,6 +32,11 @@ any="${LLM_ANY:-$out/llm-any}"; "$here/image/llm.sh" "$any" any >"$out/llm-any.l
 mkdir -p "$root/usr/libexec/stumf-os/llm"; install -m 0755 "$any"/any/llama-server "$any"/any/*.so* "$root/usr/libexec/stumf-os/llm/"
 install -D -m 0644 "$llm/LICENSE.llama.cpp" "$root/usr/share/licenses/stumf-os/LICENSE.llama.cpp"
 
+step "stumf-pipe: the encrypted way of a PC that lends its power"
+pipe="${PIPE:-$out/pipe}"; "$here/image/pipe.sh" "$pipe" >"$out/pipe.log" 2>&1 || { tail -30 "$out/pipe.log"; exit 1; }
+install -D -m 0755 "$pipe/stumf-pipe" "$root/usr/lib/stumf-os/bin/stumf-pipe"
+install -m 0644 "$pipe/LICENSES.pipe.gz" "$root/usr/share/licenses/stumf-os/"
+
 step "DrabScan: what fills a drive, as a ring, and files by name (MIT)"
 drab="${DRAB:-$out/drab}"; "$here/image/drabscan.sh" "$drab" >"$out/drabscan.log" 2>&1 || { tail -30 "$out/drabscan.log"; exit 1; }
 install -m 0755 "$drab/drabscan" "$drab/drabscan-window" "$root/usr/bin/"

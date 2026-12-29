@@ -8,6 +8,9 @@ on:
       only:
         description: "Only these, as a JSON list, for example [\"minicpm5-1b\"] (empty: all that fit)"
         default: ""
+  push:
+    branches: [devices]
+    paths: ["lab/brains/**", ".github/workflows/brains.yml"]
 permissions:
   contents: read
 concurrency:

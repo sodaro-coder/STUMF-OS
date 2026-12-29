@@ -1,0 +1,36 @@
+[Unit]
+Description=Lent power: brings this PC the AI it works with, once
+BindsTo=stumf-lend.service
+After=stumf-lend.service
+StartLimitIntervalSec=0
+[Service]
+Type=exec
+User=stumf-lend
+Slice=stumflend.slice
+ExecStart=/usr/bin/stumf-os lend get
+ReadWritePaths=/var/lib/stumf-lend /run/stumf-lend
+InaccessiblePaths=-/var/lib/stumf-lend/paired.json -/var/lib/stumf-lend/key -/run/stumf-lend.sock
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# it also tries how fast the AI is here, on the graphics card if there's one
+SupplementaryGroups=render video
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+OOMPolicy=stop
+OOMScoreAdjust=900
+MemorySwapMax=0
+Nice=15
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0022

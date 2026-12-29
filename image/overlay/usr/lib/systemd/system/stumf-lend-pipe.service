@@ -1,0 +1,43 @@
+# The only part of lent power with a network. It opens no port: both PCs look each other up by their keys, and it hands on to one port of 127.0.0.1 only.
+[Unit]
+Description=Lent power: the encrypted way to the one PC that was let in
+BindsTo=stumf-lend.service
+After=stumf-lend.service
+ConditionPathExists=/run/stumf-lend/pipe.env
+StartLimitIntervalSec=0
+[Service]
+Type=exec
+User=stumf-lend
+Slice=stumflend.slice
+EnvironmentFile=/run/stumf-lend/pipe.env
+ExecStart=/usr/lib/stumf-os/bin/stumf-pipe $WORDS
+StandardOutput=null
+StandardError=truncate:/run/stumf-lend/pipe.txt
+# it is told to end when it should start again with other words
+Restart=always
+RestartSec=300ms
+TimeoutStopSec=5
+MemoryMax=200M
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+InaccessiblePaths=-/var/lib/stumf-lend/paired.json -/run/stumf-lend.sock
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+LimitCORE=0

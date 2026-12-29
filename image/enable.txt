@@ -23,3 +23,5 @@ stumf-os-live.service
 stumf-os-zone.service
 stumf-os-hardware.timer
 stumf-os-hardware-answers.path
+stumf-lend.socket
+stumf-lend.path
