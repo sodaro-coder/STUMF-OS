@@ -1,0 +1,95 @@
+# stumf-pipe, the encrypted way between a PC that lends its power and the STUMF that uses it: builds it, tries it and everything around it for real.
+# Started by hand with a name, it's also published as a release of that name, with its checksum: STUMF V3 fetches it from there, pinned.
+name: Lent power
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish it under this name (for example pipe-1.0.0). Empty: only build and try it"
+        default: ""
+  push:
+    branches: [main]
+    paths: ["pipe/**", "image/pipe.sh", "stumfos/lend*.py", "lab/lend_*", "tests/*lend*", "tests/stand_*", "image/overlay/usr/lib/systemd/**/stumf-lend*", ".github/workflows/pipe.yml"]
+  pull_request:
+    paths: ["pipe/**", "image/pipe.sh", "stumfos/lend*.py", "lab/lend_*", "tests/*lend*", "tests/stand_*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build it and try it on one PC
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: /tmp/pipe
+          key: pipe-${{ hashFiles('pipe/**', 'image/pipe.sh') }}
+      - name: Build inside Fedora, as for the image
+        run: |
+          mkdir -p /tmp/pipe; [ -x /tmp/pipe/stumf-pipe ] || podman run --rm -v "$PWD:/src:ro" -v /tmp/pipe:/out registry.fedoraproject.org/fedora:44 /src/image/pipe.sh /out
+          cat /tmp/pipe/stumf-pipe.sha256; stat -c '%s bytes' /tmp/pipe/stumf-pipe
+      - run: STUMF_PIPE=/tmp/pipe/stumf-pipe python3 -W ignore -m unittest -v tests.test_pipe tests.test_lend
+      - uses: actions/upload-artifact@v7
+        with:
+          name: stumf-pipe
+          path: /tmp/pipe
+          retention-days: 14
+  share:
+    name: Its real units, account and limits
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: stumf-pipe, path: /tmp/pipe}
+      - run: chmod 755 /tmp/pipe/stumf-pipe; sudo lab/lend_share.sh /tmp/pipe/stumf-pipe
+  relay:
+    name: Over the internet with every direct way closed
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: stumf-pipe, path: /tmp/pipe}
+      - run: |
+          chmod 755 /tmp/pipe/stumf-pipe
+          for f in iptables ip6tables; do sudo $f -I OUTPUT -p udp ! --dport 53 -j DROP; done      # as behind a strict office or school network
+          STUMF_PIPE=/tmp/pipe/stumf-pipe python3 -W ignore lab/lend_net.py both | tee /tmp/out; test "${PIPESTATUS[0]}" = 0; grep -q 'connected through a relay' /tmp/out
+  internet:
+    name: Between two computers that know only a code (${{ matrix.side }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: {side: [guest, owner]}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: stumf-pipe, path: /tmp/pipe}
+      - run: |
+          chmod 755 /tmp/pipe/stumf-pipe
+          # both sides work out the same throwaway code from this run's number; a real one is random
+          code="$(printf '%s' "stumf ${{ github.run_id }} ${{ github.run_attempt }}" | sha256sum | cut -c1-12 | tr a-z A-Z)"
+          STUMF_PIPE=/tmp/pipe/stumf-pipe python3 -W ignore lab/lend_net.py ${{ matrix.side }} "$code"
+  publish:
+    name: Publish it
+    needs: [build, share, relay, internet]
+    if: github.event_name == 'workflow_dispatch' && inputs.release != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: stumf-pipe, path: /tmp/pipe}
+      - env: {GH_TOKEN: "${{ github.token }}", NAME: "${{ inputs.release }}"}
+        run: |
+          [[ "$NAME" =~ ^pipe-[0-9A-Za-z.-]{1,40}$ ]] || { echo "the name has to begin with pipe-"; exit 1; }
+          cd /tmp/pipe && sha256sum -c stumf-pipe.sha256
+          printf '%s\n' "The encrypted way between a PC that lends its power and the STUMF that uses it (docs/DEVICES.md). One file for any 64-bit PC with Linux." "" "SHA256: $(cut -c1-64 stumf-pipe.sha256)" "" "Built from ${GITHUB_SHA}." >/tmp/n
+          # on `lab`, because GitHub lets no workflow put a tag on a commit that changes workflow files; the title says which commit it is
+          gh release create "$NAME" --repo "$GITHUB_REPOSITORY" --target lab --latest=false --title "stumf-pipe ${NAME#pipe-} (${GITHUB_SHA:0:8})" --notes-file /tmp/n stumf-pipe stumf-pipe.sha256 LICENSES.pipe.gz

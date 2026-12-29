@@ -665,7 +665,7 @@ class Lend:
         x = self.pair_
         text = f"Sharing {p}% with {x['who']}. {PLAIN[why]}" if x and p else f"Sharing with {x['who']}: {PLAIN[why][0].lower()}{PLAIN[why][1:]}" if x else PLAIN["off"]
         return {"on": True, "paired": bool(x), "who": x.get("who", ""), "since": x.get("since"), "percent": p, "why": why, "text": text, "until": self.pause.get("until"), "pause": self.pause.get("for", ""),
-                "code_left": self.left(), "said": self.said, "pipe": self.pipe.says(), "ai": self.ai_now() if x else {"state": "none"}, "done": self.done, "came": bool(x.get("came"))}
+                "code_left": self.left(), "said": self.said, "pipe": self.pipe.says() if x or self.code else "", "ai": self.ai_now() if x else {"state": "none"}, "done": self.done, "came": bool(x.get("came"))}
 
     def rest(self, how: Any) -> None:
         if how == "start":
