@@ -530,19 +530,21 @@ def helper() -> int:
 
 # ---- words from outside --------------------------------------------------------------------------------------------------------------------------------
 def tell(d: Dict[str, Any], seconds: float = 30) -> Dict[str, Any]:
-    f = now() / "ask" / (os.urandom(6).hex() + ".json")
-    end = time.monotonic() + seconds
-    while not f.parent.is_dir() and time.monotonic() < end:
-        time.sleep(.2)
-    core.save(f, d, True)
-    while time.monotonic() < end:
-        r = core.load(f.with_suffix(".out"))
-        if r:
-            core.gone(f.with_suffix(".out"))
-            return r
-        time.sleep(.1)
-    core.gone(f)
-    return {"ok": False, "error": "STUMF Power didn't start. The file log.txt in its folder says more."}
+    """Asks the running one. It clears that folder when it starts, so a question that's gone without an answer is asked again."""
+    f, end = now() / "ask" / (os.urandom(6).hex() + ".json"), time.monotonic() + seconds
+    out = f.with_suffix(".out")
+    asked = 0.0
+    try:
+        while time.monotonic() < end:
+            r = core.load(out)
+            if r:
+                return r
+            if f.parent.is_dir() and not f.exists() and time.monotonic() - asked > 3 and core.try_save(f, d, True):
+                asked = time.monotonic()
+            time.sleep(.1)
+        return {"ok": False, "error": "STUMF Power didn't start. The file log.txt in its folder says more."}
+    finally:
+        core.gone(f, out)
 
 
 def put(line: str) -> int:
