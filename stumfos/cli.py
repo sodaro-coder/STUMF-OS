@@ -22,9 +22,9 @@ HELP = """stumf-os COMMAND
   eyes [off|on]         stop STUMF from looking at the screen, or let him again (Super+W does both)
   health | bench | security      check, measure, look at the locks
   tune [NAME]           PC Doctor's presets: work, gaming, ai, max, normal
-  device                what is in this PC and what it's for: `device guest` makes it a plain Linux for somebody else that lends its power
+  device                what is in this PC and what it's for: `device guest` makes it a plain Linux for somebody else that shares its power
   brain [state|get|ask WORDS|stop|remove]     this PC's own AI: how it is, get it, ask it something, unload it, take it off
-  lend [state]          this PC's power for somebody's STUMF: how much right now and who gets it; code, pause [HOURS|start|always], resume, stop
+  lend [state]          this PC's power for somebody's STUMF: how much right now and who gets it; link WORD (your STUMF shows it), pause [HOURS|start], resume, stop
   hardware              does everything in this PC work? sound, microphone, Wi-Fi, heat, drives; writes a report
   fedora                restart into the old Fedora once
   space look            what is on the drive that STUMF doesn't use, and how much room it takes (removing it is in Settings, Storage)
@@ -151,9 +151,10 @@ def stop_stumf(_a: List[str]) -> int:
     from .daemon import ask
     if device.state()["mode"] == "guest":                    # there is no STUMF here: what can be stopped is the lending
         from . import power
-        t = power.pause("start")
-        subprocess.run(["notify-send", "-a", "STUMF OS", "Sharing power", t])
-        print(t)
+        t = power.pause("start")                             # "" when it worked: the icon shows it, and nothing else says so
+        if t:
+            subprocess.run(["notify-send", "-a", "STUMF OS", "Sharing power", t])
+        print(t or power.now()["short"])
         return 0
     ask("stop", timeout=15)
     subprocess.run(["pkill", "-x", "ydotool"])

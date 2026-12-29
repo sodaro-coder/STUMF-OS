@@ -12,10 +12,12 @@ t() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; bad=$((bad+1)); fi
 mkdir -p /etc/systemd/system/stumf-lend.service.d
 cp "$here/tests/stand_brain.py" /usr/lib/stumf-os/stumfos/brain.py; chmod -R a+rX /usr/lib/stumf-os
 printf '[Service]\nEnvironment=STUMF_LEND_TEST_HAS=1\n' >/etc/systemd/system/stumf-lend.service.d/test.conf
+install -d /var/lib/stumf-os; [ -e /var/lib/stumf-os/device.json ] || { mine=1; echo '{"mode": "guest", "name": "STUMF OS PC 01234567", "id": "01234567"}' >/var/lib/stumf-os/device.json; }
 systemctl daemon-reload; systemctl start stumf-lend.socket stumf-lend.path
-trap 'systemctl stop lend-hog 2>/dev/null; rm -f /run/systemd/sessions/lendtest /usr/lib/stumf-os/stumfos/brain.py; rm -rf /etc/systemd/system/stumf-lend.service.d; stumf-os lend stop' EXIT
-code="$(stumf-os lend code | head -1)"; echo "code ${code:0:4}-…"
-t "a code comes from the service, which runs as its own account" '[ ${#code} = 14 ] && [ "$(stat -c %U /proc/$(systemctl show -P MainPID stumf-lend)/)" = stumf-lend ]'
+trap 'systemctl stop lend-hog 2>/dev/null; rm -f /run/systemd/sessions/lendtest /usr/lib/stumf-os/stumfos/brain.py; rm -rf /etc/systemd/system/stumf-lend.service.d; stumf-os lend stop; [ -z "${mine:-}" ] || rm -f /var/lib/stumf-os/device.json' EXIT
+word="$(cd "$here" && python3 -c 'from stumfos import lend_core; print(lend_core.new_word())')"; said="$(stumf-os lend link "$word")"; echo "$said"
+t "it waits for its STUMF, in a service that runs as its own account" 'grep -q "^Waiting for" <<<"$said" && [ "$(stat -c %U /proc/$(systemctl show -P MainPID stumf-lend)/)" = stumf-lend ]'
+t "the number of its board is only for that account" '[ "$(stat -c "%U %a" /run/stumf-lend/board)" = "stumf-lend 600" ]'
 w="$(mktemp -d)"
 cat >"$w/own.py" <<'P'
 import json, os, sys, threading, time
@@ -27,7 +29,11 @@ def t(what, ok, more=""):
     global bad
     bad += not ok
     print("PASS" if ok else "FAIL", what, f"  ({more})" if more else "", flush=True)
-dev = C.pair(sys.argv[2], "Test", sys.argv[3], sys.argv[4], wait=120)
+end, dev = time.monotonic() + 300, None
+while not dev and time.monotonic() < end:
+    dev = C.visit_desk(sys.argv[2], "Test", sys.argv[3], sys.argv[4])
+t("somebody was at the desk", dev)
+while not C.state(dev)["ok"] and time.monotonic() < end: time.sleep(1)
 t("paired through the real units", C.state(dev)["ok"], json.dumps(lend.state())[:400])
 p = json.loads(C.ask(dev, q(probe=1), 10).get("text") or "{}")
 t("the AI's corner: not root, no internet, no home folder, can't write outside, can't read passwords", p and p["uid"] and not any(p[k] for k in ("internet", "homes", "root", "write", "shadow")), json.dumps(p))
@@ -66,10 +72,13 @@ t("and goes on", C.ask(dev, q(say="again"), 10).get("text", "").startswith("agai
 r = os.popen("journalctl -b -u stumf-lend -u stumf-lend-pipe -u stumf-lend-get --no-pager -o cat").read()
 t("nothing of a question in the log", "burn" not in r and "again" not in r, f"{len(r)} letters")
 t("goodbye", C.bye(dev)["ok"]); time.sleep(3)
-t("nothing is left", not os.listdir("/var/lib/stumf-lend"), str(os.listdir("/var/lib/stumf-lend")))
+t("nothing is left", not set(os.listdir("/var/lib/stumf-lend")) - {"number"}, str(os.listdir("/var/lib/stumf-lend")))
 sys.exit(bad)
 P
-python3 "$w/own.py" "$here" "$code" "$pipe" "$w"; bad=$((bad+$?))
+python3 "$w/own.py" "$here" "$word" "$pipe" "$w"; bad=$((bad+$?))
+stumf-os lend link "$word" >/dev/null; systemctl restart stumf-lend; sleep 2
+t "waiting goes on after a start of the service" 'stumf-os lend state | grep -q "^Waiting for"'
+stumf-os lend stop; t "stopped here, the stick's line doesn't start it again" 'install -d /run/stumf-os && echo "STUMF link $word" >/run/stumf-os/link && systemctl restart stumf-lend.path stumf-lend && sleep 3 && [ ! -e /run/stumf-os/link ] && stumf-os lend state | grep -q "^Not sharing"'
 t "the way there closed with it" '! systemctl -q is-active stumf-lend-pipe'
 [ "$bad" = 0 ] || journalctl -b -u stumf-lend -u stumf-lend-pipe -u stumf-lend-get -u stumf-lend.socket --no-pager | tail -40
 echo "$bad failed on $n processors"; exit "$((bad > 0))"

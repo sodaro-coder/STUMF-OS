@@ -89,8 +89,6 @@ class First(QWidget):
             return self.whose()
         if self.page == "line" and device.state()["mode"] == "guest":
             return self.lent()
-        if self.page == "word":
-            return self.shared()
         self.end()
 
     def whose(self, why: str = "") -> None:

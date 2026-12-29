@@ -221,7 +221,7 @@ class Linking(PC):
         self.L.opened -= K.CONFIRM + 5
         time.sleep(1.2)
         s = lend.state()
-        self.assertEqual((s["paired"], s["waiting"], s["percent"]), (False, True, 0))
+        self.assertEqual((s["on"], s["paired"], s["waiting"], s["percent"]), (True, False, True, 0), s)
         self.come(self.visit())                                              # the word is still good
         self.assertFalse((lend.VAR / "link.json").exists())
 
@@ -649,6 +649,48 @@ class Rest(PC):
         self.assertTrue(self.L.tidy())
         self.L.used -= 200
         self.assertFalse(self.L.tidy())
+
+    def test_what_root_hands_over_at_the_start(self):
+        """The unit's first step: the number of the board and the stick's link line, written as the service's own account."""
+        import types
+        from stumfos import common, device
+        did = []
+        (self.d / "sys").mkdir()
+        (self.d / "sys/link").write_text(f"STUMF link {WORD}\n")
+        with mock.patch.object(common, "RUN", self.d / "sys"), mock.patch.object(device, "_number", return_value="f" * 64), mock.patch.object(lend, "is_live", return_value=True), mock.patch("pwd.getpwnam", return_value=types.SimpleNamespace(pw_uid=988, pw_gid=987)), \
+                mock.patch.object(os, "setgroups", lambda x: did.append(x)), mock.patch.object(os, "setgid", lambda x: did.append(x)), mock.patch.object(os, "setuid", lambda x: did.append((x, (lend.RUN / "board").exists()))):
+            lend.prepare()
+        self.assertEqual(did, [[], 987, (988, False)])                       # it writes nothing there before it is that account
+        self.assertEqual(((lend.RUN / "board").stat().st_mode & 0o777, (self.d / "sys/link").exists()), (0o600, False))
+        self.assertTrue((lend.RUN / "board").read_text())
+        self.L.web.shutdown()
+        self.L.web.server_close()
+        self.door.close()
+        self.L.stay, self.L.used = False, -1e9
+        self.L = self.make()
+        for _ in range(50):
+            if lend.state()["waiting"]:
+                break
+            time.sleep(.05)
+        self.assertTrue(lend.state()["waiting"])
+        self.assertFalse((lend.RUN / "stick").exists())
+        lend.stop()
+        (lend.RUN / "stick").write_text(f"STUMF link {WORD}\n")
+        self.assertIn("stopped on this PC", self.L.command({"do": "link", "line": WORD, "by_hand": False})["error"])
+
+    def test_the_mark_of_the_session_and_a_clock_that_jumps(self):
+        d = self.d / "s2"
+        d.mkdir()
+        w = lend.Quiet(d)
+        self.assertEqual(w.now(), 0)
+        (d / "stumf-quiet").touch()
+        self.assertAlmostEqual(w.now(), 30, delta=1)
+        with mock.patch.object(lend.time, "time", lambda: 9e9):
+            self.assertLess(w.now(), 32)                                     # the clock was set: still only a moment
+        with mock.patch.object(lend, "ticks", lambda t=lend.ticks(): t + 400):
+            self.assertGreater(w.now(), 400)
+        (d / "stumf-quiet").unlink()
+        self.assertEqual(w.now(), 0)
 
     def test_words(self):
         self.pair()

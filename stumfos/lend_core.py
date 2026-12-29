@@ -773,6 +773,8 @@ class Lend:
                 self._sit(self.link_)
             elif self.desk and ticks() > self.desk["until"]:
                 self._turn()
+            elif self.link_ and not p and not self.desk:          # whatever went wrong on the way there: who has a word waits at the desk
+                self._sit(self.link_)
         if p:
             now = self.look()
             t = time.monotonic()
