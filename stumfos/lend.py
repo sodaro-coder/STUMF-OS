@@ -254,14 +254,15 @@ def end_unit(name: str) -> None:
         pass
 
 
-def models() -> Path:
-    """Where the AI's files are: on the drive, or started from a stick in memory, where brain.py puts them then."""
-    return Path(f"/dev/shm/stumf-brain-{os.getuid()}") if is_live() else VAR / "models"
+def models(uid: Optional[int] = None) -> Path:
+    """Where the AI's files are: on the drive, or started from a stick in memory, where brain.py puts them then. Whoever is at the PC may read them (brain.other),
+    so a PC downloads its AI once."""
+    return Path(f"/dev/shm/stumf-brain-{os.getuid() if uid is None else uid}") if is_live() else VAR / "models"
 
 
 def brain_env() -> Dict[str, str]:
-    """What brain.py reads: its files are ours, and it starts its program as a plain child, because the limits are around all of it already."""
-    return {"STUMF_BRAIN_PLAIN": "1", **({} if is_live() else {"STUMF_BRAIN_DIR": str(VAR / "models")})}
+    """What brain.py reads: its files are ours, open for the PC's own chat window too, and it starts its program as a plain child, because the limits are around all of it already."""
+    return {"STUMF_BRAIN_PLAIN": "1", "STUMF_BRAIN_OPEN": "1", **({} if is_live() else {"STUMF_BRAIN_DIR": str(VAR / "models")})}
 
 
 class Pipe:

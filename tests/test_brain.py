@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import signal
 import sys
 import tempfile
@@ -318,6 +319,46 @@ class Ready(Home):
                 B._best_here(self.pc, 100, available=1000)
             self.assertIn("Close something big", str(e.exception))
 
+    def test_somebody_elses_pc_gets_the_file_once(self):
+        """The lent power brings it, and the chat window of whoever is at the PC reads the same file."""
+        from stumfos import lend
+        self.mode, theirs = "guest", self.d / "lend/models"
+        with mock.patch.dict(os.environ, {"STUMF_BRAIN_DIR": str(theirs), "STUMF_BRAIN_OPEN": "1"}):
+            self.ready({"three": 11.0})                                       # as stumf-lend-get.service does it
+            self.assertIsNone(B.other())
+        self.assertEqual(theirs.stat().st_mode & 0o777, 0o755)
+        n = len(self.got)
+        with mock.patch.object(B.pwd, "getpwnam", return_value=types.SimpleNamespace(pw_uid=988)), mock.patch.object(lend, "models", lambda uid=None: theirs), mock.patch.object(lend, "state", lambda: {"paired": True, "percent": 30, "ai": {"state": "ready"}}):
+            self.assertEqual((B.state()["state"], B.state()["id"], B.files(self.L[2])[0].parent), ("ready", "three", theirs))
+            self.assertIn("comes with the lent power", B.auto())
+            fetch = lambda m, progress=None: B.get(m, open_=mock.Mock(side_effect=AssertionError("downloaded again")))          # noqa: E731
+            self.assertEqual(B.ready(fetch=fetch, measure_=None)["state"], "ready")      # not a byte twice, and nothing measured twice
+            for f in B.own(self.L[2]):
+                f.write_bytes(b"c" * 100)                                     # one that somebody had got before this PC was linked
+            B.auto()
+            self.assertFalse(B.own(self.L[2])[0].exists())
+            B.remove()                                                        # taken off here: the lent power keeps its own
+            self.assertTrue((theirs / self.L[2]["file"]).exists())
+            self.assertIn("taken off", B.state()["why"])
+            (B.folder() / "brain.json").unlink()
+            shutil.rmtree(theirs)                                             # sharing was stopped: the chat window says that there's none
+            with mock.patch.object(lend, "state", lambda: {"paired": False}):
+                self.assertEqual(B.state()["state"], "none")
+                self.ready({"three": 11.0})                                   # and gets one of its own when somebody asks for it
+            self.assertGreater(len(self.got), n)
+            B.remove()
+            (B.folder() / "brain.json").unlink()
+            with mock.patch.object(lend, "state", lambda: {"paired": True, "percent": 100, "ai": {"state": "getting", "name": "Three", "percent": 12.0}}):
+                self.assertEqual((B.state()["state"], B.state()["percent"]), ("getting", 12.0))
+                with self.assertRaises(Stop) as e:
+                    self.ready({})
+                self.assertIn("on its way", str(e.exception))
+
+    def test_a_faults_words_never_repeat_a_question(self):
+        t = B._said({"error": {"message": "Failed to parse messages: 'my secret question' at position 5"}}, 400)
+        self.assertNotIn("secret", t)
+        self.assertIn("400", t)
+
     def test_his_own_pc_downloads_nothing(self):
         self.mode = "home"
         with self.assertRaises(Stop):
@@ -343,6 +384,7 @@ class Ready(Home):
         self.assertIn("taken off", B.state()["why"])
         self.mode = "guest"
         self.assertIn("stays off", B.auto())
+        self.mode = "admin"
 
     def test_auto_waits(self):
         with mock.patch.object(B, "charger", lambda: False):
