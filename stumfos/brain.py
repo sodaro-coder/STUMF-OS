@@ -10,17 +10,19 @@
 
 It runs as the user's own unit stumf-brain.service with limits on memory and processor, without any network, and answers only on
 $XDG_RUNTIME_DIR/stumf-brain/ai.sock (llama.cpp's /v1/chat/completions). Inside the unit `serve` watches: it ends after 10 quiet minutes and as
-soon as the PC runs short of memory. Which models there are is below, what they're worth is in brain_marks.py, how it was tested: docs/PC_AI.md."""
+soon as the PC runs short of memory. In Windows (windows/) the helper there keeps it in a job object of its own instead, and it answers on
+127.0.0.1 to whoever knows a password made at each start. Which models there are is below, what they're worth is in brain_marks.py, how it was tested: docs/PC_AI.md."""
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import http.client
 import json
 import os
 import re
 import shutil
+import secrets
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -34,11 +36,17 @@ from . import brain_marks as M
 from .common import Stop, charger, memory, read_json, run
 from .smallai import _Socket, program
 
+try:
+    import fcntl
+except ImportError:                       # Windows
+    fcntl = None                          # type: ignore[assignment]
+
 UNIT = "stumf-brain"
 GOOD = 8.0                        # words (tokens) a second under which it's too slow to be useful
 CTX = 4096                        # the working space that needs_mb counts with
 QUIET = 600                       # seconds without a question until it ends
 KEEP_FREE = 6 * 1024              # MB of the drive that always stay free, or a tenth of it (at most 20 GB)
+WINDOWS = os.name == "nt"
 STICK_MB = 7500                   # memory a PC must have before a stick may keep a model in it
 
 
@@ -227,7 +235,13 @@ def _make(p: Path) -> None:
 def _write(f: Path, d: Any) -> None:
     t = f.with_name(f".{f.name}.{os.getpid()}")
     t.write_text(json.dumps(d, indent=1) + "\n")
-    os.replace(t, f)
+    for again in range(20 if WINDOWS else 1):
+        try:
+            return os.replace(t, f)
+        except PermissionError:                                   # Windows: somebody reads the old one in this very moment
+            if again == 19 or not WINDOWS:
+                raise
+            time.sleep(.05)
 
 
 def kept() -> Dict[str, Any]:
@@ -309,11 +323,26 @@ class Wrong(Exception):
     """What came down isn't the file that was tested."""
 
 
+def _hold(f: Any, wait: bool = False) -> None:
+    """This open file is ours until it's closed. Raises OSError when somebody else has it."""
+    if fcntl:
+        return fcntl.flock(f, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+    import msvcrt
+    while True:
+        try:
+            f.seek(0)
+            return msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)      # type: ignore[attr-defined]
+        except OSError:
+            if not wait:
+                raise
+            time.sleep(.1)
+
+
 @contextmanager
 def _alone() -> Iterator[None]:
     f = open(run_dir() / "get.lock", "w")
     try:
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _hold(f)
     except OSError:
         f.close()
         raise Stop("It's already being downloaded.") from None
@@ -326,7 +355,7 @@ def _alone() -> Iterator[None]:
 def _busy() -> bool:
     try:
         with open(run_dir() / "get.lock", "w") as f:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            _hold(f)
         return False
     except OSError:
         return True
@@ -356,6 +385,9 @@ class _Pace:
 def _sum(f: Path) -> str:
     """The sum of what is on the drive, read back from the drive itself and not from the memory."""
     h = hashlib.sha256()
+    if WINDOWS:                                                   # it has no way to ask for that
+        with open(f, "rb") as i:
+            return hashlib.file_digest(i, "sha256").hexdigest()
     with open(f, "rb") as i:
         os.fsync(i.fileno())
         os.posix_fadvise(i.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
@@ -605,10 +637,32 @@ def sock() -> Path:
     return run_dir() / "ai.sock"
 
 
-def _http(method: str, path: str, body: Any = None, timeout: float = 5) -> Dict[str, Any]:
-    c = _Socket(str(sock()), timeout)
+def _line(timeout: float) -> Tuple[http.client.HTTPConnection, Dict[str, str]]:
+    """-> (a way to the AI's program, the headers it wants). In Windows every program can reach 127.0.0.1, so there it wants a password too."""
+    h = {"Content-Type": "application/json"}
+    if not WINDOWS:
+        return _Socket(str(sock()), timeout), h
     try:
-        c.request(method, path, json.dumps(body) if body is not None else None, {"Content-Type": "application/json"})
+        h["Authorization"] = "Bearer " + (run_dir() / "ai.key").read_text().strip()
+    except OSError:
+        pass
+    return http.client.HTTPConnection("127.0.0.1", _plan().get("port") or 1, timeout=timeout), h
+
+
+def _at() -> Tuple[List[str], Dict[str, int]]:
+    """-> (the program's words for where it answers, the same for the plan)."""
+    if not WINDOWS:
+        return ["--host", str(sock())], {}
+    with socket.create_server(("127.0.0.1", 0)) as s:
+        port = s.getsockname()[1]
+    (run_dir() / "ai.key").write_text(secrets.token_hex(32) + "\n")
+    return ["--host", "127.0.0.1", "--port", str(port), "--api-key-file", str(run_dir() / "ai.key")], {"port": port}
+
+
+def _http(method: str, path: str, body: Any = None, timeout: float = 5) -> Dict[str, Any]:
+    c, h = _line(timeout)
+    try:
+        c.request(method, path, json.dumps(body) if body is not None else None, h)
         r = c.getresponse()
         d = json.loads(r.read() or b"{}")
     finally:
@@ -654,6 +708,8 @@ def _by_hand() -> bool:
 
 
 def running() -> bool:
+    if WINDOWS:
+        return bool(_HAND) and _HAND[0].poll() is None
     if _by_hand():
         pid = _plan().get("pid") or 0
         try:
@@ -672,10 +728,10 @@ def threads(d: Dict[str, Any], percent: int = 100) -> int:
     return n if percent >= 100 else max(1, min(n, round(t * percent / 100)))
 
 
-def flags(m: Dict[str, Any], p: Dict[str, Any], d: Dict[str, Any], percent: int = 100) -> List[str]:
+def flags(m: Dict[str, Any], p: Dict[str, Any], d: Dict[str, Any], percent: int = 100, at: Sequence[str] = ()) -> List[str]:
     n = threads(d, percent)
     big = (d.get("ram_mb") or 0) > 12000
-    return [server(), "--model", str(files(m)[0]), "--host", str(sock()), "--ctx-size", str(p["ctx"]), "--parallel", "1", "--threads", str(n), "--threads-batch", str(n), "--poll", "0",
+    return [server(), "--model", str(files(m)[0]), *(at or ["--host", str(sock())]), "--ctx-size", str(p["ctx"]), "--parallel", "1", "--threads", str(n), "--threads-batch", str(n), "--poll", "0",
             "--threads-http", "2", "--batch-size", "512", "--ubatch-size", "512" if p["where"] != "processor" else "256", "--cache-ram", "512" if big else "96", "--ctx-checkpoints", "4", "--reasoning", "off",
             "--fit", "off", "--no-ui", "--offline", "--no-warmup", "--log-verbosity", os.environ.get("STUMF_BRAIN_LOG") or "1",
             *(["--device", "none", "--n-gpu-layers", "0"] if p["where"] == "processor" else ["--n-gpu-layers", "999", *(["--cpu-moe"] if p["where"] == "both" else [])])]
@@ -721,7 +777,7 @@ def _lock(name: str, wait: bool = True) -> Iterator[bool]:
     """True while this program holds it. It goes away with the program, so nothing stays locked after a crash."""
     with open(run_dir() / f"{name}.lock", "a") as f:
         try:
-            fcntl.flock(f, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+            _hold(f, wait)
             yes = True
         except OSError:
             yes = False
@@ -767,11 +823,15 @@ def _start(percent: int, wait: float, d: Optional[Dict[str, Any]], only: Optiona
         if not p:
             raise Stop("This AI doesn't fit into this PC's memory.")
         stop()
-        plan = {"id": m["id"], **p, "share": percent, "began": percent, "flags": flags(m, p, d, percent), "quiet": QUIET, "threads": d.get("threads")}
+        at, where = _at()
+        plan = {"id": m["id"], **p, "share": percent, "began": percent, "flags": flags(m, p, d, percent, at), "quiet": QUIET, "threads": d.get("threads"), **where}
         _write(run_dir() / "plan.json", plan)
         (run_dir() / "share").write_text(str(percent))
         (run_dir() / "why.json").unlink(missing_ok=True)
-        if _by_hand():
+        if WINDOWS:                                                      # the helper's job object keeps its share and ends it, so it needs nobody to watch it
+            _HAND[:] = [subprocess.Popen(plan["flags"], cwd=str(run_dir()), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                         env={**os.environ, "GGML_NO_BACKTRACE": "1"}, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))]
+        elif _by_hand():
             q = subprocess.Popen([sys.executable, "-m", "stumfos.brain", "serve"], cwd=Path(__file__).parent.parent, stdin=subprocess.DEVNULL, start_new_session=True)
             _HAND[:] = [q]
             _write(run_dir() / "plan.json", {**plan, "pid": q.pid})
@@ -799,7 +859,16 @@ def _start(percent: int, wait: float, d: Optional[Dict[str, Any]], only: Optiona
 def stop(why: str = "") -> None:
     if why:
         _note(why)
-    if _by_hand():
+    if WINDOWS:
+        if running():
+            _HAND[0].terminate()
+            try:
+                _HAND[0].wait(8)
+            except subprocess.TimeoutExpired:
+                pass
+        _HAND.clear()
+        (run_dir() / "ai.key").unlink(missing_ok=True)
+    elif _by_hand():
         pid = _plan().get("pid") or 0
         if running():
             os.kill(pid, signal.SIGTERM)
@@ -839,7 +908,7 @@ def share(percent: int) -> bool:
         stop("Somebody is using the PC, so its AI made room.")
         return False
     _write(run_dir() / "plan.json", {**p, "share": percent})
-    if not _by_hand():
+    if not _by_hand() and not WINDOWS:
         run("systemctl", "--user", "set-property", "--runtime", UNIT, f"CPUQuota={_quota(d, percent) if percent < 100 else ''}", timeout=10)
     return True
 
@@ -885,9 +954,9 @@ def stream(messages: List[Dict[str, str]], max_tokens: int, say: Callable[[str],
     with _lock("person"):
         (run_dir() / "person.at").touch()
         start(100)
-        c, all_ = _Socket(str(sock()), 300), ""
+        (c, h), all_ = _line(300), ""
         try:
-            c.request("POST", "/v1/chat/completions", json.dumps(body(messages, max_tokens, flow=True)), {"Content-Type": "application/json"})
+            c.request("POST", "/v1/chat/completions", json.dumps(body(messages, max_tokens, flow=True)), h)
             r = c.getresponse()
             if r.status != 200:
                 raise Stop(_said(json.loads(r.read() or b"{}"), r.status))
@@ -926,7 +995,7 @@ def measure(m: Dict[str, Any], d: Optional[Dict[str, Any]] = None) -> Dict[str, 
     finally:
         stop()
         (run_dir() / "share").write_text(str(was))
-    load = os.getloadavg()[0] - (d.get("cores") or 1)
+    load = (os.getloadavg()[0] if hasattr(os, "getloadavg") else 0) - (d.get("cores") or 1)
     return {"tok_s": round(max(float(s.get("predicted_per_second") or 0) for s in S), 1), "read_s": round(max(float(s.get("prompt_per_second") or 0) for s in S), 1),
             "where": p["where"], "at": int(time.time()), **({"busy": True} if load > (d.get("cores") or 1) * .5 else {}), **({"no_card": True} if p["where"] == "processor" and card(d) else {})}
 

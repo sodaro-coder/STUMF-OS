@@ -7,7 +7,6 @@ from __future__ import annotations
 import ctypes as C
 import os
 import struct
-import time
 from ctypes import wintypes as W
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -409,6 +408,23 @@ def wait(h: int, seconds: float) -> bool:
     return f("kernel32", "WaitForSingleObject", W.DWORD, W.HANDLE, W.DWORD)(h, int(seconds * 1000)) == 0
 
 
-def boot() -> str:
-    """Another one after each start of the PC. "Shut down" with fast startup counts as one for Windows' users, but its clock goes on: see main.boot."""
-    return str(int(time.time() - f("kernel32", "GetTickCount64", C.c_ulonglong)() / 1000) // 30)
+def forgetful_key(name: str) -> Any:
+    """A key of this person's in the registry that Windows keeps in memory only (REG_OPTION_VOLATILE)."""
+    h = W.HANDLE()
+    n = f("advapi32", "RegCreateKeyExW", C.c_long, C.c_size_t, W.LPCWSTR, W.DWORD, W.LPCWSTR, W.DWORD, W.DWORD, C.c_void_p, C.c_void_p, C.c_void_p)(0x80000001, name, 0, None, 1, 0xF003F, None, C.byref(h), None)
+    if n:
+        raise C.WinError(n)                                        # type: ignore[attr-defined]
+    return h.value
+
+
+def counted() -> bool:
+    """Is this a connection somebody pays for by size, like a phone's hotspot? By Windows' own word for it."""
+    p, n = C.c_void_p(), W.DWORD(0)
+    f("ole32", "CoInitializeEx", C.c_long, C.c_void_p, W.DWORD)(None, 0)
+    if f("ole32", "CoCreateInstance", C.c_long, C.c_void_p, C.c_void_p, W.DWORD, C.c_void_p, C.c_void_p)(C.byref(guid("DCB00C01-570F-4A9B-8D69-199FDBA5723B")), None, 23,
+                                                                                                      C.byref(guid("DCB00008-570F-4A9B-8D69-199FDBA5723B")), C.byref(p)):
+        return False
+    try:
+        return _call(p, 3, C.c_void_p, C.c_void_p)(C.byref(n), None) == 0 and bool(n.value & (2 | 4 | 0x40000))
+    finally:
+        _let_go(p)

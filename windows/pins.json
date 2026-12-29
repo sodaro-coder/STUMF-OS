@@ -1,0 +1,5 @@
+{
+ "python": {"version": "3.13.17", "url": "https://www.python.org/ftp/python/3.13.17/python-3.13.17-embed-amd64.zip", "bytes": 11441267,
+            "sha256": "9e35319bffedab8b36ad44d8f377cb4f1733bcec257a0b6d04d94f01486ddb38"},
+ "ai": {"version": "", "commit": "7b923e60af99239b876f33c192b736623ab573cf", "url": "", "bytes": 0, "sha256": ""}
+}

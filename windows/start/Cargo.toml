@@ -1,0 +1,18 @@
+[package]
+name = "stumf-power"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "STUMF Power: starts the Windows helper in the official Python library beside it"
+publish = false
+
+[[bin]]
+name = "stumf-power"
+path = "src/main.rs"
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+debug = "none"
+strip = true
