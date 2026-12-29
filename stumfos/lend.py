@@ -95,7 +95,7 @@ class Cage(core.Cage):
                 own = Path("/sys/fs/cgroup") / rel.strip("/")
                 own = own.parent if own.name == "srv" else own
             except (OSError, StopIteration):
-                own = Path("/nowhere")
+                own = Path("/proc/none")                         # never there, and nobody can make it
         self.at = own / "work"
         try:
             self.at.mkdir(exist_ok=True)
@@ -615,7 +615,7 @@ def prepare() -> int:
     this PC, and the link line of the stick when it has just been started from one."""
     import pwd
 
-    from .common import RUN as system
+    from . import common
     from .device import _number
 
     def word(f: str) -> str:
@@ -625,9 +625,10 @@ def prepare() -> int:
             return ""
     own = core.board(word("product_uuid"), word("board_serial")) or (_number("board") if is_live() else "")      # on a stick nothing else could be kept
     link = ""
-    if (system / "link").exists():
-        link = (system / "link").read_text()
-        (system / "link").unlink()
+    for f in (common.RUN / "link", common.VAR / "link"):          # started from the stick, or put on this PC's drive from it (whole.py)
+        if f.exists():
+            link = f.read_text()
+            f.unlink()
     a = pwd.getpwnam("stumf-lend")
     os.setgroups([])
     os.setgid(a.pw_gid)

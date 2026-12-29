@@ -358,6 +358,8 @@ class Whole(base.Install):
         m = device.state()["mode"]                       # whose PC it is was said on the stick already. It gets a number of its own: the stick's is only for one evening
         if m:
             write_json(var / "lib/stumf-os/device.json", {"mode": m})
+        if device.line():                                # and it links itself with nothing typed, as this PC has done from the stick
+            write_text(var / "lib/stumf-os/link", device.line() + "\n", 0o600)
         for d in ("dev", "proc", "sys", "run", "home", "tmp", "boot"):
             (new / d).mkdir(exist_ok=True)
 

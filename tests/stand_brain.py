@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-AT = Path(os.environ.get("STUMF_BRAIN_DIR", "/nowhere"))
+AT = Path(os.environ.get("STUMF_BRAIN_DIR", "/proc/none"))
 
 
 def _probe():

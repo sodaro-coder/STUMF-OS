@@ -3,7 +3,8 @@ Description=Lent power goes on after a start of the PC, linked or still waiting 
 [Path]
 PathExists=/var/lib/stumf-lend/paired.json
 PathExists=/var/lib/stumf-lend/link.json
-# the link line of the stick this PC was started from (device.offer)
+# the link line of the stick this PC was started from, or installed from (device.py, whole.py)
 PathExists=/run/stumf-os/link
+PathExists=/var/lib/stumf-os/link
 [Install]
 WantedBy=multi-user.target

@@ -68,7 +68,7 @@ class PC(unittest.TestCase):
         self.addCleanup(self.clean)
 
     def make(self):
-        L = lend.Lend(self.pipe, "tests.stand_brain", lend.Eyes(self.root, lambda: self.temp, lambda: self.mem), lend.Cage(Path("/nowhere")), PROGRAM, stay=True)
+        L = lend.Lend(self.pipe, "tests.stand_brain", lend.Eyes(self.root, lambda: self.temp, lambda: self.mem), lend.Cage(Path("/proc/none")), PROGRAM, stay=True)
         s = socket.socket(socket.AF_UNIX)
         lend.SOCK.unlink(missing_ok=True)
         s.bind(str(lend.SOCK))
@@ -79,7 +79,7 @@ class PC(unittest.TestCase):
 
     def clean(self):
         C.close()
-        self.L.stay, self.L.pair_, self.L.desk = False, {}, {}
+        self.L.stay, self.L.link_, self.L.pair_, self.L.desk = False, {}, {}, {}
         self.L.used = -1e9
         self.L.worker.end()
         self.L.web.shutdown()
@@ -239,7 +239,7 @@ class Linking(PC):
         self.L.web.shutdown()
         self.L.web.server_close()
         self.door.close()
-        self.L.stay, self.L.pair_, self.L.desk, self.L.used = False, {}, {}, -1e9
+        self.L.stay, self.L.link_, self.L.pair_, self.L.desk, self.L.used = False, {}, {}, {}, -1e9
         self.L = self.make()
 
     def test_waiting_goes_on_after_a_restart(self):
@@ -253,7 +253,7 @@ class Linking(PC):
         a = self.pair()
         lend.stop()
         self.assertTrue(lend.state()["stopped"])
-        self.assertIn("stopped on this PC", lend.link(WORD, by_hand=False)["error"])       # not by itself
+        self.assertIn("stopped on this PC", lend.tell(do="link", line=WORD, by_hand=False)["error"])       # not by itself
         b = self.pair()                                                      # by hand it is
         self.assertFalse(lend.state()["stopped"])
         _, secret = K.derive(WORD)
@@ -282,7 +282,7 @@ class Linking(PC):
                 self.go(words, other / "pipe.txt")
         pipe = Way()
         with mock.patch.object(lend, "Linux", Folder):
-            two = lend.Lend(pipe, "tests.stand_brain", lend.Eyes(self.root, lambda: 50, lambda: self.mem), lend.Cage(Path("/nowhere")), PROGRAM, stay=True)
+            two = lend.Lend(pipe, "tests.stand_brain", lend.Eyes(self.root, lambda: 50, lambda: self.mem), lend.Cage(Path("/proc/none")), PROGRAM, stay=True)
         with mock.patch.object(K, "SITS", 5 if REAL else 1), mock.patch.object(K, "AWAY", (3, 5) if REAL else (.3, .8)):
             lend.link(WORD)
             two.link(WORD)
@@ -291,7 +291,7 @@ class Linking(PC):
             got = [self.visit(wait=60), self.visit(wait=60)]
         self.assertEqual(len({d["id"] for d in got}), 2)
         self.assertTrue(self.L.pair_ and two.pair_)
-        two.stay, two.pair_, two.used = False, {}, -1e9
+        two.stay, two.link_, two.pair_, two.used = False, {}, {}, -1e9
         t.join(5)
         two.web.shutdown()
         two.web.server_close()
@@ -508,7 +508,9 @@ class TheShare(PC):
         dev, n, cage = self.pair(), os.cpu_count(), self.L.cage
         w = subprocess.Popen([sys.executable, "-m", "stumfos.lend", "here"], cwd=HERE.parent, env={**os.environ, "STUMFOS_LEND_RUN": str(lend.RUN), "STUMFOS_LEND_SOCK": str(lend.SOCK), "XDG_RUNTIME_DIR": str(run_dir)})
         self.addCleanup(lambda: (w.terminate(), w.wait()))
-        time.sleep(3)
+        end = time.time() + 15
+        while lend.state()["percent"] != 100 and time.time() < end:
+            time.sleep(.1)
         self.assertEqual(lend.state()["percent"], 100)
         threading.Thread(target=lambda: C.ask(dev, q(burn=14), 10), daemon=True).start()
         time.sleep(2)
@@ -657,7 +659,7 @@ class Rest(PC):
         did = []
         (self.d / "sys").mkdir()
         (self.d / "sys/link").write_text(f"STUMF link {WORD}\n")
-        with mock.patch.object(common, "RUN", self.d / "sys"), mock.patch.object(device, "_number", return_value="f" * 64), mock.patch.object(lend, "is_live", return_value=True), mock.patch("pwd.getpwnam", return_value=types.SimpleNamespace(pw_uid=988, pw_gid=987)), \
+        with mock.patch.object(common, "RUN", self.d / "sys"), mock.patch.object(common, "VAR", self.d / "sysvar"), mock.patch.object(device, "_number", return_value="f" * 64), mock.patch.object(lend, "is_live", return_value=True), mock.patch("pwd.getpwnam", return_value=types.SimpleNamespace(pw_uid=988, pw_gid=987)), \
                 mock.patch.object(os, "setgroups", lambda x: did.append(x)), mock.patch.object(os, "setgid", lambda x: did.append(x)), mock.patch.object(os, "setuid", lambda x: did.append((x, (lend.RUN / "board").exists()))):
             lend.prepare()
         self.assertEqual(did, [[], 987, (988, False)])                       # it writes nothing there before it is that account
@@ -666,7 +668,7 @@ class Rest(PC):
         self.L.web.shutdown()
         self.L.web.server_close()
         self.door.close()
-        self.L.stay, self.L.used = False, -1e9
+        self.L.stay, self.L.link_, self.L.used = False, {}, -1e9
         self.L = self.make()
         for _ in range(50):
             if lend.state()["waiting"]:
