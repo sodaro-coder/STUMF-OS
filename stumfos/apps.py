@@ -62,7 +62,9 @@ def _can_install() -> bool:
 
 def listing(hidden: bool = False) -> List[Dict[str, Any]]:
     seen: Dict[str, Dict[str, Any]] = {}
+    from . import device
     live, laptop = os.path.isdir("/run/initramfs/live/LiveOS"), bool((read_json(INSTALL, {}) or {}).get("whole"))
+    guest = device.state()["mode"] == "guest"                                     # somebody else's PC: what is about the owner's STUMF isn't in his way (it's in Settings, This PC)
     for d in folders():
         if d.is_dir():
             for f in sorted(d.rglob("*.desktop")):
@@ -71,6 +73,7 @@ def listing(hidden: bool = False) -> List[Dict[str, Any]]:
                     if a and f.stem == "stumf-install-pc" and not _can_install():
                         a.update(name="Install STUMF OS (needs the other file)", about="This stick's file is only for trying. The file that installs is on the releases page: docs/USB.md says which.")
                     if a:
+                        a["hidden"] = a["hidden"] or guest and f.stem in ("stumf-home", "stumf-safe-copy")
                         seen[f.stem] = a
     return sorted((a for a in seen.values() if hidden or not (a["hidden"] or SKIP.match(a["id"]))), key=lambda a: a["name"].lower())
 

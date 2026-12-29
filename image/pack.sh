@@ -36,6 +36,14 @@ menuentry "Try STUMF OS (this PC's own drive isn't touched)" --id try {
   linux /boot/vmlinuz $args quiet loglevel=3
   initrd /boot/initramfs.img
 }
+menuentry "This PC is mine: show my STUMF on it" --id admin {
+  linux /boot/vmlinuz $args quiet loglevel=3 stumf.mode=admin
+  initrd /boot/initramfs.img
+}
+menuentry "This PC is somebody else's: a plain Linux that shares its power" --id guest {
+  linux /boot/vmlinuz $args quiet loglevel=3 stumf.mode=guest
+  initrd /boot/initramfs.img
+}
 menuentry "Try STUMF OS, simple graphics" --id simple {
   linux /boot/vmlinuz $args nomodeset
   initrd /boot/initramfs.img

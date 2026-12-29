@@ -19,7 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Dict, List, Tuple
 
-from . import boot, labels, live, osupdate, space
+from . import boot, device, labels, live, osupdate, space
 from .common import INSTALL, RUN, Stop, must, note, read_json, run, write_json, write_text
 
 for _p in (Path(__file__).resolve().parent.parent / "installer",):
@@ -355,6 +355,9 @@ class Whole(base.Install):
         (var / "lib/systemd/linger" / self.name).touch()
         i.update(user=self.name, uid=1000, home_path=self.u.pw_dir, v3=bool(self.v3_at), v3_dir=f"{self.u.pw_dir}/stumf/STUMF.v2", corruption_seen=0, installed=int(time.time()), installed_version=self.version)
         write_json(e / "stumf-os/install.json", i)
+        m = device.state()["mode"]                       # whose PC it is was said on the stick already. It gets a number of its own: the stick's is only for one evening
+        if m:
+            write_json(var / "lib/stumf-os/device.json", {"mode": m})
         for d in ("dev", "proc", "sys", "run", "home", "tmp", "boot"):
             (new / d).mkdir(exist_ok=True)
 
@@ -362,6 +365,8 @@ class Whole(base.Install):
         """STUMF's program, when he is loaded on the stick. Only his code: he starts with an empty memory and no accounts, so he can't write to
         anybody, and "Connect to my STUMF" shows the real one instead."""
         l = read_json(INSTALL, {}) or {}
+        if device.state()["mode"] == "guest":
+            return
         app = Path(str(l.get("v3_dir") or "/nowhere"))
         if not l.get("v3") or not (app / "stumf.py").is_file():
             return

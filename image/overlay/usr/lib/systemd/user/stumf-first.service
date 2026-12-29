@@ -1,0 +1,14 @@
+[Unit]
+Description=The first words of this PC, once
+PartOf=graphical-session.target
+After=stumf-os-session.target
+Before=stumf-desktop.service
+[Service]
+# the desktop comes after this, whatever happens to it: it only waits its turn (After=), and nothing in the session needs this to go well
+Type=oneshot
+# said before: a look into one small file, and no program is started for it
+ExecCondition=/bin/sh -c "! grep -qs 'said.: .[0-9]' /var/lib/stumf-os/device.json /run/stumf-os/device.json"
+ExecStart=/usr/lib/stumf-os/session/first
+# it ends by itself after a minute without a press and has a watchdog of its own (first.py): this is the last net
+TimeoutStartSec=20min
+Slice=session.slice

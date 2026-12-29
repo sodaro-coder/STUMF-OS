@@ -327,6 +327,17 @@ def local_clock(shown: int, now: float) -> float:
 
 
 def place(home: Path) -> str:
+    from . import device
+    if device.state()["mode"] == "guest":           # somebody else's PC: nothing of the owner's goes onto it, not even for one evening
+        z = ""
+        try:
+            with stick_files() as at:
+                z = next((p.name for p in packs(at) if "stumf" in p.name.lower()), "")
+        except (Stop, OSError):
+            pass
+        write_json(WHY, {"why": "", "left": z})
+        note("live", "This PC is somebody else's, so STUMF isn't loaded.", True, f"{z} on the stick was left alone." if z else "")
+        return "This PC is somebody else's, so STUMF isn't loaded."
     app = home / "stumf"
     try:
         why = bring(app)
@@ -393,6 +404,8 @@ def setup() -> int:
     run("systemctl", "--no-block", "restart", "systemd-journald")
     home = Path("/home") / USER
     write_json(INSTALL, {"user": USER, "uid": 1000, "live": True, "v3": False})
+    from . import device
+    device.at_start()
     # STUMF himself may be on the stick, beside the system: the zip that GitHub's own Download button makes, copied over as it is
     place(home)
     clock()

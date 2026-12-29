@@ -36,6 +36,11 @@ def send(do: str, timeout: float = 5, **more: Any) -> Dict[str, Any]:
 def eyes(way: str = "toggle") -> str:
     """STUMF's eyes for the screen, off or on, everywhere at once. A file does it, so it also works when STUMF is busy or his desktop is
     gone: he looks for it before every single look (STUMF V3, core/pcguard.py) and the file is gone after a restart."""
+    from . import device
+    if device.state()["mode"] == "guest":
+        text = "Nothing on this PC looks at your screen."
+        run("notify-send", "-a", "STUMF OS", text, timeout=5)
+        return text
     f = path().with_name("stumf-eyes-off")
     off = not f.exists() if way == "toggle" else way == "off"
     if off:

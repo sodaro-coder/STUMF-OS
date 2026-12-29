@@ -32,10 +32,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from . import device
 from .common import INSTALL, Stop, read_json, run, settings, write_text
 from .live import is_live
 
-NAME, LAPTOP = "STUMF OS laptop", "stumf-os-laptop"
+VISITOR = re.compile(r"stumf-os-(laptop|pc)\b")             # how the PCs that show him are called in his Tailscale (device.host_name): none of them runs him
 AGENT = "Mozilla/5.0 (X11; Linux x86_64) STUMF-OS"
 DOOR, HELPER, END = "stumf-home.service", "stumf-home-helper.service", "stumf-home-end.service"
 OLDER = "The STUMF on your PC at home is older and doesn't have this part yet. It comes with STUMF OS."
@@ -117,7 +118,7 @@ def pcs(t: Dict[str, Any]) -> List[Dict[str, Any]]:
     for x in (t.get("Peer") or {}).values():
         ip = next((i for i in x.get("TailscaleIPs") or [] if ":" not in i), "")
         dns = str(x.get("DNSName") or "").rstrip(".")
-        if ip and dns and str(x.get("OS") or "").lower() not in ("ios", "android", "tvos") and not dns.startswith(LAPTOP):
+        if ip and dns and str(x.get("OS") or "").lower() not in ("ios", "android", "tvos") and not VISITOR.match(dns):
             out.append({"name": dns.split(".")[0], "dns": dns, "ip": ip, "online": bool(x.get("Online"))})
     return sorted(out, key=lambda x: (not x["online"], x["name"]))
 
@@ -288,8 +289,8 @@ def sign_in() -> Dict[str, Any]:
         d = ask("tailscale", timeout=60)
         if not d.get("ok"):
             raise Stop("Tailscale couldn't be started on this laptop. " + str(d.get("error") or ""))
-    own = str(settings()["tailscale_server"])
-    p = subprocess.Popen([*rooted("tailscale", "up"), "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", f"--hostname={LAPTOP}", *([f"--login-server={own}"] if own else [])],
+    own, me = str(settings()["tailscale_server"]), device.host_name()
+    p = subprocess.Popen([*rooted("tailscale", "up"), "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", f"--hostname={me}", *([f"--login-server={own}"] if own else [])],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace")
     said: List[str] = []
     threading.Thread(target=lambda: [said.append(x.rstrip("\n")) for x in p.stdout or ()], daemon=True).start()
@@ -301,7 +302,7 @@ def sign_in() -> Dict[str, Any]:
                 return t
             if t.get("BackendState") == "NeedsMachineAuth" and not asked:      # his network only lets in computers he approves one by one
                 asked = True
-                tell(k="busy", t="Approve this laptop in Tailscale", s="Your Tailscale asks before a new computer comes in. Open its Machines page on your phone and approve stumf-os-laptop.")
+                tell(k="busy", t="Approve this laptop in Tailscale", s="Your Tailscale asks before a new computer comes in. Open its Machines page on your phone and approve " + me + ".")
             if p.poll() not in (None, 0):
                 raise Stop("Tailscale couldn't start its sign-in: " + (" ".join(x for x in said if x and "█" not in x)[-200:] or "it gave no reason") + ". Is this laptop on the internet?")
             url = str(t.get("AuthURL") or "") or next((m[0] for x in said for m in [re.search(r"https://\S+", x)] if m), "")
@@ -498,16 +499,21 @@ def sysd(*a: str) -> int:
 
 
 def on(at: Dict[str, Any], cookie: str) -> None:
-    keep({"at": at, "cookie": cookie, "since": int(time.time())})
-    try:                                        # his list of devices shows what this is, and what an earlier evening left there goes
+    name = device.device_name()
+    keep({"at": at, "cookie": cookie, "since": int(time.time()), "name": name})
+    try:                                        # his list of devices shows what this is, and what an earlier evening left there goes: only this PC's own name, never another one's
         d, _ = talk(at, "/api/devices", {}, cookie)
         for x in d.get("devices") or []:
             if x.get("this"):
-                talk(at, "/api/devices/rename", {"id": x.get("id"), "name": NAME}, cookie)
-            elif x.get("name") == NAME:
+                talk(at, "/api/devices/rename", {"id": x.get("id"), "name": name}, cookie)
+            elif x.get("name") == name:
                 talk(at, "/api/devices/remove", {"id": x.get("id")}, cookie)
     except (OSError, http.client.HTTPException):
         pass
+    try:
+        device.keep(mode="admin")
+    except Stop:
+        pass                                     # it shows from the connection itself (device.mode)
     if is_live():
         sysd("start", END)
     folder().mkdir(parents=True, exist_ok=True)
@@ -541,7 +547,7 @@ def helper(at: Dict[str, Any], cookie: str) -> None:
         c.close()
     if not code or r.status != 200 or b"/api/node/poll" not in blob:
         raise Stop("Your STUMF has no helper for other computers.")
-    d, _ = talk(at, "/api/node/pair", {"code": code, "name": NAME, "info": {}})
+    d, _ = talk(at, "/api/node/pair", {"code": code, "name": device.device_name(), "info": {}})
     if not d.get("token"):
         raise Stop(str(d.get("error") or "The helper wasn't let in."))
     (mem() / "stumf_node.py").write_bytes(blob)
@@ -571,7 +577,8 @@ def leave() -> None:
     (Path.home() / ".config/stumf-node/node.json").unlink(missing_ok=True)
 
 
-def off() -> int:
+def off(show: bool = True) -> int:
+    """`show`: the desktop that belongs to the PC now comes up at once."""
     sysd("stop", HELPER)
     sysd("stop", DOOR)
     sysd("stop", END)                             # its last act is leave(), also when the laptop is switched off
@@ -581,7 +588,13 @@ def off() -> int:
     run(*rooted("tailscale", "logout"), timeout=20)
     if own_stumf():
         sysd("--no-block", "start", "stumf.service")
-    desktop()
+    if device.state()["mode"] == "admin":         # he signed out himself: the next start doesn't ask him to sign in again
+        try:
+            device.keep(mode="")
+        except Stop:
+            pass
+    if show:
+        desktop()
     return 0
 
 
@@ -780,6 +793,7 @@ def serve() -> int:
     k = kept()
     if not k.get("cookie"):
         raise Stop("This laptop isn't signed in to a STUMF.")
+    device.device_name()                          # the one that was paired before there were several writes down the name it has
     Door.at, Door.cookie = k["at"], k["cookie"]
     here = this_pc()
     Door.here = staticmethod(here) if here else None  # type: ignore[assignment]

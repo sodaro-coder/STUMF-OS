@@ -1,7 +1,7 @@
 [Unit]
 Description=STUMF's desktop (his native app)
 PartOf=graphical-session.target
-After=stumf-os-session.target
+After=stumf-os-session.target stumf-first.service
 # only when three tries in two minutes didn't help (RestartMode=direct), and it goes away when STUMF's own is back
 OnFailure=stumf-desktop-basic.service
 Conflicts=stumf-desktop-basic.service

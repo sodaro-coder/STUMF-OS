@@ -231,10 +231,18 @@ def job_tune(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
     return {"ok": True, **tune.state()}
 
 
+def job_device(uid: int, d: Dict[str, Any], _fds: List[int]) -> Dict[str, Any]:
+    """What this PC is for, and that its first start is done (device.py)."""
+    from . import device
+    r = device.job(uid, d)
+    audit(uid, "device", " ".join(f"{k}={d[k]}" for k in ("mode", "said") if k in d) or "its own number", "done" if r["ok"] else "refused")
+    return r
+
+
 JOBS: Dict[str, Callable[[int, Dict[str, Any], List[int]], Dict[str, Any]]] = {
     "ping": job_ping, "status": job_status, "judge": job_judge, "run": job_run, "stop": job_stop, "go": job_go, "setting": job_setting, "back": job_back,
     "next": job_next, "space": job_space, "older": job_older, "bring": job_bring, "update": _cli("update", "--now"), "check": _cli("update", "--look"), "look": _cli("update", "--look"), "update-os": _cli("update", "--now", "--os-only"),
-    "update-v3": _cli("update", "--now", "--v3-only"), "v3-undo": _cli("v3", "undo"), "load": job_load, "carry": job_carry, "tailscale": job_tailscale, "tune": job_tune, "snapshot": _cli("snapshot"), "bench": _cli("bench"), "audit": _cli("security"),
+    "update-v3": _cli("update", "--now", "--v3-only"), "v3-undo": _cli("v3", "undo"), "load": job_load, "carry": job_carry, "tailscale": job_tailscale, "tune": job_tune, "device": job_device, "snapshot": _cli("snapshot"), "bench": _cli("bench"), "audit": _cli("security"),
 }
 
 

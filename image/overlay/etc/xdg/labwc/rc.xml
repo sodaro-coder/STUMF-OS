@@ -23,6 +23,10 @@
     <windowRule identifier="stumf-desktop" title="STUMF popup*" serverDecoration="no" skipTaskbar="yes" skipWindowSwitcher="yes">
       <action name="ToggleAlwaysOnTop"/><action name="ToggleOmnipresent"/>
     </windowRule>
+    <!-- the plain desktop's small windows (stumfos/plain.py) open under its bar: the programs at the left, the rest at the right -->
+    <windowRule identifier="stumf-desktop" title="STUMF popup apps"><action name="MoveTo" x="8" y="56"/></windowRule>
+    <windowRule identifier="stumf-desktop" title="STUMF popup right"><action name="MoveToEdge" direction="up" snapWindows="no"/><action name="MoveToEdge" direction="right" snapWindows="no"/></windowRule>
+    <windowRule identifier="stumf-desktop" title="STUMF popup note"><action name="MoveToEdge" direction="up" snapWindows="no"/><action name="MoveToEdge" direction="right" snapWindows="no"/></windowRule>
   </windowRules>
   <keyboard>
     <numlock>on</numlock>
