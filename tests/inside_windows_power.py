@@ -295,6 +295,7 @@ class Parts(unittest.TestCase):
         self.assertEqual(said, [("remove",)])
 
 
+@unittest.skipIf(os.name == "nt", "a real Windows tries the real thing: lab/windows_power.py")
 class Running(unittest.TestCase):
     """The whole helper but its icon, linked with an owner through tests/stand_pipe.py, with tests/stand_brain.py as its AI."""
 
@@ -439,6 +440,7 @@ http.server.ThreadingHTTPServer(("127.0.0.1", int(a[a.index("--port") + 1])), H)
 '''
 
 
+@unittest.skipIf(os.name == "nt", "a real Windows tries the real thing: lab/windows_power.py")
 class Ai(unittest.TestCase):
     """brain.py the way it runs in Windows: 127.0.0.1 with a password made at each start, its program a plain child."""
 

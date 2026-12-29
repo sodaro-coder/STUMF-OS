@@ -30,7 +30,9 @@ def state():
 def ask(messages, max_tokens, schema=None, share=100):
     t0, d = time.time(), json.loads(messages[-1]["content"])
     if d.get("burn"):                                    # every processor, for so many seconds
-        P = [subprocess.Popen([sys.executable, "-S", "-c", f"import time\nend = time.time() + {float(d['burn'])}\nwhile time.time() < end: pass"]) for _ in range(os.cpu_count())]
+        # on Windows sys.executable is the helper itself, so its Python's own python.exe does it
+        python = str(next(Path(os.environ["LOCALAPPDATA"], "STUMF Power").glob("python-*/python.exe"))) if os.name == "nt" else sys.executable
+        P = [subprocess.Popen([python, "-S", "-c", f"import time\nend = time.time() + {float(d['burn'])}\nwhile time.time() < end: pass"]) for _ in range(os.cpu_count())]
         [p.wait() for p in P]
     if d.get("probe"):                                   # what can be reached from in here (lab/lend_share.sh)
         return {"text": json.dumps(_probe()), "tokens": 1, "secs": 0}

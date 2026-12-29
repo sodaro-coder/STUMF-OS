@@ -3,11 +3,13 @@
                                         that's already in windows/pins.json isn't what their makers publish
 Needs `gh` signed in, or a token in GH_TOKEN, because GitHub answers strangers only a few times an hour (.github/workflows/windows.yml)."""
 import hashlib
+import io
 import json
 import os
 import re
 import sys
 import urllib.request
+import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -51,6 +53,10 @@ def ai(p):
             s = hashlib.sha256(b).hexdigest()
             if a.get("digest") not in (None, "", "sha256:" + s):
                 raise SystemExit("GitHub's own sum for llama.cpp's file is another one")
+            with zipfile.ZipFile(io.BytesIO(b)) as z:
+                L = {x.rsplit("/", 1)[-1] for x in z.namelist()}
+            if not {"llama-server.exe", "ggml-vulkan.dll", "ggml-cpu-haswell.dll"} <= L or not L & {"ggml-cpu-x64.dll", "ggml-cpu-sse42.dll"}:
+                raise SystemExit(f"llama.cpp's file for Windows isn't put together as it was: {sorted(L)}")
             return {"version": r["tag_name"], "commit": p["commit"], "url": a["browser_download_url"], "bytes": len(b), "sha256": s}
     raise SystemExit("no release of llama.cpp with this commit has a file for Windows and Vulkan")
 

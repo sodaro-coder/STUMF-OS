@@ -159,6 +159,19 @@ def ai_program() -> str:
     return next((str(x) for x in (home() / p["folder"]).rglob("llama-server.exe")), "") if p else ""
 
 
+def bring_ai(go_on: Callable[[], bool] = lambda: True) -> str:
+    """llama.cpp's program, with Microsoft's C++ runtime beside it: many PCs have that already, a fresh one doesn't, and putting it in for all would take an administrator."""
+    bring(part("ai"), go_on)
+    x = ai_program()
+    if not x:
+        raise Wrong("the AI's program isn't in its file")
+    for f in (app() / "runtime").glob("*.dll"):
+        to = Path(x).with_name(f.name)
+        if not to.exists():
+            shutil.copyfile(f, to)
+    return x
+
+
 def tidy() -> None:
     """What an earlier version left. Only folders with our own kind of name, only here."""
     keep = {p["folder"] for p in listed()["parts"]}

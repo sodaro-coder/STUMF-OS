@@ -3,7 +3,7 @@
     (no word)   the helper itself: starts with the sign-in, shows the icon, keeps stumf-pipe and the AI running
     put         what tools/power.ps1 calls: the entries in the registry, the start, and the link word from its input
     quit        the running one ends, and this returns when it has
-    state, pause [HOURS|start], resume      a word to the running one, for the tests and for a look
+    state, pause [HOURS|start], resume, remove      a word to the running one, the same as in its menu
     check       does it run on this PC at all?
     worker, get                             its own helpers: the program that holds the AI, and the one that brings it
 
@@ -371,8 +371,7 @@ def get() -> int:
         core.try_save(f, {"state": "getting", "name": name, "percent": round(percent, 1)})
     try:
         tell("", 0)
-        if not place.ai_program():
-            place.bring(place.part("ai"))
+        place.bring_ai()
         os.environ.update(brain_env(now() / "get"))
         brain = fit()
 
@@ -457,7 +456,8 @@ class Helper:
         """Ends it for good, then the script that put it here takes it all away; that one also ends this program."""
         self.lend.command({"do": "stop"})
         t = place.entries(place.listed(), place.home())[place.APP_KEY]["UninstallString"]
-        subprocess.Popen(t, cwd=os.environ.get("SystemRoot") or None, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=win.NO_WINDOW)
+        # without the module path of a newer PowerShell it may have been put on from: Windows' own one doesn't find its parts with that
+        subprocess.Popen(t, env={k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}, cwd=os.environ.get("SystemRoot") or None, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=win.NO_WINDOW)
 
     def stop(self) -> None:
         if self.over.is_set():
@@ -484,7 +484,11 @@ class Helper:
             for f in box.glob("*.json"):
                 d = core.load(f)
                 core.gone(f)
-                r = self.lend.command(d)
+                if d.get("do") == "remove":
+                    self.act("remove")()
+                    r = {"ok": True}
+                else:
+                    r = self.lend.command(d)
                 core.try_save(f.with_suffix(".out"), {**r, "version": VERSION})
             x = self.lend.now_
             if x != was:
@@ -602,7 +606,7 @@ def main(a: List[str]) -> int:
     do = a[0] if a else ""
     if do == "put":
         return put(sys.stdin.read() if sys.stdin else "")
-    if do in ("state", "pause", "resume"):
+    if do in ("state", "pause", "resume", "remove"):
         d = tell({"do": do, **({"for": a[1] if len(a) > 1 else 1} if do == "pause" else {})})
         print(json.dumps(d, indent=1))
         return 0 if d.get("ok") else 1

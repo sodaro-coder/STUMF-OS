@@ -1,0 +1,131 @@
+# STUMF Power, the lent power for PCs with Windows (windows/, docs/WINDOWS_POWER.md): builds it, tries it for real on a Windows computer, takes it off again.
+# Started by hand on main with a name (power-1.0.0), it's also published: that version's files under that name, and power.json, the list every PC looks at once a day, under `power`.
+name: Windows power
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish it under this name, power- and the version (for example power-1.0.0). Empty: only build and try it"
+        default: ""
+  push:
+    branches: [main, devices]
+    paths: ["windows/**", "tools/power.ps1", "pipe/**", "stumfos/lend_core.py", "stumfos/lend_client.py", "stumfos/brain*.py", "lab/windows_power.py", "tests/*windows_power.py", "tests/stand_*", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**", "tools/power.ps1", "pipe/**", "stumfos/lend_core.py", "stumfos/brain*.py", "lab/windows_power.py", ".github/workflows/windows.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  pins:
+    name: The exact files from python.org and llama.cpp
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          mkdir -p /tmp/pins; set -o pipefail
+          python3 windows/pins.py /tmp/pins/pins.json | tee /tmp/pins.txt
+          { echo "### windows/pins.json"; echo '```'; cat /tmp/pins.txt; echo '```'; diff -q windows/pins.json /tmp/pins/pins.json >/dev/null || echo "The one in the repository isn't filled in like this yet. Put this in its place before publishing."; } >>"$GITHUB_STEP_SUMMARY"
+      - name: The smallest AI, pinned for this test
+        run: |
+          python3 lab/brains/bench.py pins /tmp/r
+          python3 - <<'P'
+          import json, re
+          from pathlib import Path
+          k = json.loads(Path("/tmp/r/pins.json").read_text())["minicpm5-1b"]
+          t = Path("stumfos/brain_marks.py").read_text()
+          t, n = re.subn(r'("minicpm5-1b": \{"commit": )"[^"]*", "sha256": \[[^\]]*\]', lambda m: m[1] + json.dumps(k["commit"]) + ', "sha256": ' + json.dumps(k["sha256"]), t)
+          assert n == 1
+          t = re.sub(r'("(?!minicpm5-1b")[a-z0-9.-]+": \{"commit": )"[^"]*"', r'\1""', t)          # only this one, so that the test doesn't bring 5 GB
+          Path("/tmp/pins/marks.txt").write_text(t)
+          P
+      - uses: actions/upload-artifact@v7
+        with: {name: windows-pins, path: /tmp/pins, retention-days: 30}
+  windows:
+    name: Build it and try it on Windows
+    needs: pins
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults: {run: {shell: bash}}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - run: git config --global core.autocrlf false          # the same bytes as everywhere else
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/download-artifact@v8
+        with: {name: windows-pins, path: pins}
+      - uses: actions/cache@v5
+        id: same
+        with:
+          path: built
+          key: windows-power-${{ hashFiles('pipe/**', 'windows/start/**', 'windows/icon.ico', 'windows/licences.py') }}
+      - name: stumf-pipe and the starter
+        if: steps.same.outputs.cache-hit != 'true'
+        run: |
+          rustc --version; export CARGO_TARGET_DIR="$RUNNER_TEMP/t"
+          export CARGO_ENCODED_RUSTFLAGS="$(printf -- '-Ctarget-feature=+crt-static\x1f--remap-path-prefix=%s=/c\x1f--remap-path-prefix=%s=/s' "$(cygpath -w ~/.cargo)" "$(cygpath -w "$PWD")")"
+          (cd pipe && cargo build --release --locked --target x86_64-pc-windows-msvc)
+          (cd windows/start && cargo build --release --locked --target x86_64-pc-windows-msvc)
+          mkdir -p built; cp "$(cygpath -u "$RUNNER_TEMP")"/t/x86_64-pc-windows-msvc/release/stumf-p{ipe,ower}.exe built/
+          python windows/licences.py built/licences.gz
+      - name: Both need nothing but Windows itself
+        run: |
+          ls -l built; python - <<'P'
+          import re
+          for f in ("built/stumf-pipe.exe", "built/stumf-power.exe"):
+              L = {x.decode().lower() for x in re.findall(rb"[A-Za-z0-9_.-]{3,40}\.dll", open(f, "rb").read())}
+              print(f, sorted(L))
+              assert not [x for x in L if x.startswith(("vcruntime", "msvcp", "libgcc", "libwinpthread"))], f
+          P
+          powershell -NoProfile -Command "(Get-Item built/stumf-power.exe).VersionInfo | Format-List FileDescription, FileVersion, ProductName, CompanyName"
+      - name: Microsoft's C++ runtime, from its own folder for programs that bring it along
+        run: |
+          mkdir -p runtime; r="$(ls -d "/c/Program Files"*/"Microsoft Visual Studio"/*/*/VC/Redist/MSVC/14.*/x64/Microsoft.VC*.CRT | sort -V | tail -1)"; echo "$r"
+          cp "$r"/msvcp140.dll "$r"/vcruntime140.dll "$r"/vcruntime140_1.dll runtime/; ls -l runtime
+          powershell -NoProfile -Command "Get-ChildItem runtime | ForEach-Object { \$s = Get-AuthenticodeSignature \$_.FullName; if (\$s.Status -ne 'Valid' -or \$s.SignerCertificate.Subject -notlike '*Microsoft*') { throw 'not signed by Microsoft' } }"
+      - run: python -W ignore -m unittest -v tests.test_windows_power
+      - name: Put it together
+        run: |
+          common="--pipe built/stumf-pipe.exe --start built/stumf-power.exe --licences built/licences.gz --runtime runtime --pins pins/pins.json"
+          python windows/build.py release $common                                                                    # what would be published
+          python windows/build.py files/real $common --at http://127.0.0.1:8123/ --marks pins/marks.txt              # the same with one small AI
+          python windows/build.py files/burn $common --at http://127.0.0.1:8123/ --version 9.0.0 --brain tests/stand_brain.py
+      - name: On, linked, asked, updated, measured, paused, started again, off
+        shell: cmd
+        run: python -u lab/windows_power.py files built/stumf-pipe.exe out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: windows-power-look, path: out, retention-days: 30}
+      - uses: actions/upload-artifact@v7
+        with: {name: windows-power, path: release, retention-days: 30}
+  publish:
+    name: Publish it
+    needs: windows
+    if: github.event_name == 'workflow_dispatch' && inputs.release != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: windows-power, path: /tmp/power}
+      - uses: actions/download-artifact@v8
+        with: {name: windows-pins, path: /tmp/pins}
+      - env: {GH_TOKEN: "${{ github.token }}", NAME: "${{ inputs.release }}", GH_REPO: "${{ github.repository }}"}
+        run: |
+          v="$(python3 -c 'import json; print(json.load(open("/tmp/power/power.json"))["version"])')"
+          [ "$NAME" = "power-$v" ] || { echo "the name has to be power-$v"; exit 1; }
+          python3 -c 'import json; a, b = (json.load(open(f)) for f in ("windows/pins.json", "/tmp/pins/pins.json")); assert a == b, "windows/pins.json has to be filled in first: it is in this run, artifact windows-pins"'
+          python3 -c 'from stumfos import brain_marks as M; assert not M.PROVISIONAL and any(k["commit"] for k in M.MARKS.values()), "no AI is pinned in stumfos/brain_marks.py yet, so nothing could run: finish PC AI test first"'
+          cd /tmp/power && sha256sum "stumf-$NAME.zip" power.json | tee sums.txt
+          printf '%s\n' "STUMF Power for Windows: shares a PC's spare power with one person's STUMF. Guide: https://github.com/$GH_REPO/blob/main/docs/WINDOWS_POWER.md" "" '```' "$(cat sums.txt)" '```' "" "Built from ${GITHUB_SHA}." >/tmp/n
+          # on `lab`, because GitHub lets no workflow put a tag on a commit that changes workflow files; the title says which commit it is
+          gh release create "$NAME" --target lab --latest=false --title "STUMF Power $v (${GITHUB_SHA:0:8})" --notes-file /tmp/n "stumf-$NAME.zip" power.json sums.txt
+          gh release view power >/dev/null 2>&1 || gh release create power --target lab --latest=false --title "STUMF Power: the newest version's list" --notes "power.json names the files of the newest STUMF Power, with their sizes and sums. PCs look at it once a day."
+          gh release upload power power.json --clobber

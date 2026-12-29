@@ -34,7 +34,11 @@ def main():
     a.add_argument("--start", type=Path, required=True)
     a.add_argument("--pins", type=Path, default=HERE / "pins.json")
     a.add_argument("--at", default="")
+    a.add_argument("--licences", type=Path, help="what windows/licences.py wrote about the parts of stumf-pipe")
+    a.add_argument("--runtime", type=Path, help="a folder with Microsoft's C++ runtime, which llama.cpp's program needs and not every PC has")
     a.add_argument("--version", default="", help="only for the test of an update")
+    a.add_argument("--brain", type=Path, help="only for a test: this instead of brain.py")
+    a.add_argument("--marks", type=Path, help="only for a test: this instead of brain_marks.py")
     a = a.parse_args()
     v, pins = a.version or version(), json.loads(a.pins.read_text())
     if not all(p["sha256"] and p["bytes"] and p["version"] for p in pins.values()):
@@ -44,6 +48,11 @@ def main():
     F = {**files(pins["python"]["version"]), "STUMF Power.exe": a.start.read_bytes(), "stumf-pipe.exe": a.pipe.read_bytes()}
     if a.version:
         F["power/main.py"] = re.sub(rb'(?m)^VERSION = "[\d.]+"$', f'VERSION = "{v}"'.encode(), F["power/main.py"])
+    for name, f in (("stumfos/brain.py", a.brain), ("stumfos/brain_marks.py", a.marks), ("LICENSES.pipe.gz", a.licences)):
+        if f:
+            F[name] = f.read_bytes()
+    for f in sorted(a.runtime.glob("*.dll")) if a.runtime else ():
+        F[f"runtime/{f.name}"] = f.read_bytes()
     with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as o:
         for name, b in F.items():
             i = zipfile.ZipInfo(name, time.gmtime(1700000000)[:6])          # the same files make the same zip
