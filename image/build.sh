@@ -28,6 +28,8 @@ python3 -m pip -q install --no-deps --target "$qt" --require-hashes --only-binar
 step "the program that runs the small AI (no model comes with the system; its owner downloads one when he switches it on)"
 llm="${LLM:-$out/llm}"; "$here/image/llm.sh" "$llm" >"$out/llm.log" 2>&1 || { tail -30 "$out/llm.log"; exit 1; }
 install -D -m 0755 "$llm/llama-server" "$root/usr/libexec/stumf-os/llama-server"
+any="${LLM_ANY:-$out/llm-any}"; "$here/image/llm.sh" "$any" any >"$out/llm-any.log" 2>&1 || { tail -30 "$out/llm-any.log"; exit 1; }      # for every other PC: brain.py
+mkdir -p "$root/usr/libexec/stumf-os/llm"; install -m 0755 "$any"/any/llama-server "$any"/any/*.so* "$root/usr/libexec/stumf-os/llm/"
 install -D -m 0644 "$llm/LICENSE.llama.cpp" "$root/usr/share/licenses/stumf-os/LICENSE.llama.cpp"
 
 step "DrabScan: what fills a drive, as a ring, and files by name (MIT)"
@@ -66,7 +68,7 @@ step "services"
 systemd-sysusers --root="$root" >/dev/null 2>&1 || true
 systemctl --root="$root" preset-all >/dev/null 2>&1 || true
 systemctl --root="$root" enable $(cat "$here/image/enable.txt" | sed 's/#.*//') 2>&1 | grep -iv '^created' || true
-systemctl --root="$root" --global enable pipewire.socket pipewire-pulse.socket wireplumber.service 2>&1 | grep -iv '^created' || true
+systemctl --root="$root" --global enable pipewire.socket pipewire-pulse.socket wireplumber.service stumf-brain-get.timer 2>&1 | grep -iv '^created' || true
 # Fedora marks good starts with a program that needs admin rights without asking. STUMF OS takes those rights away and
 # has its own check of a start (stumfos/boot.py), so this one would only fail at every sign-in.
 systemctl --root="$root" --global mask grub-boot-success.timer grub-boot-success.service >/dev/null 2>&1

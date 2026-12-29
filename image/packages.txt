@@ -107,6 +107,7 @@ mesa-dri-drivers
 mesa-libEGL
 mesa-libgbm
 mesa-vulkan-drivers
+vulkan-loader               # how the PC's own AI finds a graphics card (0.5 MB, most of the desktop needs it anyway)
 libva-intel-media-driver    # video in the browser on the graphics chip, not the processor
 xdg-desktop-portal
 xdg-desktop-portal-gtk
