@@ -275,6 +275,19 @@ class Ready(Home):
         self.assertEqual(self.got, ["three", "two"], "once, not again and again")
         self.assertEqual(self.ready({})["id"], "two")
 
+    def test_one_that_doesnt_run_here_at_all(self):
+        def measure(m):
+            if m["id"] == "three":
+                raise Stop("didn't start")
+            return {"tok_s": 20, "read_s": 50, "where": "processor"}
+        with mock.patch.object(B, "memory", lambda: {"total": 16000, "available": 14000}):
+            self.assertEqual(B.ready(fetch=self.fetch, measure_=measure)["id"], "two")
+        self.assertEqual([m["id"] for m in B.here()], ["two"])
+        B._keep({})
+        with mock.patch.object(B, "memory", lambda: {"total": 16000, "available": 500}), self.assertRaises(Stop):
+            B.ready(fetch=self.fetch, measure_=measure)
+        self.assertEqual(B.kept().get("slow", []), [], "a full PC says nothing about the AI")
+
     def test_a_busy_pc_isnt_judged(self):
         self.assertEqual(self.ready({"three": 5.0}, busy=True)["id"], "three")
 
@@ -350,6 +363,8 @@ class Box(unittest.TestCase):
         f = B.flags(m, p, d)
         self.assertEqual((f[f.index("--threads") + 1], f[f.index("--ctx-size") + 1], f[f.index("--reasoning") + 1], f[f.index("--device") + 1]), ("2", "4096", "off", "none"))
         self.assertNotIn("--port", f)
+        self.assertEqual([B.threads(PCS[n]) for n in ("laptop", "n5095", "ram64")], [2, 3, 16])
+        self.assertEqual([B.threads(PCS[n], 30) for n in ("laptop", "n5095", "ram64")], [1, 1, 10])
         f = B.flags(m, B.place(m, PCS["card24"]), PCS["card24"])
         self.assertEqual((f[f.index("--ctx-size") + 1], f[f.index("--n-gpu-layers") + 1], "--device" in f), ("16384", "999", False))
 
@@ -413,6 +428,13 @@ class Real(Home):
         self.assertFalse(B.running())
         with self.assertRaises(Stop):
             B.start()
+
+    def test_the_whole_power_again(self):
+        B.ask([{"role": "user", "content": "hello"}], 5, share=30)
+        a = B._plan()
+        B.ask([{"role": "user", "content": "hello"}], 5, share=100)
+        b = B._plan()
+        self.assertEqual((a["began"], b["began"], a["pid"] == b["pid"]), (30, 100, False))
 
     def test_lent_work_never_disturbs_the_person(self):
         stop, said = threading.Event(), []

@@ -508,9 +508,20 @@ def _ready(progress: Optional[Callable[[str, float], Any]] = None, d: Optional[D
     show = lambda x: (lambda pc: progress(x["name"], pc)) if progress else None          # noqa: E731
     fetch(m, show(m))
     while m["id"] not in k["measured"]:
-        r = k["measured"][m["id"]] = measure_(m)
-        k["chosen"] = m["id"]
         n = None
+        try:
+            r = k["measured"][m["id"]] = measure_(m)
+        except Stop:
+            if memory()["available"] < m["needs_mb"] + _floor(d.get("ram_mb") or 0) and not card(d):
+                raise                                         # the PC is full right now; that's not the AI's fault
+            k["slow"].append(m["id"])                         # it doesn't run here at all: the next one
+            _keep(k)
+            m = pick(d, skip=k["slow"], here=now, of=free)
+            if m is None:
+                raise
+            fetch(m, show(m))
+            continue
+        k["chosen"] = m["id"]
         if r.get("no_card") and not k.get("no_card"):         # the card didn't take it, so everything is chosen for the processor from now on
             k["no_card"], d = True, _no_card(d)
             n = pick(d, skip=k["slow"], here=now, of=free)
@@ -622,6 +633,13 @@ def _awake() -> bool:
         return False
 
 
+def _working() -> bool:
+    try:
+        return any(x.get("is_processing") for x in _http("GET", "/slots", timeout=3))           # type: ignore[attr-defined]
+    except (OSError, ValueError, Stop, http.client.HTTPException):
+        return True
+
+
 def _plan() -> Dict[str, Any]:
     d = read_json(run_dir() / "plan.json", {})
     return d if isinstance(d, dict) else {}
@@ -646,8 +664,16 @@ def running() -> bool:
     return run("systemctl", "--user", "is-active", UNIT, timeout=10).stdout.strip() in ("active", "activating")
 
 
-def flags(m: Dict[str, Any], p: Dict[str, Any], d: Dict[str, Any]) -> List[str]:
-    n = max(1, int(d.get("cores") or 1))
+def threads(d: Dict[str, Any], percent: int = 100) -> int:
+    """The real cores; one fewer where a core has no second thread to spare. They wait for each other at every step, so with one too many on a busy
+    PC all of them stand still (measured: 4 of 4 cores beside other work wrote nothing in 25 seconds, 2 of 4 wrote over 100 words a second)."""
+    c, t = max(1, int(d.get("cores") or 1)), int(d.get("threads") or d.get("cores") or 1)
+    n = c if t > c or c == 1 else c - 1
+    return n if percent >= 100 else max(1, min(n, round(t * percent / 100)))
+
+
+def flags(m: Dict[str, Any], p: Dict[str, Any], d: Dict[str, Any], percent: int = 100) -> List[str]:
+    n = threads(d, percent)
     big = (d.get("ram_mb") or 0) > 12000
     return [server(), "--model", str(files(m)[0]), "--host", str(sock()), "--ctx-size", str(p["ctx"]), "--parallel", "1", "--threads", str(n), "--threads-batch", str(n), "--poll", "0",
             "--threads-http", "2", "--batch-size", "512", "--ubatch-size", "512" if p["where"] != "processor" else "256", "--cache-ram", "512" if big else "96", "--ctx-checkpoints", "4", "--reasoning", "off",
@@ -724,6 +750,9 @@ def start(percent: int = 0, wait: float = 180, d: Optional[Dict[str, Any]] = Non
     with _lock("start"):
         if _awake():
             p = _plan()
+            # begun with a smaller share: loaded again with all threads, and maybe the smarter one, as soon as it isn't in the middle of something
+            if (p.get("began") or 100) < percent and not _working():
+                return _start(percent, wait, d, only)
             if ((p.get("share") or 100) == percent or share(percent)) and (not only or p.get("id") == only["id"]):
                 return p
         return _start(percent, wait, d, only)
@@ -738,7 +767,7 @@ def _start(percent: int, wait: float, d: Optional[Dict[str, Any]], only: Optiona
         if not p:
             raise Stop("This AI doesn't fit into this PC's memory.")
         stop()
-        plan = {"id": m["id"], **p, "share": percent, "flags": flags(m, p, d), "quiet": QUIET, "threads": d.get("threads")}
+        plan = {"id": m["id"], **p, "share": percent, "began": percent, "flags": flags(m, p, d, percent), "quiet": QUIET, "threads": d.get("threads")}
         _write(run_dir() / "plan.json", plan)
         (run_dir() / "share").write_text(str(percent))
         (run_dir() / "why.json").unlink(missing_ok=True)

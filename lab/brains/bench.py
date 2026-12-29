@@ -121,8 +121,8 @@ def score(out: Path) -> str:
             L.append(f"| {m['name']} | **{r['smart']}** | " + " | ".join("{}/{}".format(*r["kinds"][x]) for x in ("facts", "sums", "orders", "data", "reading", "sorting", "code", "honest"))
                      + f" | {r['own']['tok_s']} | {r['own']['read_s']} | {r['own']['tok_s'] / max(.01, r['ref']['tok_s']):.2f} | {r['peak_mb']} MB | {k['needs_mb']} MB |")
         else:
-            k["tested"] = False
-            L.append(f"| {m['name']} | {k['smart']} (estimate: {'too big for this computer' if i in TOO_BIG else 'its test failed'}) |" + " |" * 12)
+            k = {**(k if i in TOO_BIG else M.MARKS[i]), "tested": M.MARKS[i].get("tested", False)}       # one that didn't run here is never handed to a PC on a guess
+            L.append(f"| {m['name']} | {k['smart']} (estimate: {'too big for this computer' if i in TOO_BIG else 'not tested this time'}) |" + " |" * 12)
         new[i] = k
     best = max([k["smart"] for k in new.values() if k["tested"]] or [0])
     for n, i in enumerate(TOO_BIG, 1):                                      # bigger ones of the same family: at least as good as the best one tested

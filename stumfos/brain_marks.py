@@ -1,6 +1,6 @@
 """What the test on GitHub found out about each AI in brain.py: the exact file (commit and sum) and how smart and heavy it is.
 
-Written by lab/brains/bench.py --marks, from the workflow "PC AI test" (.github/workflows/brains.yml). Don't edit the numbers by hand:
+Written by lab/brains/bench.py score, from the workflow "PC AI test" (.github/workflows/brains.yml). Don't edit the numbers by hand:
 start the workflow again and put its file here.
 
 PROVISIONAL is True while the numbers below are only guesses from the files' sizes and nobody measured them. An AI without a commit and
