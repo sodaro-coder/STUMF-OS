@@ -9,3 +9,5 @@ OWNER="$(python3 -I -c 'import json;print(json.load(open("/etc/stumf-os/install.
 export OWNER
 as() { local u; u=$(id -u "$OWNER"); runuser -u "$OWNER" -- env XDG_RUNTIME_DIR=/run/user/$u DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$u/bus HOME="$(getent passwd "$OWNER" | cut -d: -f6)" "$@"; }
 finish() { say "$N checks, $F failed"; [ "$F" = 0 ] && say "@@done ok" || say "@@done failed"; sync; }
+# nobody sits in front of a test machine: its first start (stumfos/first.py) counts as seen, unless a script looks at it itself (FIRST=keep)
+[ "${FIRST:-}" = keep ] || { stumf-os device seen; as systemctl --user stop stumf-first.service; } >/dev/null 2>&1 &

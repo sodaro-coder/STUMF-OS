@@ -1,8 +1,29 @@
 #!/bin/bash
 # Inside the guest, started from the stick: is this a working STUMF OS?
-. /run/lab/lib.sh
+FIRST=keep; . /run/lab/lib.sh
 wait_for 'systemctl is-active greetd' 90 && ok "the login service is up" || bad "the login service is up"
 wait_for 'pgrep -u stumf labwc' 90 && ok "the desktop session started" || bad "the desktop session started"
+# the first start: it reads the PC, says its line, and asks whose PC it is unless that is known (stumfos/first.py). Then Escape, and the desktop has to come
+mode=$(as stumf-os device mode)
+wait_for 'as systemctl --user show -p ActiveState --value stumf-first.service | grep -q activating' 40 && ok "the first start is on the screen" || bad "the first start is on the screen"
+sleep 3; say "@@shot first-reading"
+wait_for 'grep -q "said.: .2" /run/stumf-os/device.json' 40 && ok "it said its line and wrote down that it did" || bad "it said its line and wrote down that it did"
+sleep 3; say "@@shot first-line"; stumf-os device | tail -2 | tee -a "$L"
+sleep 7; [ -n "$mode" ] || say "@@shot first-question"; sleep 1; [ "$mode" != guest ] || { say "@@keys ret"; sleep 3; say "@@shot first-guest"; sleep 1; }; say "@@keys esc"; sleep 1; say "@@keys esc"
+wait_for 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service' 90 && ok "and the desktop comes after it" || bad "and the desktop comes after it"
+# somebody else's PC (startup menu: "This PC is somebody else's", or `stumf-os device guest`): its own plain desktop, and nothing of STUMF's program
+guest() {
+  wait_for 'pgrep -u stumf -f "[s]tumfos.plain"' 60 && ok "somebody else's PC has its own desktop" || bad "somebody else's PC has its own desktop"
+  sleep 5; say "@@shot guest-desktop"; sleep 2
+  t "it knows whose it is, and STUMF would call it by a name of its own" '[ "$(as stumf-os device mode)" = guest ] && grep -qE "STUMF OS (PC|laptop) [0-9a-f]{8}" /run/stumf-os/device.json'
+  t "nothing of STUMF's program or sign-in is on it" '! ls -d /home/stumf/stumf /home/stumf/.stumf /home/stumf/.local/share/stumf-home /home/stumf/.config/stumf-node 2>/dev/null | grep . && ! as systemctl --user is-active stumf stumf-home stumf-home-helper'
+  t "it didn't fall back to the plainest desktop" 'as systemctl --user is-active stumf-desktop.service && ! as systemctl --user is-active stumf-desktop-basic.service'
+  t "the Windows key opens its programs" 'as stumf-os desk home'; sleep 3; say "@@shot guest-apps"; sleep 2; say "@@keys esc"; sleep 1
+  t "Settings opens as a window, with the key for it" 'as stumf-os desk page ossettings && sleep 4 && as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -q "^stumf-settings"'; say "@@shot guest-settings"; sleep 2
+  t "so do its files" 'as stumf-os desk page files && sleep 8 && as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -qi "^pcmanfm"'; say "@@shot guest-files"; sleep 2; pkill -x pcmanfm-qt
+  t "programs can say something" 'as notify-send -a Test "Hello" "This is a test"'; sleep 1; say "@@shot guest-note"; sleep 1
+  t "the way to somebody's own STUMF isn't in its list of programs" '! as stumf-os apps | grep -q "stumf-home"'
+}
 t "no failed services" '[ -z "$(systemctl --failed --no-legend --plain)" ]'
 t "the admin helper answers" 'stumf-os status --json | grep -q "\"ok\": true"'
 t "more than half of the memory may hold new files" '[ $(df --output=size -k / | tail -1) -gt $(awk "/MemTotal/{print int(\$2/2)}" /proc/meminfo) ]'
@@ -29,6 +50,7 @@ as sh -c 'mkdir -p ~/.config/stumf-os; printf "[general]\ntemp-day=6500\ntemp-ni
 t "the night light runs" 'as systemctl --user is-active stumf-os-night'; as sh -c 'systemctl --user stop stumf-os-night; rm ~/.config/stumf-os/night.ini'
 t "apps can be found on Flathub" 'as sh -c "flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && timeout 200 flatpak search --user --columns=application LibreOffice" | grep -q org.libreoffice.LibreOffice'
 sleep 3
+if [ "$mode" = guest ]; then guest; finish; exit; fi
 say "@@shot live-desktop"; sleep 2
 t "a desktop is on the screen" 'as systemctl --user is-active stumf-desktop.service || as systemctl --user is-active stumf-desktop-basic.service'
 if grep -q '"v3": true' /etc/stumf-os/install.json; then          # the Ventoy stick with STUMF's zip on it, in a PC whose clock Windows keeps in New York's time
@@ -95,6 +117,7 @@ as env WAYLAND_DISPLAY=wayland-0 stumf-os open stumf-home
 wait_for 'tailscale status --json | grep -q "AuthURL.*https://login.tailscale.com/"' 60 && ok "Tailscale gives this laptop its sign-in, on the owner's button" || bad "Tailscale gives this laptop its sign-in, on the owner's button"
 sleep 5; t "the way to his STUMF opens as a window" "as env WAYLAND_DISPLAY=wayland-0 wlrctl toplevel list | grep -q stumf-home"; say "@@shot connect"; sleep 3; pkill -f '[s]tumf-os setup'; pkill -f '[s]tumf-os home'; sleep 3
 t "Tailscale keeps its keys in memory on the stick" 'pgrep -af tailscaled | grep -q state=mem: && systemctl is-active tailscaled'
+as stumf-os device guest | tee -a "$L"; guest                       # the same PC, given to somebody else: what was loaded has to be gone
 systemd-analyze time | tee -a "$L"; free -m | tee -a "$L"
 say "failed: $(systemctl --failed --no-legend --plain | tr '\n' ';')"
 as journalctl --user -b --no-pager -p warning | tail -25

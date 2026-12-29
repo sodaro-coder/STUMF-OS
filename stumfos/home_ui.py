@@ -100,7 +100,7 @@ class Home(Setup):
         v.addStretch(1)
         bad = [label(str(d["why"]), "red")] if d.get("why") else []
         on = [button("Go on anyway", lambda: self.answer("go"))] if d.get("joined") else []
-        self.page(*bad, scroll(w), self.row(button("Stop", self.close), *on, button("Look again", lambda: self.answer("again"), "" if L else "go")), title="Connect this laptop to the internet", sub="Pick your Wi-Fi.")
+        self.page(*bad, scroll(w), self.row(button("Stop", self.close), *on, button("Look again", lambda: self.answer("again"), "" if L else "go")), title="Connect this PC to the internet", sub="Pick your Wi-Fi.")
 
     def wifi_word(self, x: Dict[str, Any], d: Dict[str, Any]) -> None:
         one = QLineEdit()
@@ -120,7 +120,7 @@ class Home(Setup):
         go.setEnabled(False)
         one.textChanged.connect(lambda t: go.setEnabled(len(t) >= 8))
         one.returnPressed.connect(send)
-        self.page(one, see, None, self.row(button("Back", lambda: self.wifi(d)), go), title=f"Join {x['name']}", sub="Type its password. It's kept on this laptop only.")
+        self.page(one, see, None, self.row(button("Back", lambda: self.wifi(d)), go), title=f"Join {x['name']}", sub="Type its password. It's kept on this PC only.")
         one.setFocus()
 
     def tail(self, d: Dict[str, Any]) -> None:
@@ -129,8 +129,8 @@ class Home(Setup):
         v = steps("Open the camera on your phone and point it at the code.", "Tap the link and sign in to Tailscale with your own account.", "Press Connect. This window goes on by itself.")
         v.addStretch(1)
         box = self.card(Code(d["qr"]), v) if d.get("qr") else self.card(label("Your browser opens Tailscale's own page. Sign in there with your account and press Connect. This window goes on by itself."))
-        self.page(box, None, self.row(button("Stop", self.close), here), title="Sign this laptop in to your Tailscale",
-                  sub="It's your own network. " + ("The sign-in lives in this laptop's memory and is gone when it's switched off." if is_live() else "This laptop stays signed in, so it finds your STUMF by itself at every start."))
+        self.page(box, None, self.row(button("Stop", self.close), here), title="Sign this PC in to your Tailscale",
+                  sub="It's your own network. " + ("The sign-in lives in this PC's memory and is gone when it's switched off." if is_live() else "This PC stays signed in, so it finds your STUMF by itself at every start."))
 
     def which(self, d: Dict[str, Any]) -> None:
         L = d.get("found") or []
@@ -182,15 +182,15 @@ class Home(Setup):
         c.setStyleSheet("font-size: 64px; font-weight: 700; color: #7fecff;")
         c.setWordWrap(False)
         self.page(self.card(c, steps("Open STUMF on your iPhone.", "He asks whether to let a Linux PC in. Check that it's this number.", "Approve it. This window goes on by itself.")), None,
-                  self.row(button("Stop", self.close)), title="Let this laptop in on your iPhone", sub="It's the same question as for any new device.")
+                  self.row(button("Stop", self.close)), title="Let this PC in on your iPhone", sub="It's the same question as for any new device.")
 
     def is_on(self, d: Dict[str, Any]) -> None:
         well = d.get("there") and d.get("let")
-        t = ("Connected. What you see and tell him here is your real STUMF." if well else "He doesn't answer right now. The PC may be off, or this laptop is offline. The desktop tries again by itself." if not d.get("there")
-             else "He doesn't know this laptop any more. Sign it out here, then connect again.")
-        more = [label("He can also open things on this laptop when you ask him to." if d.get("helper") else "He can't open things on this laptop itself: his helper isn't running here.", "dim")] if well else []
-        self.page(label(t, "good" if well else "red"), *more, None, self.row(button("Use the STUMF on the stick again" if is_live() else "Use this laptop's own STUMF" if own_stumf() else "Sign this laptop out", lambda: self.answer("off"), "" if well else "go"), button("Close", self.close, "go" if well else "")),
-                  title=f"Your STUMF on {d.get('pc', 'your PC')}", sub="This laptop is signed in to your Tailscale until you sign it out" + (" or switch it off." if is_live() else "."))
+        t = ("Connected. What you see and tell him here is your real STUMF." if well else "He doesn't answer right now. The PC may be off, or this PC is offline. The desktop tries again by itself." if not d.get("there")
+             else "He doesn't know this PC any more. Sign it out here, then connect again.")
+        more = [label("He can also open things on this PC when you ask him to." if d.get("helper") else "He can't open things on this PC itself: his helper isn't running here.", "dim")] if well else []
+        self.page(label(t, "good" if well else "red"), *more, None, self.row(button("Use the STUMF on the stick again" if is_live() else "Use this PC's own STUMF" if own_stumf() else "Sign this PC out", lambda: self.answer("off"), "" if well else "go"), button("Close", self.close, "go" if well else "")),
+                  title=f"Your STUMF on {d.get('pc', 'your PC')}", sub="This PC is signed in to your Tailscale until you sign it out" + (" or switch it off." if is_live() else "."))
 
     def closeEvent(self, e: Any) -> None:
         if self.p.state() != QProcess.ProcessState.NotRunning:         # it may be waiting for his phone: it's told to stop, and nobody waits for it

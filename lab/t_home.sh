@@ -2,7 +2,7 @@
 . /run/lab/lib.sh
 wait_for 'systemctl is-active greetd' 90; H=http://10.0.2.2:18999
 if [ -e /run/lab/home.py ]; then          # an older system gets the new files first
-  cp /run/lab/{home,home_ui,setup_ui,apps,cli,common}.py /usr/lib/stumf-os/stumfos/; cp /run/lab/stumf-home*.service /usr/lib/systemd/user/; cp /run/lab/stumf-home.desktop /usr/share/applications/
+  cp /run/lab/{home,home_ui,setup_ui,apps,cli,common,device}.py /usr/lib/stumf-os/stumfos/; cp /run/lab/stumf-home*.service /usr/lib/systemd/user/; cp /run/lab/stumf-home.desktop /usr/share/applications/
   restorecon -R /usr/lib/stumf-os /usr/lib/systemd/user /usr/share/applications; as systemctl --user daemon-reload
 fi
 sleep 15; curl -fsS $H/ca >/etc/pki/ca-trust/source/anchors/home.crt && update-ca-trust; echo '{"tailscale_server": "http://10.0.2.2:18080"}' >/etc/stumf-os/settings.json

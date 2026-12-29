@@ -40,10 +40,10 @@ VISITOR = re.compile(r"stumf-os-(laptop|pc)\b")             # how the PCs that s
 AGENT = "Mozilla/5.0 (X11; Linux x86_64) STUMF-OS"
 DOOR, HELPER, END = "stumf-home.service", "stumf-home-helper.service", "stumf-home-end.service"
 OLDER = "The STUMF on your PC at home is older and doesn't have this part yet. It comes with STUMF OS."
-NOT_HERE = "Updating or repairing the STUMF at home is done on his own PC, not from a laptop that is only visiting."
+NOT_HERE = "Updating or repairing the STUMF at home is done on his own PC, not from a PC that is only visiting."
 MINE = "/api/os/pc/"                      # about the PC in front of him: answered by the V3 on this laptop
 HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"}
-AWAY = "Your STUMF at home can't be reached right now. The PC may be off, or this laptop is offline. This tries again by itself."
+AWAY = "Your STUMF at home can't be reached right now. The PC may be off, or this PC is offline. This tries again by itself."
 
 
 def mem() -> Path:
@@ -274,7 +274,7 @@ def get_online() -> None:
             if r.returncode or internet():
                 break
             time.sleep(1)
-        why = f"{name} didn't let this laptop in. Check the password." if r.returncode else "" if internet() else f"{name} is joined, but it has no internet. Try another one."
+        why = f"{name} didn't let this PC in. Check the password." if r.returncode else "" if internet() else f"{name} is joined, but it has no internet. Try another one."
 
 
 def sign_in() -> Dict[str, Any]:
@@ -288,7 +288,7 @@ def sign_in() -> Dict[str, Any]:
         from .daemon import ask
         d = ask("tailscale", timeout=60)
         if not d.get("ok"):
-            raise Stop("Tailscale couldn't be started on this laptop. " + str(d.get("error") or ""))
+            raise Stop("Tailscale couldn't be started on this PC. " + str(d.get("error") or ""))
     own, me = str(settings()["tailscale_server"]), device.host_name()
     p = subprocess.Popen([*rooted("tailscale", "up"), "--reset", "--qr", "--qr-format=large", f"--operator={os.environ.get('USER') or 'stumf'}", f"--hostname={me}", *([f"--login-server={own}"] if own else [])],
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace")
@@ -302,9 +302,9 @@ def sign_in() -> Dict[str, Any]:
                 return t
             if t.get("BackendState") == "NeedsMachineAuth" and not asked:      # his network only lets in computers he approves one by one
                 asked = True
-                tell(k="busy", t="Approve this laptop in Tailscale", s="Your Tailscale asks before a new computer comes in. Open its Machines page on your phone and approve " + me + ".")
+                tell(k="busy", t="Approve this PC in Tailscale", s="Your Tailscale asks before a new computer comes in. Open its Machines page on your phone and approve " + me + ".")
             if p.poll() not in (None, 0):
-                raise Stop("Tailscale couldn't start its sign-in: " + (" ".join(x for x in said if x and "█" not in x)[-200:] or "it gave no reason") + ". Is this laptop on the internet?")
+                raise Stop("Tailscale couldn't start its sign-in: " + (" ".join(x for x in said if x and "█" not in x)[-200:] or "it gave no reason") + ". Is this PC on the internet?")
             url = str(t.get("AuthURL") or "") or next((m[0] for x in said for m in [re.search(r"https://\S+", x)] if m), "")
             if url and url != shown and (qr(said) or p.poll() is not None or shown):
                 shown = url
@@ -338,13 +338,13 @@ def window() -> int:
         if kept().get("cookie"):
             tell(k="ask", kind="on", **state())
             if heard() == "off":
-                tell(k="busy", t="Signing this laptop out", s="Your STUMF at home stays as he is.")
+                tell(k="busy", t="Signing this PC out", s="Your STUMF at home stays as he is.")
                 off()
-                tell(k="done", t="This laptop is signed out of your STUMF and of Tailscale. " + ("The STUMF on the stick is back in a moment." if is_live() else "Its own STUMF is back in a moment." if own_stumf() else "Its plain desktop is here until you connect again."), off=True)
+                tell(k="done", t="This PC is signed out of your STUMF and of Tailscale. " + ("The STUMF on the stick is back in a moment." if is_live() else "Its own STUMF is back in a moment." if own_stumf() else "Its plain desktop is here until you connect again."), off=True)
             return 0
         tell(k="busy", t="Checking the internet", s="")
         get_online()
-        tell(k="busy", t="Starting Tailscale", s="This laptop joins your own network." + (" Nothing is written to the stick." if is_live() else ""))
+        tell(k="busy", t="Starting Tailscale", s="This PC joins your own network." + (" Nothing is written to the stick." if is_live() else ""))
         t = sign_in()
         at = None
         while at is None:
@@ -375,15 +375,15 @@ def window() -> int:
                 cookie, d = wait_yes(at, str(d["pending"]))
             if cookie:
                 break
-            why = str(d.get("error") or "STUMF didn't let this laptop in.")
-        tell(k="busy", t="Opening your STUMF", s="There is only one STUMF: the real one." if not own_stumf() else "The STUMF on this laptop stops, so there is only one.")
+            why = str(d.get("error") or "STUMF didn't let this PC in.")
+        tell(k="busy", t="Opening your STUMF", s="There is only one STUMF: the real one." if not own_stumf() else "The STUMF on this PC stops, so there is only one.")
         on(at, cookie)
         tell(k="busy", t="Getting his desktop", s="The same version as on your PC at home. It takes a moment.")
         got = code()
         if got:
             sysd("restart", DOOR)                 # it was opened before his program was here, and answers this laptop's own pages with it (2026-12-27: "STUMF's program isn't on this laptop")
         desktop()
-        tell(k="done", t=f"This laptop now shows your real STUMF, on {at['name']}. " + ("When you switch it off, nothing of him stays on the laptop or the stick." if is_live() else "It finds him again at every start, by itself."), v3=got or own_stumf(), port=port())
+        tell(k="done", t=f"This PC now shows your real STUMF, on {at['name']}. " + ("When you switch it off, nothing of him stays on this PC or the stick." if is_live() else "It finds him again at every start, by itself."), v3=got or own_stumf(), port=port())
         return 0
     except Stop as e:
         tell(k="stop", t=str(e))
@@ -401,8 +401,8 @@ def wait_yes(at: Dict[str, Any], pid: str) -> Tuple[str, Dict[str, Any]]:
         if cookie:
             return cookie, {}
         if d.get("status") in ("denied", "expired"):
-            return "", {"error": "Your phone said no." if d["status"] == "denied" else "Nobody let the laptop in within 10 minutes. Try once more."}
-    return "", {"error": "Nobody let the laptop in within 10 minutes. Try once more."}
+            return "", {"error": "Your phone said no." if d["status"] == "denied" else "Nobody let this PC in within 10 minutes. Try once more."}
+    return "", {"error": "Nobody let this PC in within 10 minutes. Try once more."}
 
 
 # ---- on and off ------------------------------------------------------------------------------------------------------------------------------------------
@@ -522,7 +522,7 @@ def on(at: Dict[str, Any], cookie: str) -> None:
     sysd("stop", "stumf.service")
     if sysd("restart", DOOR):
         off()
-        raise Stop("The door to your STUMF couldn't be opened on this laptop. Nothing was changed.")
+        raise Stop("The door to your STUMF couldn't be opened on this PC. Nothing was changed.")
     for _ in range(40):
         try:
             socket.create_connection(("127.0.0.1", port()), 1).close()
@@ -660,6 +660,7 @@ class Door(BaseHTTPRequestHandler):
             return False
         try:
             if self.here is None or not type(self).here(self, self.command, u.path, urllib.parse.parse_qs(u.query), body):
+                # (STUMF V3 looks for the words "isn't on this laptop" to find a door that has to start again: core/laptopcare.py)
                 self.send_json({"error": "This page is about the PC in front of you, and STUMF's program isn't on this laptop to show it."}, 404)
         except (BrokenPipeError, ConnectionResetError):
             raise
@@ -792,7 +793,7 @@ class Many(ThreadingHTTPServer):
 def serve() -> int:
     k = kept()
     if not k.get("cookie"):
-        raise Stop("This laptop isn't signed in to a STUMF.")
+        raise Stop("This PC isn't signed in to a STUMF.")
     device.device_name()                          # the one that was paired before there were several writes down the name it has
     Door.at, Door.cookie = k["at"], k["cookie"]
     here = this_pc()
@@ -805,7 +806,7 @@ def serve() -> int:
         except OSError:
             time.sleep(.5)
     if s is None:
-        raise Stop(f"Port {port()} is taken on this laptop.")
+        raise Stop(f"Port {port()} is taken on this PC.")
     signal.signal(signal.SIGTERM, lambda *_a: threading.Thread(target=s.shutdown, daemon=True).start())
     threading.Thread(target=follow, daemon=True).start()
     s.serve_forever(.3)
@@ -860,7 +861,7 @@ def main(a: List[str] = ()) -> int:
     if do == "off":
         return off()
     s = state()
-    print(("The stick's own STUMF." if is_live() else "Not connected to a STUMF at home.") if not s["on"] else f"Your STUMF on {s['pc']}, " + ("connected." if s["there"] and s["let"] else "but he doesn't answer right now." if not s["there"] else "but this laptop was signed out there."))
+    print(("The stick's own STUMF." if is_live() else "Not connected to a STUMF at home.") if not s["on"] else f"Your STUMF on {s['pc']}, " + ("connected." if s["there"] and s["let"] else "but he doesn't answer right now." if not s["there"] else "but this PC was signed out there."))
     return 0
 
 

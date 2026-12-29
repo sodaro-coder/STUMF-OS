@@ -51,6 +51,13 @@ This repository stays public for now (his answer, 2026-12-27 20:08 ET): no keys,
 
 ## Where it stands
 
+- **2026-12-29, any device (docs/DEVICES.md), part A, branch `dev-a`: unit tests and a window manager without a screen only, no image was built yet.**
+  - `stumfos/device.py`: the hardware in numbers, its tier and line, and what the PC is for (home, admin, guest) in `/var/lib/stumf-os/device.json` (a stick: `/run/stumf-os/`). The admin helper's job `device` writes it. `stumf-os device`.
+  - `stumfos/first.py`, `stumf-first.service`: the first start, once per installation, and once on every PC that already has STUMF OS. The desktop only comes after it in time (`After=`), never depends on it.
+  - `stumfos/plain.py` (`plain_pages.py`, `store.py`, `kit.py`, `windows.py`, `power.py`): the desktop of somebody else's PC. `session/desktop` picks it. It answers on the same socket as V3's desktop, so every key works.
+  - `home.py`: every device has a name of its own; the laptop that was paired before keeps "STUMF OS laptop". The words "isn't on this laptop" in the door's answer are looked for by V3 (`core/laptopcare.py`): leave them.
+  - The lab: `lab/lib.sh` marks the first start as seen, `t_live.sh` looks at it and at the end gives the same PC to somebody else. To see the menu's own entry: `lab/vm.py --start-keys` with `down down ret` and the same script.
+  - Pictures of every page: `python3 tests/device_pics.py FOLDER` (needs PySide6).
 - **2026-12-28 03:00 ET, `copy`** (a line for STUMF's Terminal, also from the phone): a fresh locked copy of STUMF's records to the owner's private GitHub release, made when his PC's drive had
   locked itself for writing and the nightly copy (which writes a file first) couldn't run. Only reads; refuses a repository that isn't private; checks what arrived. Tried with a drive forced read-only,
   an unreadable file, a refusal, a public repository and no network.

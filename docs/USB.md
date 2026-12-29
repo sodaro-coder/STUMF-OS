@@ -37,6 +37,14 @@ If a laptop with Secure Boot shows a blue screen the first time ("Verification f
 
 Pick **Try STUMF OS**. The first start from a stick takes a minute or two. If the screen stays black, start again and pick **simple graphics**.
 
+The other two lines of that menu say at once whose PC it is: **This PC is mine** shows your own STUMF on it, and **This PC is somebody else's** makes it a plain Linux that shares its power.
+With **Try STUMF OS** the PC asks, the first time.
+
+## Somebody else's PC
+It gets a plain Linux desktop: a browser, files, settings, and apps from Flathub. Nothing of yours is put on it, not even STUMF's zip when that is on the stick. It shows a code. On your own STUMF open **Devices**, **Add a PC**, and type it: from then on that PC helps with all of its power while nobody uses it, and with 30% while somebody does.
+**Sharing** in the bar at the top always shows how much is shared and who gets it. One press pauses it.
+From a stick this is for one evening: the next start needs a new code. To make it last, put STUMF OS on the PC (**Apps**, **Install STUMF OS**).
+
 ## Save a copy of STUMF from a PC that has him
 On that PC, started from the stick: **Apps**, **Save a copy of STUMF**. Pick a passphrase and write it down. Everything of STUMF is copied from the PC's own drive onto the stick, locked, and read back; the PC isn't changed.
 Files the drive can't read are named. The copy opens on any computer with the free program restic; how is in the folder's READ ME.

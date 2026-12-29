@@ -31,13 +31,14 @@ Shared graphics memory (built-in chips) never counts as video memory.
 
 `state() / keep(**kw)`: the PC's own file, `/var/lib/stumf-os/device.json` on an installed PC, `/run/stumf-os/device.json` on a stick:
 `{"mode": ""|"admin"|"guest"|"home", "said": "<time>", "tier": "...", "name": "<what this PC is called>", "id": "<8 random hex, made once>"}`. `mode()` = "home" when his own STUMF is on the
-PC. On a stick "said" is remembered in one small file on the stick (`STUMF-OS-seen.txt`, a hash of the board per line, nothing readable), so it's once per PC there too.
-`device_name()` = "STUMF OS laptop" for the one PC paired before this version (it keeps its name), else "STUMF OS <kind> <id>"; `home.py` uses it for the pairing and the Tailscale name, so a
+PC, "admin" while it shows his STUMF from home, else what the file says; `stumf.mode=` counts while the file says nothing. Written by root or through the admin helper's job `device`. On a stick `id` comes from a hash of the board, so a PC keeps it from one
+evening to the next, and "said" is remembered in one small file on the stick (`STUMF-OS-seen.txt`, a hash of the board per line, nothing readable), so it's once per PC there too.
+`device_name()` = "STUMF OS laptop" for the one PC paired before this version (it keeps its name), else "STUMF OS <kind> <id>" (kind: laptop or PC; in his Tailscale `stumf-os-<kind>-<id>`); `home.py` uses it for the pairing and the Tailscale name, so a
 second PC never throws the first one out.
 
 ### First start (part A) `stumfos/first.py`
 Full screen, before the desktop, once: reads the hardware line by line, then the line big, then the tier's numbers in plain words, then (only when mode is "") "Whose PC is this?":
-**Mine: show my STUMF here (admin)** -> `home` ("Connect to my STUMF"); **Someone else's: plain Linux that shares its power (guest)** -> code page of `lend` (below), then a last page that says in plain words what is
+**Mine: show my STUMF here (admin)** -> the desktop starts and opens `home` ("Connect to my STUMF") once each session until it's connected; **Someone else's: plain Linux that shares its power (guest)** -> code page of `lend` (below), then a last page that says in plain words what is
 shared and where the switch is. Boot argument `stumf.mode=admin|guest` answers the question (startup menu entries of the stick). Escape or 60 s without a press on the reading page never locks anyone out: it goes on.
 ### Guest desktop (part A) `stumfos/plain.py`
 A real, simple desktop: bar with apps menu, open windows, network, sound, battery, clock, the "Sharing power" part; wallpaper; apps grid with search; files, browser, terminal, settings that exist without V3 (Wi-Fi, sound, screen, time zone,

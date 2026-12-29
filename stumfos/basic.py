@@ -78,7 +78,7 @@ def main() -> int:
     if bare:
         first = (("Connect to my STUMF", lambda: run("stumf-os", "open", "stumf-home")),)
     if stick or bare:
-        first = (*first, ("It's someone else's PC", plain))
+        first = (*first, ("Someone else's PC", plain))
     if guest:
         first = (("Try the desktop again", again),)
     for t, f in (*first, ("Terminal", lambda: run("stumf-os", "open", "terminal")),

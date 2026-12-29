@@ -204,7 +204,8 @@ class AtHome(unittest.TestCase):
         self.assertEqual(self.ask("GET", "/api/health", con=d)[0].status, 200)
 
     def test_the_laptops_own_pages_are_answered_here(self):
-        self.assertEqual(self.ask("GET", "/api/os/pc/settings")[0].status, 404)         # no V3 on the stick
+        r, b = self.ask("GET", "/api/os/pc/settings")                                   # no V3 on the stick
+        self.assertEqual((r.status, b"isn't on this laptop" in b), (404, True))         # V3 knows a door that has to start again by these words
         got = []
 
         def here(h, verb, p, q, body):

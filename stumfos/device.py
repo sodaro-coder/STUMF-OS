@@ -426,6 +426,8 @@ def main(a: List[str] = ()) -> int:
     elif do == "guest":
         guest()
         print("This PC is a plain Linux now. Nothing of STUMF is left on it.")
+    elif do == "seen":                                    # the lab's machines, where nobody sits in front: no first start (lab/lib.sh)
+        keep(said=time.strftime("%Y-%m-%d %H:%M"))
     elif do == "ask":
         keep(mode="", said="")
         print("The next start asks again whose PC this is.")
