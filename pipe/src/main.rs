@@ -7,11 +7,13 @@
 //! A key file is 32 bytes that only its owner can read. An id is the public half, as 64 hex signs or in z-base-32. With --allow every other key is
 //! turned away before a single byte is handed on; without it anybody who knows the id gets in, which is for the minutes of pairing only.
 //! What it does is said on stderr, one plain line per change, never with a key in it.
+#![cfg_attr(windows, windows_subsystem = "windows")] // no window of its own there: whoever starts it reads its words
+#[cfg(unix)]
+use std::os::unix::fs::{FileTypeExt, PermissionsExt};
 use std::{
     env, fs,
     io::{self, Write as _},
     net::{Ipv4Addr, SocketAddr, SocketAddrV4},
-    os::unix::fs::{FileTypeExt, PermissionsExt},
     path::PathBuf,
     process::exit,
     str::FromStr,
@@ -31,7 +33,6 @@ use iroh::{
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     net::{TcpListener, TcpStream},
-    signal::unix::{signal, SignalKind},
     sync::Semaphore,
     time::{sleep, timeout, Instant},
 };
@@ -117,11 +118,8 @@ fn args(mut it: impl Iterator<Item = String>) -> Args {
 
 fn read_key(f: Option<PathBuf>) -> SecretKey {
     let f = f.unwrap_or_else(|| fail("--key FILE is missing"));
-    let open = match fs::metadata(&f) {
-        Ok(m) => m.permissions().mode() & 0o077 != 0,
-        Err(e) => fail(format!("the key file can't be read ({})", e.kind())),
-    };
-    if open {
+    #[cfg(unix)] // in Windows a file in somebody's own folder is theirs alone from the start
+    if fs::metadata(&f).is_ok_and(|m| m.permissions().mode() & 0o077 != 0) {
         fail("the key file can be read by others: its mode has to be 600")
     }
     match fs::read(&f).map(<[u8; 32]>::try_from) {
@@ -363,11 +361,35 @@ async fn dial(ep: Endpoint, id: EndpointId, door: TcpListener, say: Arc<Say>) {
     }
 }
 
+/// Is its input a pipe from whoever started it?
+#[cfg(unix)]
+fn from_a_pipe() -> bool {
+    fs::metadata("/proc/self/fd/0").is_ok_and(|m| m.file_type().is_fifo())
+}
+#[cfg(windows)]
+fn from_a_pipe() -> bool {
+    use std::os::windows::io::AsRawHandle;
+    extern "system" {
+        fn GetFileType(h: *mut std::ffi::c_void) -> u32;
+    }
+    unsafe { GetFileType(io::stdin().as_raw_handle()) == 3 }
+}
+
+#[cfg(unix)]
+async fn signalled() {
+    use tokio::signal::unix::{signal, SignalKind};
+    let (mut t, mut i) = (signal(SignalKind::terminate()).expect("signals"), signal(SignalKind::interrupt()).expect("signals"));
+    tokio::select! { _ = t.recv() => {}, _ = i.recv() => {} }
+}
+#[cfg(windows)]
+async fn signalled() {
+    let _ = tokio::signal::ctrl_c().await;
+}
+
 /// Ends with SIGTERM or Ctrl-C, and when whoever started it through a pipe is gone, so none is ever left behind.
 async fn told_to_stop() {
-    let (mut t, mut i) = (signal(SignalKind::terminate()).expect("signals"), signal(SignalKind::interrupt()).expect("signals"));
     let starter = async {
-        if fs::metadata("/proc/self/fd/0").is_ok_and(|m| m.file_type().is_fifo()) {
+        if from_a_pipe() {
             let (tx, rx) = tokio::sync::oneshot::channel();
             std::thread::spawn(move || {
                 let _ = io::copy(&mut io::stdin(), &mut io::sink());
@@ -378,7 +400,7 @@ async fn told_to_stop() {
             std::future::pending::<()>().await
         }
     };
-    tokio::select! { _ = t.recv() => {}, _ = i.recv() => {}, _ = starter => {} }
+    tokio::select! { _ = signalled() => {}, _ = starter => {} }
 }
 
 fn main() {
