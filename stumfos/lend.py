@@ -177,14 +177,15 @@ class Cage:
                 return [int(x) for x in (self.at / "cgroup.procs").read_text().split()]
             except OSError:
                 return []
-        out = []
+        under: Dict[int, List[int]] = {}
         for f in Path("/proc").glob("[0-9]*/stat") if self.leader else ():
             try:
-                w = f.read_text().rpartition(")")[2].split()
-            except OSError:
+                under.setdefault(int(f.read_text().rpartition(")")[2].split()[1]), []).append(int(f.parent.name))
+            except (OSError, ValueError, IndexError):
                 continue
-            if int(w[3]) == self.leader:                          # its session: whatever it started came along
-                out.append(int(f.parent.name))
+        out = [self.leader] if self.leader and Path(f"/proc/{self.leader}").exists() else []
+        for p in out:                                             # it, what it started, and what that started
+            out += under.get(p, [])
         return out
 
     def held(self) -> int:
@@ -252,10 +253,10 @@ class Graphics:
     were awake counts, and it works in longer turns, so that a piece that goes on into the rest weighs little."""
 
     def __init__(self, proc: Path = Path("/proc")):
-        self.proc, self.files, self.fresh, self.uses = proc, [], 0.0, False      # type: ignore[var-annotated]
+        self.proc, self.files, self.fresh, self.uses = proc, [], 0.0, []      # type: ignore[var-annotated]
 
     def _find(self, pids: List[int]) -> None:
-        self.files, self.uses = [], False
+        self.files, self.uses = [], []
         for p in pids:
             try:
                 L = list((self.proc / str(p) / "fd").iterdir())
@@ -267,8 +268,18 @@ class Graphics:
                 except OSError:
                     continue
                 if to.startswith(("/dev/dri/", "/dev/nvidia", "/dev/kfd")):
-                    self.uses = True
+                    self.uses += [p] if p not in self.uses else []
                     self.files.append(self.proc / str(p) / "fdinfo" / f.name)
+
+    def awake(self) -> bool:
+        """Is one of them running at all? The AI's own keeper may have put it to sleep for its share already (brain.py, serve)."""
+        for p in self.uses:
+            try:
+                if (self.proc / str(p) / "stat").read_text().rpartition(")")[2].split()[0] != "T":
+                    return True
+            except (OSError, IndexError):
+                pass
+        return False
 
     def used(self, pids: List[int], now: float) -> Optional[float]:
         """Seconds so far, 0 when no graphics chip is open, None when it's open and nobody counts."""
@@ -313,7 +324,7 @@ class Duty:
             return
         dt = now - was[0]
         blind = gpu is None or was[2] is None
-        g = (0.0 if c.asleep else dt) if blind else max(0.0, gpu - was[2])      # type: ignore[operator]
+        g = (0.0 if c.asleep or not self.graphics.awake() else dt) if blind else max(0.0, gpu - was[2])      # type: ignore[operator]
         self.left = min(self.left + dt * p / 100 - max(g, (cpu - was[1]) / c.cpus), .1)
         c.sleep(self.left < (-.3 if blind and not c.asleep else 0))
 
@@ -339,8 +350,7 @@ class Worker:
 
     def _start(self) -> None:
         env = {"PATH": "/usr/bin:/usr/sbin", "LANG": "C.UTF-8", "PYTHONPATH": str(Path(__file__).resolve().parents[1]), "PYTHONDONTWRITEBYTECODE": "1", "HOME": str(RUN), "XDG_RUNTIME_DIR": str(RUN),
-               "STUMF_BRAIN_SOCK": str(RUN / "ai.sock"), "STUMF_BRAIN_MODELS": str(VAR / "models"), "STUMF_BRAIN_PLAIN": "1",
-               **{k: v for k, v in os.environ.items() if k.startswith(("STUMFOS_", "STUMF_LEND_"))}}
+               **brain_env(), **{k: v for k, v in os.environ.items() if k.startswith(("STUMFOS_", "STUMF_LEND_"))}}
         # its words go nowhere: a fault's report could hold a piece of the text it was reading
         self.p = subprocess.Popen([sys.executable, "-m", "stumfos.lend", "worker", self.brain, self.cage.enter()], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                   text=True, env=env, cwd="/", start_new_session=True)
@@ -396,8 +406,8 @@ def worker(brain: str, enter: str) -> int:
     if enter:
         Path(enter).write_text("0")                               # first of all, so everything it starts is in there too
     os.nice(15)
-    out, lock = sys.stdout, threading.Lock()
-    sys.stdout = open(os.devnull, "w")
+    out, lock = os.fdopen(os.dup(1), "w"), threading.Lock()
+    os.dup2(os.open(os.devnull, os.O_WRONLY), 1)                  # what the AI's own program says goes nowhere
 
     def say(d: Dict[str, Any]) -> None:
         with lock:
@@ -414,10 +424,12 @@ def worker(brain: str, enter: str) -> int:
                 r = {"state": {"state": "none", "why": "This version of STUMF OS has no AI of its own yet."}, "fault": "no ai"}
             elif d["do"] == "state":
                 r = {"state": ai.state()}
+            elif d["do"] == "share":
+                r = {"kept": ai.share(d["percent"])}
             else:
                 r = {"answer": ai.ask(d["messages"], d["max_tokens"], d.get("schema"), d["share"]), "state": ai.state()}
         except Exception as e:
-            r = {"fault": type(e).__name__}
+            r = {"fault": type(e).__name__, "said": str(e)[:200] if isinstance(e, Stop) else ""}      # a Stop is one of our own sentences, anything else could quote the text
         say({"n": d["n"], **r})
     try:
         for ln in sys.stdin:
@@ -429,21 +441,34 @@ def worker(brain: str, enter: str) -> int:
     return 0
 
 
+def end_unit(name: str) -> None:
+    """Tells the programs of one of our other units to end. They run as the same account, so that needs no administrator."""
+    try:
+        for p in Path(f"/sys/fs/cgroup/stumflend.slice/{name}.service/cgroup.procs").read_text().split():
+            _kill(int(p), signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+
+
+def models() -> Path:
+    """Where the AI's files are: on the drive, or started from a stick in memory, where brain.py puts them then."""
+    return Path(f"/dev/shm/stumf-brain-{os.getuid()}") if is_live() else VAR / "models"
+
+
+def brain_env() -> Dict[str, str]:
+    """What brain.py reads: its files are ours, and it starts its program as a plain child, because the limits are around all of it already."""
+    return {"STUMF_BRAIN_PLAIN": "1", **({} if is_live() else {"STUMF_BRAIN_DIR": str(VAR / "models")})}
+
+
 class Pipe:
     """stumf-pipe in its own unit. Its words stand in a file this service writes; telling it to end makes systemd start it with the new ones."""
-    CGROUP = Path("/sys/fs/cgroup/stumflend.slice/stumf-lend-pipe.service/cgroup.procs")
-
     def set(self, words: str) -> None:
         f = RUN / "pipe.env"
         if words:
             write_text(f, f"WORDS={words}\n", 0o600)
         else:
             f.unlink(missing_ok=True)
-        try:
-            for p in self.CGROUP.read_text().split():
-                _kill(int(p), signal.SIGTERM)
-        except OSError:
-            pass                                                  # it isn't running: stumf-lend-pipe.path starts it when the file is there
+        end_unit("stumf-lend-pipe")                               # if it isn't running, stumf-lend-pipe.path starts it when the file is there
 
     def says(self) -> str:
         try:
@@ -548,12 +573,13 @@ class Lend:
         """Ends the lending, from either side. Its keys, its AI and the file of it go; a later pairing begins at nothing."""
         with self.lock:
             self.pair_, self.code, self.pause, self.job, self.said, self.now_, self.ai = {}, {}, {}, {}, why, (0, "off"), {"state": "none"}
-            for f in (RUN / "paired", RUN / "want", RUN / "get.json", RUN / "code.key", VAR / "paired.json", VAR / "key", VAR / "pause.json", VAR / "done.json"):
+            self.fetch(False)
+            for f in (RUN / "paired", RUN / "get.json", RUN / "code.key", VAR / "paired.json", VAR / "key", VAR / "pause.json", VAR / "done.json"):
                 f.unlink(missing_ok=True)
             self.done = {"jobs": 0, "secs": 0}
             self.pipe.set("")
         self.worker.end()
-        shutil.rmtree(VAR / "models", ignore_errors=True)
+        shutil.rmtree(models(), ignore_errors=True)
 
     def knows(self, header: str) -> bool:
         """The password every request has to bring. Only its fingerprint is on this PC."""
@@ -593,9 +619,29 @@ class Lend:
                     threading.Thread(target=self.worker.end, daemon=True).start()       # it lets go of the memory too
                 elif new[1] == "hot":
                     self.cage.sleep(True)                         # goes on where it was, once it has cooled
-                elif not self.one.locked():
-                    self.cage.sleep(False)
+                else:
+                    if not self.one.locked():
+                        self.cage.sleep(False)
+                    if self.worker.alive():
+                        threading.Thread(target=self._tell_ai, args=(new[0],), daemon=True).start()
+                if not new[0] and new[1] != "hot":
+                    self.fetch(False)
             return new
+
+    def _tell_ai(self, percent: int) -> None:
+        """It may be too big for the smaller share, on the graphics card too: then it's gone at once, and the next question starts a smaller one."""
+        if self.worker.call("share", 10, percent=percent).get("kept") is False and self.now_[0] == percent:
+            self.sent_away = self.now_[1]
+            self.worker.end()
+
+    def fetch(self, yes: bool) -> None:
+        """The AI's file is wanted (stumf-lend-get.path sees that), or not now: a pause stops the download too. It goes on later where it stopped."""
+        if yes:
+            (RUN / "want").touch()
+        elif (RUN / "want").exists():
+            (RUN / "want").unlink(missing_ok=True)
+            (RUN / "get.json").unlink(missing_ok=True)
+            end_unit("stumf-lend-get")
 
     def ai_now(self) -> Dict[str, Any]:
         """Its own word for how it is, asked for in the background every few seconds and never while it works or rests."""
@@ -627,6 +673,8 @@ class Lend:
             return 400, {"ok": False, "why": bad}
         with self.lock:
             same = self.job if self.job.get("id") == d["id"] and (not self.job["over"].is_set() or time.monotonic() - self.job["t"] < 300) else None
+        if self.ai_now().get("state") == "getting":
+            return 200, {"ok": False, "why": "no ai"}
         if same:                                                  # the line broke on the way and it asks for the same once more
             same["over"].wait(LONGEST)
             return 200, same["out"]
@@ -653,7 +701,7 @@ class Lend:
                     write_json(VAR / "done.json", self.done)
             else:
                 now = self.look()
-                job["out"] = {"ok": False, "why": now[1] if not now[0] else "no ai" if r.get("fault") == "no ai" else "too long" if secs >= LONGEST else self.sent_away or "fault"}
+                job["out"] = {"ok": False, "why": now[1] if not now[0] else "no ai" if r.get("fault") == "no ai" or self.ai.get("state") in ("none", "getting", "error") else "too long" if secs >= LONGEST else self.sent_away or "fault", **({"said": r["said"]} if r.get("said") else {})}
             return 200, job["out"]
         finally:
             over.set()
@@ -759,7 +807,7 @@ class Lend:
             if self.worker.alive() and not self.one.locked() and t - max(self.last_job, self.asked_ai) > 600:
                 self.worker.end()
             if now[0] and self.ai_now().get("state") == "none" and self.heard and not (RUN / "get.json").exists() and "no AI" not in str(self.ai.get("why")):
-                (RUN / "want").touch()                            # stumf-lend-get.path sees it
+                self.fetch(True)
             return True
         return bool(self.code) or self.stay or time.monotonic() - self.used < 120
 
@@ -1013,40 +1061,33 @@ def here(once: bool = False) -> int:
 
 
 def get(brain: str = "stumfos.brain") -> int:
-    """stumf-lend-get.service: the AI's file for this PC, small enough for 30% of its memory. It tries again by itself until it's here or no longer wanted."""
-    os.environ.update(STUMF_BRAIN_MODELS=str(VAR / "models"), STUMF_BRAIN_SOCK=str(RUN / "ai.sock"), STUMF_BRAIN_PLAIN="1")
-    note = lambda **d: write_json(RUN / "get.json", d)            # noqa: E731
+    """stumf-lend-get.service: brings this PC its AI, tries how fast it is here, and ends. After a fault it tries again by itself, until it's here or no longer wanted."""
+    os.environ.update(brain_env(), XDG_RUNTIME_DIR=str(RUN / "get"), HOME=str(RUN / "get"))
+    (RUN / "get").mkdir(exist_ok=True)
+    note = lambda **d: write_json(RUN / "get.json", d) if wanted() else None            # noqa: E731
+    wanted = (RUN / "want").exists
 
-    def far(*a: Any) -> None:
-        if not (RUN / "want").exists():
-            raise SystemExit(0)                                   # the lending was ended meanwhile
-        p = a[0] / a[1] * 100 if len(a) > 1 and a[1] else a[0] if a else 0
-        note(state="getting", percent=round(p, 1), name=name)
-    name = ""
-    while (RUN / "want").exists():
-        try:
-            ai = importlib.import_module(brain)
-            _, d, _s = _device()
-            ram = int(d.get("ram_mb") or memory()["total"])
-            m = ai.pick(d, ram * (100 - PART // (2 if is_live() else 1)) // 100)       # started from a stick, its file is in memory too
-            if not m:
-                note(state="none", why="No AI fits into 30% of this PC's memory.")
+    def far(name: str, percent: float) -> None:
+        if not wanted():
+            raise SystemExit(0)
+        note(state="getting", percent=round(percent, 1), name=name)
+    try:
+        while wanted():
+            try:
+                note(state="getting", percent=0, name="")
+                importlib.import_module(brain).ready(far)
+                note(state="here")
                 break
-            name = str(m.get("name") or "")
-            far(0)
-            ai.get(m, far)
-            note(state="here", name=name)
-            break
-        except Exception as e:
-            note(state="error", why=str(e) if isinstance(e, Stop) else "The AI's file couldn't be fetched. It's tried again in 10 minutes.")
-            for _ in range(600):
-                if not (RUN / "want").exists():
-                    break
-                time.sleep(1)
-        finally:
-            if not (RUN / "paired").exists():                     # ended meanwhile: what came of the file goes too
-                shutil.rmtree(VAR / "models", ignore_errors=True)
-    (RUN / "want").unlink(missing_ok=True)
+            except Exception as e:
+                note(state="error", why=str(e) if isinstance(e, Stop) else "The AI's file couldn't be fetched. It's tried again in 10 minutes.")
+                for _ in range(600):
+                    if not wanted():
+                        break
+                    time.sleep(1)
+        (RUN / "want").unlink(missing_ok=True)
+    finally:
+        if not (RUN / "paired").exists():                         # the lending was ended meanwhile: what came of the file goes too
+            shutil.rmtree(models(), ignore_errors=True)
     return 0
 
 

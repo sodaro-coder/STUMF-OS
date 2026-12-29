@@ -75,9 +75,9 @@ provider for public text only; kind "ai" for the owner's own devices, over their
   makes 30% true also on a busy PC: with the lowest weight it would be about 1% then.
 * **Somebody is there:** `stumf-lend-here.service` in the session tells it, over a line that stays open, for how long nobody touched the PC (the mark of `session/idle`), and whether something is full-screen or sounds. A session that says nothing counts as somebody.
 * **For part A:** `lend.state()` (`paired, who, percent, why, text, pause, until, ai`), `pause(1|"start"|"always")`, `resume()`, `stop()`, `code()`; `lend_ui.page(parent, done)`. Everybody signed in at the PC may use them, no password. Nothing runs while nothing is lent.
-* **For part B:** the service runs `stumfos.brain` in a process of its own as `stumf-lend`, with no session, no `systemctl --user` and nothing writable but two folders, given in the environment: `STUMF_BRAIN_SOCK` (the socket's path),
-  `STUMF_BRAIN_MODELS` (where the files are, already fetched by `get`), `STUMF_BRAIN_PLAIN=1` (start the AI's program as a plain child process). It calls `state()`, `ask(messages, max_tokens, schema, share)`, `stop()`; the get unit calls
-  `pick(device.read(), beside_mb)` with 70% of the memory as `beside_mb`, and `get(model, progress)` with `progress(done, total)`. No question or answer may be written anywhere, also not by the AI's program (its log off).
+* **For part B:** the service runs `stumfos.brain` in a process of its own as `stumf-lend`, with no session and no `systemctl --user`: `STUMF_BRAIN_PLAIN=1` (its program is a plain child), `STUMF_BRAIN_DIR` (not on a stick) and `XDG_RUNTIME_DIR` say where.
+  It calls `state()`, `ask(messages, max_tokens, schema, share)`, `share(percent)`, `stop()`; the get unit calls `ready(progress)` with `progress(name, percent)`. No question or answer may be written anywhere, also not by the AI's program (its log off), and a
+  `Stop`'s words are sent to the other PC, so none may hold a piece of a question. When `share(30)` says it's too big, the job ends with `in use` and the next one starts the smaller one.
 * **For part D:** `stumfos/lend_client.py`, copied unchanged.
 * `stumf-pipe` is one file of 5.6 MB for any 64-bit PC, uses 5 MB of memory, and is published by hand from "Lent power" (`.github/workflows/pipe.yml`).
 
@@ -97,6 +97,6 @@ Who could want what, and what stops it:
 | Somebody who recorded an earlier pairing | play it again | encrypted, a nonce in every signature, the code is used up, a new key for each pairing |
 
 * Tried here, on one computer: pairing, asking, breaking the line, a hard end, other keys, wrong and repeated codes, web pages' requests, sizes, pausing in the middle of an answer (under 2 seconds), through the real `stumf-pipe` without the internet
-  (`tests/test_lend.py`, `tests/test_pipe.py`). A worker that wanted all 4 processors got 29.7% of them with somebody there, by the way that needs no cgroup.
+  (`tests/test_lend.py`, `tests/test_pipe.py`). A worker that wanted all 4 processors got 99% of them with nobody there and 30.2% with somebody, by the way that needs no cgroup.
 * Tried by GitHub once "Lent power" has run, not before: the real units, account and cgroup limits (`lab/lend_share.sh`), the way over the internet between two computers with only a code, and with every direct way closed (`lab/lend_net.py`).
 * Not tried yet: a real guest PC. A graphics chip under the limit (only a made-up one), SELinux with these units, sleep and waking up, a laptop's battery. The graphics chip's own memory isn't limited, only its time.

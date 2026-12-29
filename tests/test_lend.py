@@ -280,6 +280,19 @@ class TheShare(PC):
         os.utime(self.root / "dev/tty3", (now - 999, now - 999))
         self.assertEqual(E.share(now)[0], 100)
 
+    def test_an_ai_too_big_for_the_smaller_share_goes_at_once(self):
+        with mock.patch.dict(os.environ, {"STUMF_LEND_TEST_BIG": "1"}):
+            dev, R = self.pair(), []
+            t = threading.Thread(target=lambda: R.append(C.ask(dev, q(sleep=20), 10)))
+            t.start()
+            time.sleep(1.5)
+            self.somebody()
+            t0 = time.time()
+            t.join(6)
+            self.assertLess(time.time() - t0, 2.5)
+            self.assertEqual((R[0]["ok"], R[0]["why"]), (False, "in use"))
+            self.assertEqual(C.ask(dev, q(say="x"), 10)["text"], "x share=30")
+
     def test_battery_heat_and_memory(self):
         E, now = self.L.eyes, time.time()
         b = self.root / "sys/class/power_supply/BAT0"
@@ -366,6 +379,28 @@ class TheShare(PC):
             self.assertGreaterEqual(part, 24)
 
 
+class TheCage(unittest.TestCase):
+    def test_what_the_kernel_is_told(self):
+        """Into a folder instead of the real cgroup; that the kernel does it is tried by lab/lend_share.sh."""
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d)
+        c = lend.Cage(d, 8)
+        self.assertTrue(c.real)
+        self.assertEqual(((d / "cgroup.subtree_control").read_text(), c.enter()), ("+cpu +memory", str(d / "work/cgroup.procs")))
+        f = lambda n: (d / "work" / n).read_text()                           # noqa: E731
+        (d / "work/memory.current").write_text(str(2000 << 20))
+        self.assertTrue(c.set(100, 16000))
+        self.assertEqual((f("cpu.max"), f("memory.max")), ("max 100000", str(12000 << 20)))
+        self.assertTrue(c.set(30, 16000))
+        self.assertEqual((f("cpu.max"), f("memory.max")), ("240000 100000", str(4800 << 20)))
+        (d / "work/memory.current").write_text(str(5000 << 20))
+        self.assertFalse(c.set(30, 16000))                                   # holds more than its share: it has to go
+        c.sleep(True)
+        self.assertEqual(f("cgroup.freeze"), "1")
+        c.end()
+        self.assertEqual((f("cgroup.kill"), f("cgroup.freeze")), ("1", "0"))
+
+
 class Graphics(unittest.TestCase):
     def test_the_chips_time_is_kept_to_its_share(self):
         """A made-up chip that works in pieces of 90 ms whenever its program is awake, and finishes a piece also while that sleeps."""
@@ -377,9 +412,12 @@ class Graphics(unittest.TestCase):
 
             def sleep(self, yes):
                 self.asleep = yes
+
+            def awake(self):
+                return True
         for counted in (True, False):
             cage, t, work, left = Fake(), 0.0, 0.0, 0.0
-            g = mock.Mock(used=lambda pids, now: work if counted else None)
+            g = mock.Mock(used=lambda pids, now: work if counted else None, awake=lambda: True)
             d = lend.Duty(cage, g)
             while t < 60:
                 if left <= 0 and not cage.asleep:
@@ -428,6 +466,21 @@ class Rest(PC):
             self.assertTrue((lend.VAR / "models/small.gguf").exists())
             self.assertFalse((lend.RUN / "want").exists())
             self.assertEqual(json.loads((lend.RUN / "get.json").read_text())["state"], "here")
+
+    def test_a_pause_stops_the_download_too(self):
+        with mock.patch.dict(os.environ, {"STUMF_LEND_TEST_HAS": "0", "STUMF_LEND_TEST_SLOW": "1"}):
+            dev = self.pair()
+            while not (lend.RUN / "want").exists():
+                time.sleep(.1)
+            p = subprocess.Popen([sys.executable, "-c", "from stumfos import lend; lend.get('tests.stand_brain')"], cwd=HERE.parent, env={**os.environ, "STUMFOS_LEND_VAR": str(lend.VAR), "STUMFOS_LEND_RUN": str(lend.RUN)})
+            end = time.time() + 10
+            while C.state(dev)["ai"].get("percent", 0) < 25 and time.time() < end:
+                time.sleep(.1)
+            self.assertEqual(C.state(dev)["ai"]["state"], "getting")
+            self.assertEqual(C.ask(dev, q(say="x"), 10)["why"], "no ai")
+            lend.pause(1)
+            self.assertEqual(p.wait(5), 0)
+            self.assertFalse((lend.VAR / "models/small.gguf").exists())
 
     def test_only_people_may_change_it(self):
         self.pair()

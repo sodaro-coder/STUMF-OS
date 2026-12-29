@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-AT = Path(os.environ.get("STUMF_BRAIN_MODELS", "/nowhere"))
+AT = Path(os.environ.get("STUMF_BRAIN_DIR", "/nowhere"))
 
 
 def _probe():
@@ -41,15 +41,16 @@ def ask(messages, max_tokens, schema=None, share=100):
     return {"text": d.get("say", "") + f" share={share}", "tokens": 3, "secs": time.time() - t0}
 
 
-def pick(d, beside_mb):
-    return {"id": "small", "name": "Stand-in", "needs_mb": 100} if beside_mb < 10 ** 6 else None
-
-
-def get(model, progress):
+def ready(progress):
     AT.mkdir(parents=True, exist_ok=True)
     for k in range(5):
-        progress(k, 5)
+        progress("Stand-in", k * 25)
+        time.sleep(float(os.environ.get("STUMF_LEND_TEST_SLOW") or 0))
     (AT / "small.gguf").write_bytes(b"x" * 100)
+
+
+def share(percent):
+    return not (percent < 100 and os.environ.get("STUMF_LEND_TEST_BIG"))              # a model too big for the smaller share
 
 
 def stop():

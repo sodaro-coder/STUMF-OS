@@ -1,5 +1,5 @@
 [Unit]
-Description=Lent power: fetches the file of the AI this PC works with, once
+Description=Lent power: brings this PC the AI it works with, once
 BindsTo=stumf-lend.service
 After=stumf-lend.service
 StartLimitIntervalSec=0
@@ -13,7 +13,14 @@ InaccessiblePaths=-/var/lib/stumf-lend/paired.json -/var/lib/stumf-lend/key -/ru
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-PrivateDevices=yes
+# it also tries how fast the AI is here, on the graphics card if there's one
+SupplementaryGroups=render video
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+OOMPolicy=stop
+OOMScoreAdjust=900
+MemorySwapMax=0
+Nice=15
 NoNewPrivileges=yes
 CapabilityBoundingSet=
 ProtectKernelTunables=yes
