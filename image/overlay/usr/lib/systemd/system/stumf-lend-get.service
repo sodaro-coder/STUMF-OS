@@ -1,0 +1,29 @@
+[Unit]
+Description=Lent power: fetches the file of the AI this PC works with, once
+BindsTo=stumf-lend.service
+After=stumf-lend.service
+StartLimitIntervalSec=0
+[Service]
+Type=exec
+User=stumf-lend
+Slice=stumflend.slice
+ExecStart=/usr/bin/stumf-os lend get
+ReadWritePaths=/var/lib/stumf-lend /run/stumf-lend
+InaccessiblePaths=-/var/lib/stumf-lend/paired.json -/var/lib/stumf-lend/key -/run/stumf-lend.sock
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+UMask=0022

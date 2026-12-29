@@ -1,0 +1,45 @@
+# Never as root and never as a person: an account of its own that can't see a home folder, has no network, and may change nothing but its own two folders.
+[Unit]
+Description=Lends this PC's power, openly: Settings, Sharing shows and pauses it
+Wants=stumf-lend-pipe.path stumf-lend-get.path
+StartLimitIntervalSec=0
+[Service]
+Type=exec
+User=stumf-lend
+SupplementaryGroups=render video
+Slice=stumflend.slice
+ExecStart=/usr/bin/stumf-os lend serve
+Restart=on-failure
+RestartSec=2
+StateDirectory=stumf-lend
+StateDirectoryMode=0711
+RuntimeDirectory=stumf-lend
+RuntimeDirectoryMode=0755
+# a corner of its own among the kernel's limits, so it can change the AI's share by itself, also in the middle of an answer
+Delegate=cpu memory
+DelegateSubgroup=srv
+OOMPolicy=continue
+OOMScoreAdjust=900
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_UNIX AF_INET
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+DevicePolicy=closed
+DeviceAllow=char-drm rw
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# what it's asked must not end up in a file through a crash
+LimitCORE=0

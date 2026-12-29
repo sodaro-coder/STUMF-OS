@@ -1,0 +1,4 @@
+[Unit]
+Description=Lent power: opens the way when there is somebody to open it for
+[Path]
+PathExists=/run/stumf-lend/pipe.env

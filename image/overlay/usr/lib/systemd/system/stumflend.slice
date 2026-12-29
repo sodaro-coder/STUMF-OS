@@ -1,0 +1,7 @@
+# Everything of lent power. Its weight beside the PC's own work (user.slice and system.slice have 100 each) is what gives it 30% also while those two want
+# everything; that it never gets more than its share is the limit inside stumf-lend.service (stumfos/lend.py, Cage). The drive serves everybody else first.
+[Unit]
+Description=Lent power
+[Slice]
+CPUWeight=86
+IOWeight=5

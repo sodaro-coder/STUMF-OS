@@ -1,0 +1,4 @@
+[Unit]
+Description=Lent power: the AI's file is wanted
+[Path]
+PathExists=/run/stumf-lend/want

@@ -1,0 +1,9 @@
+[Unit]
+Description=Tells the lent power when somebody is at this PC, so it takes less
+PartOf=graphical-session.target
+[Service]
+ExecStart=/usr/bin/stumf-os lend here
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+Slice=session.slice

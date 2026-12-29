@@ -1,0 +1,6 @@
+[Unit]
+Description=Lent power goes on after a start of the PC
+[Path]
+PathExists=/var/lib/stumf-lend/paired.json
+[Install]
+WantedBy=multi-user.target

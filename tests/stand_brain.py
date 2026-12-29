@@ -1,0 +1,41 @@
+"""A stand-in for this PC's AI (stumfos/brain.py) in the tests of lent power: it answers what the question tells it to, and can keep every processor busy."""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+AT = Path(os.environ.get("STUMF_BRAIN_MODELS", "/nowhere"))
+
+
+def state():
+    here = (AT / "small.gguf").exists() or os.environ.get("STUMF_LEND_TEST_HAS") == "1"
+    return {"id": "stand-in", "name": "Stand-in", "state": "ready" if here else "none", "tok_s": 20, "why": "", "folder": "/not/for/others"}
+
+
+def ask(messages, max_tokens, schema=None, share=100):
+    t0, d = time.time(), json.loads(messages[-1]["content"])
+    if d.get("burn"):                                    # every processor, for so many seconds
+        P = [subprocess.Popen([sys.executable, "-S", "-c", f"import time\nend = time.time() + {float(d['burn'])}\nwhile time.time() < end: pass"]) for _ in range(os.cpu_count())]
+        [p.wait() for p in P]
+    if d.get("fail"):
+        raise RuntimeError("a fault with " + messages[-1]["content"])
+    if d.get("sleep"):
+        time.sleep(d["sleep"])
+    return {"text": d.get("say", "") + f" share={share}", "tokens": 3, "secs": time.time() - t0}
+
+
+def pick(d, beside_mb):
+    return {"id": "small", "name": "Stand-in", "needs_mb": 100} if beside_mb < 10 ** 6 else None
+
+
+def get(model, progress):
+    AT.mkdir(parents=True, exist_ok=True)
+    for k in range(5):
+        progress(k, 5)
+    (AT / "small.gguf").write_bytes(b"x" * 100)
+
+
+def stop():
+    pass

@@ -1,0 +1,6 @@
+[Unit]
+Description=Lent power is on, so it's told when somebody is at this PC
+PartOf=graphical-session.target
+After=stumf-os-session.target
+[Path]
+PathExists=/run/stumf-lend/paired
