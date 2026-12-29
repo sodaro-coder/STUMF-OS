@@ -23,6 +23,7 @@ HELP = """stumf-os COMMAND
   health | bench | security      check, measure, look at the locks
   tune [NAME]           PC Doctor's presets: work, gaming, ai, max, normal
   device                what is in this PC and what it's for: `device guest` makes it a plain Linux for somebody else that lends its power
+  brain [state|get|ask WORDS|stop|remove]     this PC's own AI: how it is, get it, ask it something, unload it, take it off
   hardware              does everything in this PC work? sound, microphone, Wi-Fi, heat, drives; writes a report
   fedora                restart into the old Fedora once
   space look            what is on the drive that STUMF doesn't use, and how much room it takes (removing it is in Settings, Storage)
@@ -238,7 +239,7 @@ def main(argv: Any = None) -> int:
         "bench": simple("bench", "go", "--full" in r), "security": simple("security", "go"), "hardware": simple("hardware", "ask"), "hardware-auto": simple("hardware", "main", r), "fedora": fedora, "history": lambda: show(__import__("stumfos.common", fromlist=["x"]).history(50)),
         "space": simple("space", "main", r), "install-pc": simple("onto", "main", r), "safe-copy": simple("safecopy", "main", r), "home": simple("home", "main", r), "device": simple("device", "main", r), "setup": simple("setup_ui", "main", r), "first": simple("onto", "first"), "daemon": simple("daemon", "main"), "check-start": simple("health", "check_start"), "finish": simple("osupdate", "finish"), "finish-labels": simple("labels", "finish"), "live-setup": simple("live", "setup"), "live-zone": simple("live", "find_zone"), "rescue": simple("rescue", "main"), "repair-pc": simple("live", "repair", r),
         "v3-path": lambda: text(str(__import__("stumfos.v3", fromlist=["x"]).path())), "desk": desk, "eyes": lambda: text(__import__("stumfos.desk", fromlist=["x"]).eyes(r[0] if r else "toggle")), "screens": simple("desk", "screens"), "screenshot": lambda: screenshot(r), "record": lambda: record(r), "stop-stumf": lambda: stop_stumf(r), "go-stumf": lambda: go_stumf(r),
-        "carry": carried, "tune": simple("tune", "main", r), "input": simple("inputs", "main", r), "mcp": mcp, "help": lambda: text(HELP),
+        "carry": carried, "brain": simple("brain", "main", r), "chat": simple("chat", "main", r), "tune": simple("tune", "main", r), "input": simple("inputs", "main", r), "mcp": mcp, "help": lambda: text(HELP),
     }
     fn = cmds.get(c)
     if fn is None:

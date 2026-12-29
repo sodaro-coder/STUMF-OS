@@ -1,0 +1,140 @@
+name: PC AI test
+# Which AI each PC gets (stumfos/brain.py): real downloads, speed, memory and our own questions for every one that fits a free computer.
+# By hand: Actions, "PC AI test", Run workflow (or: gh workflow run brains.yml --ref BRANCH). About an hour.
+# Results: the run's summary and branch lab, folder brains-<run number>. brain_marks.txt there becomes stumfos/brain_marks.py.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these, as a JSON list, for example [\"minicpm5-1b\"] (empty: all that fit)"
+        default: ""
+permissions:
+  contents: read
+concurrency:
+  group: brains-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FEDORA: registry.fedoraproject.org/fedora:44
+jobs:
+  runner:
+    name: Build the program for every processor and card
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: same
+        with:
+          path: /tmp/llm-any
+          key: llm-any-${{ hashFiles('image/llm.sh') }}
+      - if: steps.same.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/llm-any
+          podman run --rm -v "$PWD:/src:ro" -v /tmp/llm-any:/out "$FEDORA" /src/image/llm.sh /out any
+      - run: |
+          { echo "### The program"; echo '```'; du -sh /tmp/llm-any/any; ls -l /tmp/llm-any/any | awk '{print $5, $9}'; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with: {name: llm-any, path: /tmp/llm-any, retention-days: 14}
+  parts:
+    name: It runs with and without graphics, and on an old processor
+    needs: runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: llm-any, path: /tmp/llm}
+      - run: |
+          mkdir -p /tmp/r; exec > >(tee /tmp/r/parts.log) 2>&1
+          lab/need.sh qemu-user
+          chmod +x /tmp/llm/any/llama-server
+          curl -fsSL --retry 5 -o /tmp/tiny.gguf https://huggingface.co/ggml-org/tiny-llamas/resolve/main/stories15M-q4_0.gguf
+          cat >/tmp/try.sh <<'T'
+          s="$1"; shift; rm -f /tmp/ai.sock
+          "$s" --list-devices || exit 1
+          "$s" --model /tmp/tiny.gguf --host /tmp/ai.sock --ctx-size 256 --threads 2 --no-ui --offline --no-warmup "$@" >/tmp/log 2>&1 & p=$!
+          for i in $(seq 60); do curl -fs --unix-socket /tmp/ai.sock http://x/health >/dev/null && break; sleep 1; done
+          curl -sS -m 200 --unix-socket /tmp/ai.sock http://x/completion -d '{"prompt": "Once upon a time", "n_predict": 12, "temperature": 0}' >/tmp/answer
+          kill $p; grep -E "load_backend|offload|buffer size" /tmp/log | head; tail -3 /tmp/log | cut -c1-200
+          python3 -c "import json;t=json.load(open('/tmp/answer'))['content'];print('it wrote:',t);assert len(t.split())>4"
+          T
+          echo "== Fedora without any graphics part"
+          podman run --rm -v /tmp:/tmp "$FEDORA" bash -c 'dnf -yq install python3 curl >/dev/null; bash /tmp/try.sh /tmp/llm/any/llama-server --device none'
+          echo "== Fedora with its graphics parts and a card made of software (lavapipe)"
+          podman run --rm -v /tmp:/tmp "$FEDORA" bash -c 'dnf -yq install python3 curl mesa-vulkan-drivers vulkan-loader >/dev/null; bash /tmp/try.sh /tmp/llm/any/llama-server --n-gpu-layers 99'
+          echo "== a processor without AVX (Westmere, imitated)"
+          c=$(podman create "$FEDORA" true); mkdir /tmp/fedora; podman export "$c" | tar -x -C /tmp/fedora --exclude='dev/*' 2>/dev/null || true
+          printf '#!/bin/bash\nexec qemu-x86_64 -cpu Westmere -L /tmp/fedora -E LD_LIBRARY_PATH=/tmp/fedora/usr/lib64 /tmp/llm/any/llama-server "$@"\n' >/tmp/old; chmod +x /tmp/old
+          bash /tmp/try.sh /tmp/old --device none
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: brain-parts, path: /tmp/r, retention-days: 14}
+  pins:
+    name: The exact files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ids: ${{ steps.ids.outputs.ids }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 lab/brains/bench.py pins /tmp/r
+      - id: ids
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          python3 - <<'P' >>"$GITHUB_OUTPUT"
+          import json, os, sys
+          sys.path[:0] = [".", "lab/brains"]
+          import bench
+          from stumfos import brain
+          print("ids=" + json.dumps(json.loads(os.environ["ONLY"] or "null") or [m["id"] for m in brain.CATALOG if m["id"] not in bench.TOO_BIG]))
+          P
+      - uses: actions/upload-artifact@v7
+        with: {name: brain-pins, path: /tmp/r, retention-days: 14}
+  test:
+    name: Test ${{ matrix.id }}
+    needs: [runner, pins]
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix: {id: "${{ fromJSON(needs.pins.outputs.ids) }}"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: llm-any, path: /tmp/llm}
+      - uses: actions/download-artifact@v8
+        with: {name: brain-pins, path: /tmp/r}
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL      # room for the bigger ones
+          chmod +x /tmp/llm/any/llama-server
+          # the very program the PCs get is built for Fedora's newer C library, so it brings Fedora's own along on this Ubuntu computer
+          lab/need.sh patchelf
+          c=$(podman create "$FEDORA" true); mkdir /tmp/fedora; podman export "$c" | tar -x -C /tmp/fedora --exclude='dev/*' 2>/dev/null || true
+          patchelf --set-interpreter /tmp/fedora/usr/lib64/ld-linux-x86-64.so.2 --force-rpath --set-rpath '$ORIGIN:/tmp/fedora/usr/lib64' /tmp/llm/any/llama-server
+          /tmp/llm/any/llama-server --version
+          sudo loginctl enable-linger "$USER"; sleep 3; export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          sudo systemctl set-property "user-$(id -u).slice" MemoryAccounting=yes || true
+          export STUMF_BRAIN_SERVER=/tmp/llm/any/llama-server STUMF_BRAIN_DIR=/tmp/models
+          set -o pipefail
+          python3 -u lab/brains/bench.py run "${{ matrix.id }}" /tmp/r 2>&1 | tee "/tmp/r/${{ matrix.id }}.log" || { journalctl --user -u stumf-brain --no-pager | tail -60 | tee -a "/tmp/r/${{ matrix.id }}.log"; exit 1; }
+          rm /tmp/r/pins.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: {name: "brain-${{ matrix.id }}", path: /tmp/r, retention-days: 14}
+  results:
+    name: Marks
+    needs: [pins, parts, test]
+    if: always() && needs.pins.result == 'success'
+    runs-on: ubuntu-latest
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {pattern: "brain-*", path: /tmp/r, merge-multiple: true}
+      - run: |
+          python3 lab/brains/bench.py score /tmp/r | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 -m py_compile /tmp/r/brain_marks.txt
+          echo "with and without graphics, and on an old processor: ${{ needs.parts.result }}" >>/tmp/r/RESULTS.txt
+          { echo '```python'; cat /tmp/r/brain_marks.txt; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+          lab/keep.sh /tmp/r "brains-${{ github.run_number }}"

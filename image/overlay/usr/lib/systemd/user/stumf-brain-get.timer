@@ -1,0 +1,8 @@
+[Unit]
+Description=Looks a few minutes after the start and every two hours whether this PC still needs its own AI
+[Timer]
+OnStartupSec=4min
+OnUnitInactiveSec=2h
+RandomizedDelaySec=3min
+[Install]
+WantedBy=timers.target

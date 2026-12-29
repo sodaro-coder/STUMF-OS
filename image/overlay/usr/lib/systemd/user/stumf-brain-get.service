@@ -1,0 +1,10 @@
+[Unit]
+Description=Gets this PC its own AI when somebody said whose PC it is and nothing speaks against it
+ConditionUser=!@system
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/stumf-os brain auto
+TimeoutStartSec=infinity
+CPUWeight=idle
+IOWeight=10
+Nice=19

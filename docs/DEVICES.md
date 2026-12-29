@@ -49,6 +49,8 @@ updates, sharing); Flathub apps can be installed. No word of businesses, leads o
 `pick(device.read(), beside_mb) -> model|None`: smartest that fits in the memory left (video memory first, else RAM minus what the PC needs) and is expected to write >= 8 words a second; after the download it's measured, and too slow steps down once.
 `get(model, progress)`, `start()/stop()`, `state() -> {id, name, state: none|getting|ready|running|error, tok_s, percent, why}`; user unit `stumf-brain.service`, socket `$XDG_RUNTIME_DIR/stumf-brain/ai.sock` that speaks llama.cpp's
 `/v1/chat/completions`; starts at the first question, ends after 10 quiet minutes. `ask(messages, max_tokens, schema=None, share=100) -> {text, tokens, secs}`.
+`share(percent)` changes the share at any moment, also inside an answer (the processor's quota and, on a card, working only that part of the time); 0 stops it. False means it had to unload, because it's too big for that share: the next `ask(share=30)`
+starts the small model a guest's PC also keeps. `ask` raises `common.Stop` with a plain reason, also while the person at the PC gets an answer in the chat. `ready()` does everything (pick, get, measure, step down); the user timer `stumf-brain-get.timer` calls it as `auto()`.
 Program: `image/llm.sh` builds llama.cpp with every processor variant and Vulkan as loadable parts. A small chat window `stumfos/chat.py` ("Ask this PC") for guests.
 
 ### `pipe/` + `stumfos/lend.py` (part C): the lent power
