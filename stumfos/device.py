@@ -264,9 +264,10 @@ def mode() -> str:
 def keep(**kw: Any) -> Dict[str, Any]:
     """Changes the PC's own file. It belongs to the system, so the desktop's programs go through the admin helper."""
     if os.geteuid() == 0 or os.access(file().parent, os.W_OK):
-        return _write(kw)
-    from .daemon import ask
-    r = ask("device", timeout=30, **{k: v for k, v in kw.items()})
+        r = job(0, kw)
+    else:
+        from .daemon import ask
+        r = ask("device", timeout=30, **kw)
     if not r.get("ok"):
         raise Stop(str(r.get("error") or "This PC couldn't remember that."))
     return {k: str((r.get("state") or {}).get(k) or "") for k in ("mode", "said", "tier", "name", "id")}
@@ -282,6 +283,8 @@ def _write(kw: Dict[str, Any]) -> Dict[str, Any]:
             d[k] = str(kw[k])
     if not re.fullmatch(r"[0-9a-f]{8}", str(d.get("id") or "")):
         d["id"] = _number("id")[:8] if _live() else os.urandom(4).hex()
+    if d.get("mode") == "guest" and not d.get("name"):          # what the STUMF that gets its power calls it (lend.py)
+        d["name"] = f"STUMF OS {kind()} {d['id']}"
     write_json(file(), d)
     return state()
 
@@ -338,7 +341,7 @@ def at_start() -> None:
     except (OSError, Stop):
         pass
     d = {"mode": argument(), "said": "", "tier": "", "name": "", "id": _number("id")[:8]}
-    write_json(file(), {**d, "said": time.strftime("%Y-%m-%d %H:%M") if said else ""})
+    write_json(file(), {**d, "said": time.strftime("%Y-%m-%d %H:%M") if said else "", "name": f"STUMF OS {kind()} {d['id']}" if d["mode"] == "guest" else ""})
 
 
 def remember() -> None:

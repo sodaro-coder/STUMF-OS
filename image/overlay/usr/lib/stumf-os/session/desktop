@@ -5,7 +5,7 @@ export PYTHONPATH=/usr/lib/stumf-os/qt PYTHONDONTWRITEBYTECODE=1 STUMF_OS=1 QT_W
 export MALLOC_ARENA_MAX=1 MALLOC_TRIM_THRESHOLD_=131072 MALLOC_MMAP_THRESHOLD_=65536
 app="$(/usr/bin/stumf-os device desktop)" || exit 1
 # somebody else's PC: a plain Linux desktop, and nothing of STUMF's own program (stumfos/plain.py)
-if [ "$app" = guest ]; then export PYTHONPATH=/usr/lib/stumf-os/qt:/usr/lib/stumf-os; exec /usr/bin/python3 -m stumfos.plain; fi
+if [ "$app" = guest ]; then export PYTHONPATH=/usr/lib/stumf-os/qt:/usr/lib/stumf-os; exec /usr/bin/python3 -P -m stumfos.plain; fi
 cd "$app" || exit 1
 grep -q -- --desktop native/app.py || { echo "this STUMF has no desktop yet" >&2; exit 1; }
 exec /usr/bin/python3 -m native --desktop

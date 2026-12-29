@@ -677,7 +677,9 @@ class Sharing(Page):
         self.on = button("Turn sharing on again", lambda: self.do(power.resume), "go")
         self.offs = [button("Pause for an hour", lambda: self.do(lambda: power.pause(1)), pic="pause"), button("Until the next start", lambda: self.do(lambda: power.pause("start"))), button("Until I turn it on", lambda: self.do(lambda: power.pause("always")))]
         self.code = Code()
-        kit.fill(self.v, card(row(self.head, None, self.g), self.more, self.who, row(*self.offs, self.on, None, gap=10)), self.words, self.code, rules(), None, gap=14)
+        self.last = button("End it for good", self.end, "red")
+        self.lastly = card(label("Stop sharing for good", "s"), label("The connection is taken apart and the AI's file goes off this PC. Starting again takes a new code from its owner.", "dim"), row(None, self.last))
+        kit.fill(self.v, card(row(self.head, None, self.g), self.more, self.who, row(*self.offs, self.on, None, gap=10)), self.words, self.code, rules(), self.lastly, None, gap=14)
         self.v.setContentsMargins(2, 0, 14, 10)
         self.t = kit.every(4000, lambda: self.isVisible() and self.shown(), self)
 
@@ -694,6 +696,7 @@ class Sharing(Page):
         self.g.setVisible(d["here"])
         self.who.setText((f"Who gets it: {d['who'] or 'the owner of this code'}." + (f" {d['jobs']} job{'s' if d['jobs'] != 1 else ''} done so far." if d["jobs"] else "")) if d["paired"] else "")
         self.who.setVisible(d["paired"])
+        self.lastly.setVisible(d["paired"])
         for b in self.offs:
             b.setVisible(d["paired"] and not paused)
         self.on.setVisible(paused)
@@ -701,6 +704,15 @@ class Sharing(Page):
             self.code.setVisible(not d["paired"])
         if not d["paired"] and not self.code.code.text():
             self.code.ask()
+
+    def end(self) -> None:
+        """Two presses, because it can't be taken back here."""
+        if self.last.text() == "End it for good":
+            self.last.setText("Really end it?")
+            QTimer.singleShot(6000, self, lambda: self.last.setText("End it for good"))
+            return
+        self.last.setText("End it for good")
+        self.do(power.stop)
 
     def do(self, f: Callable[[], str]) -> None:
         later(f, lambda t: (self.say(t, "good"), self.shown()), self)

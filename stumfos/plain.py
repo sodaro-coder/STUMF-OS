@@ -27,7 +27,7 @@ from PySide6.QtWidgets import QApplication, QButtonGroup, QFrame, QGridLayout, Q
 BAR, TALL = 50, 60                   # labwc makes no window lower than 60: the strip under the bar is clear and lets the mouse through
 FRAMELESS = Qt.WindowType.FramelessWindowHint
 PINNED = (("browser", "globe", "Browser"), ("files", "folder", "Files"))
-SELF = {"stumf-settings": ("Settings", "gear"), "stumf-store": ("Get apps", "get"), "stumf-chat": ("Ask this PC", "chat")}
+SELF = {"stumf-settings": ("Settings", "gear"), "stumf-store": ("Get apps", "get"), "stumf-ask-pc": ("Ask this PC", "chat")}
 
 
 def live() -> bool:
@@ -55,7 +55,7 @@ def logout() -> None:
 class Wall(QWidget):
     def __init__(self, d: "Desktop"):
         super().__init__(None, FRAMELESS)
-        self.d, self.px = d, QPixmap()
+        self.d, self.px, self.on = d, QPixmap(), None
         self.setWindowTitle("STUMF desktop")
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
 
@@ -170,6 +170,7 @@ class Bar(QWidget):
         self.share.setStyleSheet("QPushButton#share { background: #0c2433; border: 1px solid #1f4454; border-radius: 10px; padding: 0; } QPushButton#share:hover { background: #14384a; } QPushButton#share:focus { border-color: #4fdcf7; }")
         self.share.setCursor(Qt.CursorShape.PointingHandCursor)
         self.share.setFixedHeight(38)
+        self.share.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.gauge, self.sharet, i = Gauge(50, 8), label("Sharing power", wrap=False), QLabel()
         i.setPixmap(kit.icon("bolt", kit.AMBER, 18))
         h = QHBoxLayout(self.share)
@@ -405,7 +406,7 @@ class Launcher(Pop):
         self.q.setFocus()
 
     def load(self) -> None:
-        self.all = [a for a in apps.listing() if not a["id"].startswith("stumf-page")]
+        self.all = [a for a in apps.listing() if a["id"] != "stumf-ask-pc"]              # that one has a place of its own, with the desktop's picture for it
         self.fill()
 
     def fill(self) -> None:
@@ -702,6 +703,7 @@ class Desktop:
     def __init__(self, talk: bool = True) -> None:
         self.front, self.shared, self.known = 0, power.now(), {}  # type: int, Dict[str, Any], Dict[str, QIcon]
         self.walls: List[Wall] = []
+        self.first: Any = None
         self.set: Optional[Settings] = None
         self.shop: Any = None
         self.talkw: Any = None
@@ -723,18 +725,26 @@ class Desktop:
             app.screenAdded.connect(lambda _s: QTimer.singleShot(300, self.dress))          # type: ignore[union-attr]
             app.screenRemoved.connect(lambda _s: QTimer.singleShot(300, self.dress))        # type: ignore[union-attr]
 
+    def main_screen(self) -> Any:
+        """The display in the corner: that's where the window manager puts the bar (rc.xml)."""
+        return QGuiApplication.screenAt(QPoint(0, 0)) or QGuiApplication.primaryScreen()
+
     def screen_size(self) -> QSize:
-        return QGuiApplication.primaryScreen().size()
+        return self.main_screen().size()
 
     def dress(self) -> None:
         """A picture on every display, and the bar on the first."""
         L = QGuiApplication.screens()
-        for w in self.walls:
+        if len(L) == 1 and L[0].geometry().topLeft() != QPoint(0, 0):      # the display beside it was unplugged, and this one still stands where it stood
+            do("wlr-randr", "--output", L[0].name(), "--pos", "0,0")
+        for w in [w for w in self.walls if w.on not in L]:
+            self.walls.remove(w)
             w.close()
             w.deleteLater()
-        self.walls = []
-        for s in L:
+        self.bar.hide()                                       # shown again after a new picture: the window manager would leave it behind that one
+        for s in [s for s in L if s not in [w.on for w in self.walls]]:
             w = Wall(self)
+            w.on = s
             w.setScreen(s)
             w.setGeometry(s.geometry())
             w.showFullScreen()
@@ -743,11 +753,16 @@ class Desktop:
         self.bar.move(0, 0)
         self.bar.show()
         self.bar.power(self.shared)
-        QGuiApplication.primaryScreen().geometryChanged.connect(self.wide, Qt.ConnectionType.UniqueConnection)
+        s = self.main_screen()
+        if s is not self.first:
+            self.first = s
+            s.geometryChanged.connect(self.wide)
 
     def wide(self, _r: Any = None) -> None:
+        """The display changed its size. The bar is opened anew a moment later, when its new sharpness is known too: only stretched, it came out too wide."""
+        self.shut()
         self.bar.setFixedSize(self.screen_size().width(), TALL)
-        self.bar.power(self.shared)
+        QTimer.singleShot(400, self.dress)
 
     # ---- the windows of programs
     def watch(self) -> None:
@@ -774,7 +789,7 @@ class Desktop:
         L = self.win.list
         now = next((w["id"] for w in L if w["front"]), 0)
         # pressing the bar takes the keyboard away from the program: it's still the one in front
-        self.front = now or (self.front if self.win.ours() != "STUMF desktop" and any(w["id"] == self.front and not w["small"] for w in L) else 0)
+        self.front = now or (self.front if not any(w.isActiveWindow() for w in self.walls) and any(w["id"] == self.front and not w["small"] for w in L) else 0)
         self.bar.windows(L)
 
     def task(self, i: int) -> None:
@@ -865,9 +880,12 @@ class Desktop:
         self.shut()
         if not self.can_chat():
             return self.note.say(0, "", "This PC has no AI of its own yet.", "It comes with a later version.", 0, False)
+        a = apps.find("stumf-ask-pc")
+        if a and a["id"] == "stumf-ask-pc":
+            return self.start(a)
         p = QProcess()
         p.setProgram(sys.executable)
-        p.setArguments(["-m", "stumfos.chat"])
+        p.setArguments(["-P", "-m", "stumfos.chat"])
         p.startDetached()
 
     # ---- keys and other programs (desk.py)

@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from stumfos import home
+from stumfos import device, home
 
 DNS = "beelink.home.test"
 
@@ -122,10 +122,17 @@ class AtHome(unittest.TestCase):
                        check=True, capture_output=True)
         cls.env = mock.patch.dict(os.environ, {"SSL_CERT_FILE": cls.cert, "XDG_RUNTIME_DIR": str(d), "HOME": str(d)})
         cls.env.start()
+        cls.own = [mock.patch.object(device, "VAR", d / "var"), mock.patch.object(device, "RUN", d / "run"), mock.patch.object(device, "note")]       # never this computer's own file
+        for m in cls.own:
+            m.start()
+        (d / "var").mkdir()
+        (d / "run").mkdir()
 
     @classmethod
     def tearDownClass(cls):
         cls.env.stop()
+        for m in cls.own:
+            m.stop()
         cls.t.cleanup()
 
     def setUp(self):
@@ -228,7 +235,7 @@ class AtHome(unittest.TestCase):
             plain.server_close()
 
     def test_the_whole_sign_in(self):
-        Him.devices = [{"id": "old", "name": home.NAME}, {"id": "me", "name": "Linux PC", "this": True}, {"id": "ph", "name": "iPhone"}]
+        Him.devices = [{"id": "old", "name": "STUMF OS laptop 1a2b3c4d"}, {"id": "other", "name": "STUMF OS PC 99887766"}, {"id": "first", "name": "STUMF OS laptop"}, {"id": "me", "name": "Linux PC", "this": True}, {"id": "ph", "name": "iPhone"}]
         told, says = [], iter(["1111", "24681357"])
 
         def tell(**d):
@@ -238,20 +245,84 @@ class AtHome(unittest.TestCase):
         with mock.patch.object(home, "sign_in", return_value={}), mock.patch.object(home, "look", return_value=[self.at]), mock.patch.object(home, "tell", tell), \
                 mock.patch.object(home, "heard", lambda: next(says)), mock.patch.object(home, "sysd", return_value=0) as sysd, mock.patch.object(home, "port", return_value=self.door.server_port), \
                 mock.patch.object(home, "read_json", lambda p, d=None: json.loads(Path(p).read_text()) if Path(p).exists() else d), mock.patch.object(home.time, "sleep"), \
-                mock.patch.object(home, "is_live", return_value=True), mock.patch.object(home, "get_online"):
+                mock.patch.object(home, "is_live", return_value=True), mock.patch.object(home, "get_online"), mock.patch.object(device, "device_name", return_value="STUMF OS laptop 1a2b3c4d"):
             self.assertEqual(home.window(), 0)
             self.assertEqual([d.get("why") for d in told if d.get("kind") == "pass"], ["", "Wrong passcode"])
             self.assertEqual(told[-1]["k"], "done")
             self.assertEqual(home.kept()["cookie"], "SESSION")
             self.assertEqual((home.mem() / "at.json").stat().st_mode & 0o777, 0o600)
             self.assertNotIn("24681357", (home.mem() / "at.json").read_text())
-            self.assertEqual([a for v, p, _h, a in Him.seen if p == "/api/devices/remove"], [{"id": "old"}])        # last evening's laptop, never the iPhone
+            self.assertEqual([a for v, p, _h, a in Him.seen if p == "/api/devices/remove"], [{"id": "old"}])        # last evening's self, never the iPhone and never another PC of his
             c = [x.args for x in sysd.call_args_list]
             self.assertLess(c.index(("stop", "stumf.service")), c.index(("restart", home.DOOR)))                    # never two of him
             home.leave()
             self.assertEqual([a for v, p, _h, a in Him.seen if p == "/api/devices/remove"][-1], {"id": "me"})
             self.assertEqual(home.kept(), {})
 
+    def test_two_devices_at_the_same_time(self):
+        """Each has a name of its own. His STUMF drops an older helper of the same name when a new one is paired (STUMF V3, core/nodes.py), so with one
+        name for all of them the second PC threw the first out. The one that was paired before keeps the name it had."""
+        nodes, devs = {}, {}
+
+        def talk(at, path, body=None, cookie="", timeout=0):
+            if path == "/api/devices":
+                return {"devices": [{"id": i, "name": n, "this": i == cookie} for i, n in devs.items()]}, ""
+            if path == "/api/devices/rename":
+                devs[body["id"]] = body["name"]
+            if path == "/api/devices/remove":
+                devs.pop(body["id"])
+            if path == "/api/nodes":
+                return ({"code": "123"} if body["action"] == "add" else nodes.pop(body["device"], None) and {}), ""
+            if path == "/api/node/pair":
+                for k in [k for k, n in nodes.items() if n.lower() == body["name"].lower()]:
+                    nodes.pop(k)
+                nodes[f"n{len(nodes) + 1}-{body['name'][-4:]}"] = body["name"]
+                return {"token": "T", "id": next(k for k, n in nodes.items() if n == body["name"])}, ""
+            return {}, ""
+
+        class Helper(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"# /api/node/poll")
+
+            def log_message(self, *_a):
+                pass
+        s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Helper)
+        threading.Thread(target=s.serve_forever, args=(.05,), daemon=True).start()
+        at = {"name": "beelink", "dns": "x", "ip": "127.0.0.1", "port": s.server_port, "plain": True}
+        names = []
+        root = Path(self.t.name) / "three"
+
+        def on(who, before=False):
+            r = root / who
+            for x in ("home", "run", "var"):
+                (r / x).mkdir(parents=True, exist_ok=True)
+            (r / "install.json").write_text(json.dumps({"whole": True}))
+            with mock.patch.dict(os.environ, {"HOME": str(r / "home"), "XDG_RUNTIME_DIR": str(r / "run")}), mock.patch.object(home, "INSTALL", r / "install.json"), mock.patch.object(device, "VAR", r / "var"), \
+                    mock.patch.object(home, "is_live", return_value=False), mock.patch.object(home, "sysd", return_value=0), mock.patch.object(home, "talk", talk), mock.patch.object(home, "port", return_value=self.door.server_port), \
+                    mock.patch.object(device, "kind", return_value="laptop" if who != "tower" else "PC"), mock.patch.object(device, "note"), mock.patch.object(home, "run"):
+                if before:
+                    home.keep({"at": at, "cookie": who})
+                devs[who] = "Linux PC"
+                home.on(at, who)
+                self.assertEqual(json.loads((r / "home/.config/stumf-node/node.json").read_text())["id"], home.kept()["node"])
+                self.assertEqual(device.mode(), "admin")
+                names.append(device.device_name())
+                self.assertTrue(home.VISITOR.match(device.host_name()), "a PC that shows him is never taken for the one he lives on")
+        try:
+            on("old", True)
+            on("new")
+            on("tower")
+            self.assertEqual((len(nodes), len(devs), names[0]), (3, 3, "STUMF OS laptop"))
+            self.assertEqual(sorted(devs.values()), sorted(names))
+            self.assertRegex(names[1], r"^STUMF OS laptop [0-9a-f]{8}$")
+            self.assertRegex(names[2], r"^STUMF OS PC [0-9a-f]{8}$")
+            on("new")                                                    # signed in once more: it takes its own old place, nobody else's
+            self.assertEqual((len(nodes), len(devs), names[3]), (3, 3, names[1]))
+        finally:
+            s.shutdown()
+            s.server_close()
 
     def test_on_an_installed_laptop_it_stays_and_brings_his_program(self):
         Him.code = ("a" * 40, program(old="x"))
