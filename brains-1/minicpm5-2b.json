@@ -1,0 +1,57 @@
+{
+ "id": "minicpm5-2b",
+ "points": 16.1408,
+ "ref": {
+  "tok_s": 28.3,
+  "read_s": 218.3,
+  "where": "processor",
+  "at": 1798585551
+ },
+ "own": {
+  "tok_s": 13.3,
+  "read_s": 81.5,
+  "where": "processor",
+  "at": 1798585592
+ },
+ "smart": 63,
+ "kinds": {
+  "facts": [
+   8,
+   10
+  ],
+  "sums": [
+   7,
+   10
+  ],
+  "orders": [
+   6,
+   10
+  ],
+  "data": [
+   4,
+   7
+  ],
+  "reading": [
+   0,
+   7
+  ],
+  "sorting": [
+   6,
+   8
+  ],
+  "code": [
+   3,
+   4
+  ],
+  "honest": [
+   5,
+   6
+  ]
+ },
+ "wrote": 1237,
+ "quiz_s": 118,
+ "ctx": 8192,
+ "peak_mb": 1487,
+ "own_mb": 1470,
+ "needs_mb": 1900
+}

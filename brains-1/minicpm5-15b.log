@@ -1,0 +1,34 @@
+23:07:07 this computer: {"cpu": "AMD EPYC 9V74", "cores": 2, "threads": 4, "ghz": 3.72, "flags": ["sse4_2", "avx", "avx2", "fma", "f16c", "avx512"], "ram_mb": 15983, "disk_free_mb": 106964, "laptop": false, "ac": true, "stick": false, "disk_mb": 147813, "sig": "16-0-2-0"} 15.5 points
+23:07:07 minicpm5-1b 0%
+23:07:08 minicpm5-1b 37%
+23:07:08 minicpm5-1b 74%
+23:07:09 minicpm5-1b 100%
+23:07:16 minicpm5-1b 100%
+23:07:16 minicpm5-1b: downloaded and its sum is right, 79 MB a second
+23:07:25 minicpm5-1b {"tok_s": 48.0, "read_s": 205.0, "where": "processor", "at": 1798585645}
+23:07:26 minicpm5-15b 0%
+23:07:32 minicpm5-15b 26%
+23:07:40 minicpm5-15b 50%
+23:07:50 minicpm5-15b 75%
+23:08:58 minicpm5-15b 100%
+23:08:58 minicpm5-15b: downloaded and its sum is right, 98 MB a second
+Traceback (most recent call last):
+  File "/home/runner/work/STUMF-OS/STUMF-OS/lab/brains/bench.py", line 146, in <module>
+    run(a[0], Path(a[1]))
+    ~~~^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/STUMF-OS/STUMF-OS/lab/brains/bench.py", line 71, in run
+    R["ref" if i == REF else "own"] = r = brain.measure(m, d)
+                                          ~~~~~~~~~~~~~^^^^^^
+  File "/home/runner/work/STUMF-OS/STUMF-OS/stumfos/brain.py", line 923, in measure
+    p = start(100, d=d, only=m)
+  File "/home/runner/work/STUMF-OS/STUMF-OS/stumfos/brain.py", line 758, in start
+    return _start(percent, wait, d, only)
+  File "/home/runner/work/STUMF-OS/STUMF-OS/stumfos/brain.py", line 792, in _start
+    raise Stop(why)
+stumfos.common.Stop: The PC needed its memory for something else, so its AI made room.
+Dec 29 23:07:16 runnervmee2he systemd[1181]: Started stumf-brain.service - This PC's own AI.
+Dec 29 23:07:25 runnervmee2he systemd[1181]: Stopping stumf-brain.service - This PC's own AI...
+Dec 29 23:07:25 runnervmee2he systemd[1181]: Stopped stumf-brain.service - This PC's own AI.
+Dec 29 23:07:25 runnervmee2he systemd[1181]: stumf-brain.service: Consumed 13.573s CPU time over 9.379s wall clock time, 1.2G memory peak.
+Dec 29 23:08:58 runnervmee2he systemd[1181]: Started stumf-brain.service - This PC's own AI.
+Dec 29 23:09:33 runnervmee2he systemd[1181]: stumf-brain.service: Consumed 4.913s CPU time over 34.320s wall clock time, 9.9G memory peak.

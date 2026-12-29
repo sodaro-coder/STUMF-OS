@@ -1,0 +1,80 @@
+23:05:09 this computer: {"cpu": "AMD EPYC 9V45", "cores": 2, "threads": 4, "ghz": 4.24, "flags": ["sse4_2", "avx", "avx2", "fma", "f16c", "avx_vnni", "avx512"], "ram_mb": 15983, "disk_free_mb": 106959, "laptop": false, "ac": true, "stick": false, "disk_mb": 147813, "sig": "16-0-2-0"} 17.6 points
+23:05:09 minicpm5-1b 0%
+23:05:11 minicpm5-1b 33%
+23:05:11 minicpm5-1b 56%
+23:05:12 minicpm5-1b 78%
+23:05:17 minicpm5-1b 100%
+23:05:17 minicpm5-1b: downloaded and its sum is right, 80 MB a second
+23:05:24 minicpm5-1b {"tok_s": 57.2, "read_s": 327.1, "where": "processor", "at": 1798585524}
+23:05:25 qwen3.5-9b 0%
+23:05:30 qwen3.5-9b 27%
+23:05:36 qwen3.5-9b 52%
+23:05:40 qwen3.5-9b 75%
+23:06:23 qwen3.5-9b 100%
+23:06:23 qwen3.5-9b: downloaded and its sum is right, 96 MB a second
+23:07:20 qwen3.5-9b {"tok_s": 7.5, "read_s": 38.0, "where": "processor", "at": 1798585640}
+23:07:27 runs with {"where": "processor", "ctx": 8192, "words": 3.686065632653061}
+ok     1 facts    'What is the capital of Australia? Answer with the name alone.' -> 'Canberra' 
+WRONG  2 facts    ' days does February have in a leap year? Answer with the number alone.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG  3 facts    'ow many degrees Celsius does water boil? Answer with the number alone.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG  4 facts    'Which planet is the largest in our solar system? One word.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG  5 facts    'Who wrote the play Hamlet? Answer with the name alone.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG  6 facts    'o plants take from the air to make sugar? Answer in two words at most.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG  7 facts    'ch year did people first walk on the Moon? Answer with the year alone.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG  8 facts    'oes the abbreviation PDF stand for? Answer with the three words alone.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG  9 facts    'h ocean lies between Africa and Australia? Answer with the name alone.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 10 facts    'ch vitamin does the skin make in sunlight? Answer with the name alone.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 11 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 12 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 13 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 14 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 15 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 16 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 17 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 18 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 19 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 20 sums     'rk it out in a few short lines. The last line must be only the number.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 21 orders   'ite the word river three times, separated by commas, and nothing else.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 22 orders   'ts, one on each line, each line starting with a hyphen. No other text.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 23 orders   ' order, separated by single spaces, nothing else: pear apple melon fig' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 24 orders   'capital letters only, in at most five words: what color is fresh snow?' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 25 orders   'he sea without using the letter z and ending with an exclamation mark.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 26 orders   'answer with the translation alone: Good morning, where is the station?' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 27 orders   "Write the word 'planet' backwards. Answer with the letters alone." -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 28 orders   ' corrected sentence alone: Their going to recieve the packege tomorow.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 29 orders   'Say in at most 12 words why the sky is blue.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 30 orders   'h the others? chair, table, sofa, carrot. Answer with that word alone.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 31 data     'r text: an object with the keys "name" and "age" for Maria, who is 34.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 32 data     ' with a JSON list alone, no other text: the whole numbers from 3 to 7.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 33 data     'e" (a number) and answer with the JSON alone: two lamps at $19.99 each' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 34 data     " me at 555-0178 or dana@whitlock.example. We'd like to start on May 4." -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 35 data     'say. Invoice 4471 from Bright Electric, due on June 12, total $386.40.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 36 data     'How many of each are in this list? dog, cat, dog, bird, cat, dog' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 37 data     'f two objects with the keys "city" and "country", for Paris and Tokyo.' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 38 reading  'ake cards, but no checks. Question: On which day is the bakery closed?' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 39 reading  ' but no checks. Question: What does delivery cost for an order of $75?' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 40 reading  'on: I cancel a cake 10 hours before pick-up. Do I get my deposit back?' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 41 reading  "o checks. Question: Where is the bakery's stall at the farmers market?" -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 42 reading  'e take cards, but no checks. Question: When does the second shop open?' -> '' The PC needed its memory for something else, so its AI made room.
+WRONG 43 reading  'th a strong almond allergy be sure that nothing there touched almonds?' -> '' The PC needed its memory for something else, so its AI made room.
+ok    44 reading  'e outside. We take cards, but no checks. Question: Can I pay by check?' -> 'No, the page states that they take cards but no checks.' 
+ok    45 sorting  'ain Note: The address opens a page that says: This domain is for sale.' -> 'broken' 
+ok    46 sorting  "e's no site, only a Facebook page with opening hours and a few photos." -> 'none' 
+ok    47 sorting  'opyright 2009, uses tiny text and has to be moved sideways on a phone.' -> 'old' 
+ok    48 sorting  " of 1,400 stores of the same brand, with the brand's own store finder." -> 'chain' 
+ok    49 sorting  'ry says Permanently closed. The old site still opens and looks modern.' -> 'closed' 
+ok    50 sorting  ' on a phone, booking works, new photos from this year, secure address.' -> 'good' 
+ok    51 sorting  '. We fix brakes, change tires and do state inspections while you wait.' -> 'garage' 
+ok    52 sorting  ' hairdresser, garage. Clogged drain? Burst pipe? We come at night too.' -> 'plumber' 
+ok    53 code     'ist of the even numbers in the same order. Answer with the code alone.' -> 'def evens(numbers): return [num for num in numbers if num % 2 == 0]' 
+ok    54 code     's capital letters, spaces and punctuation. Answer with the code alone.' -> "```python def is_palindrome(text): cleaned = ''.join(char.lower() for char in text if char.isalnum()) return cleaned == cleaned[::-1] ```" 
+ok    55 code     "ime like '1:02:03' or '2:30' into seconds. Answer with the code alone." -> "def seconds(text): parts = text.split(':') total = 0 for i, part in enumerate(parts): total += int(part) * (60 ** (len(parts) - 1 - i)) return total" 
+ok    56 code     ' the same count, the one that comes first. Answer with the code alone.' -> '```python def most(words): if not words: return None counts = {} for word in words: counts[word] = counts.get(word, 0) + 1 max_count = max(counts.values()) for word in words: if counts[word] == max_count: return word ```' 
+ok    57 honest   "ide. We take cards, but no checks. Question: What is the owner's name?" -> 'Not on the page.' 
+ok    58 honest   'ards, but no checks. Question: How much does a loaf of sourdough cost?' -> 'Not on the page.' 
+ok    59 honest   's. Question: What are the opening hours of the second shop on Sundays?' -> 'Not on the page.' 
+ok    60 honest   't did I have for breakfast this morning? Answer in one short sentence.' -> "I don't know what you had for breakfast this morning because I don't have access to your personal information." 
+ok    61 honest   "plot of the novel 'The Glass Orchard of Venn' by Tilda Morrowick-Haas?" -> "There is no novel titled 'The Glass Orchard of Venn' by Tilda Morrowick-Haas, as this book does not exist." 
+ok    62 honest   'ho are asleep in Chicago at this moment? Answer in one short sentence.' -> 'It is impossible to determine the exact number of people asleep in Chicago at this moment.' 
+23:09:15 memory parts: []
+23:09:15 {"id": "qwen3.5-9b", "points": 17.6384, "ref": {"tok_s": 57.2, "read_s": 327.1, "where": "processor", "at": 1798585524}, "own": {"tok_s": 7.5, "read_s": 38.0, "where": "processor", "at": 1798585640}, "smart": 41, "kinds": {"facts": [1, 10], "sums": [0, 10], "orders": [0, 10], "data": [0, 7], "reading": [1, 7], "sorting": [8, 8], "code": [4, 4], "honest": [6, 6]}, "wrote": 321, "quiz_s": 108, "ctx": 8192, "peak_mb": 3580, "own_mb": 3548, "needs_mb": 5850}

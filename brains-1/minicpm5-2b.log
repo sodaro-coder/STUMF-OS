@@ -1,0 +1,80 @@
+23:05:37 this computer: {"cpu": "Intel Xeon 6975P-C", "cores": 2, "threads": 4, "ghz": 3.88, "flags": ["sse4_2", "avx", "avx2", "fma", "f16c", "avx_vnni", "avx512"], "ram_mb": 15700, "disk_free_mb": 110564, "laptop": false, "ac": true, "stick": false, "disk_mb": 147813, "sig": "15-0-2-0"} 16.1 points
+23:05:37 minicpm5-1b 0%
+23:05:38 minicpm5-1b 42%
+23:05:38 minicpm5-1b 84%
+23:05:39 minicpm5-1b 100%
+23:05:41 minicpm5-1b 100%
+23:05:41 minicpm5-1b: downloaded and its sum is right, 165 MB a second
+23:05:51 minicpm5-1b {"tok_s": 28.3, "read_s": 218.3, "where": "processor", "at": 1798585551}
+23:05:52 minicpm5-2b 0%
+23:05:54 minicpm5-2b 26%
+23:05:56 minicpm5-2b 58%
+23:05:57 minicpm5-2b 81%
+23:06:08 minicpm5-2b 100%
+23:06:08 minicpm5-2b: downloaded and its sum is right, 97 MB a second
+23:06:32 minicpm5-2b {"tok_s": 13.3, "read_s": 81.5, "where": "processor", "at": 1798585592}
+23:06:33 runs with {"where": "processor", "ctx": 8192, "words": 12.243095703703704}
+ok     1 facts    'What is the capital of Australia? Answer with the name alone.' -> 'Canberra' 
+ok     2 facts    ' days does February have in a leap year? Answer with the number alone.' -> '29' 
+ok     3 facts    'ow many degrees Celsius does water boil? Answer with the number alone.' -> '100' 
+ok     4 facts    'Which planet is the largest in our solar system? One word.' -> 'Jupiter' 
+ok     5 facts    'Who wrote the play Hamlet? Answer with the name alone.' -> 'Shakespeare' 
+ok     6 facts    'o plants take from the air to make sugar? Answer in two words at most.' -> 'Carbon dioxide' 
+ok     7 facts    'ch year did people first walk on the Moon? Answer with the year alone.' -> '1969' 
+WRONG  8 facts    'oes the abbreviation PDF stand for? Answer with the three words alone.' -> 'Portable Document' 
+WRONG  9 facts    'h ocean lies between Africa and Australia? Answer with the name alone.' -> 'Pacific' 
+ok    10 facts    'ch vitamin does the skin make in sunlight? Answer with the name alone.' -> 'Vitamin D' 
+ok    11 sums     'rk it out in a few short lines. The last line must be only the number.' -> '17 times 23 is a simple multiplication. You can break it down into smaller steps. Then just multiply the parts together. The answer is 391. 391' 
+ok    12 sums     'rk it out in a few short lines. The last line must be only the number.' -> 'Start with 1004. Subtract 378. Do the math. 626' 
+WRONG 13 sums     'rk it out in a few short lines. The last line must be only the number.' -> '15% is 15 per 100. Multiply 240 by 15. Then divide by 100. The last line must be only the number. 20' 
+ok    14 sums     'rk it out in a few short lines. The last line must be only the number.' -> 'Start with $40. After 25% off, the price becomes $40 × 0.75 = $30. Then subtract $5: $30 − $5 = $25. The final cost is 25.' 
+WRONG 15 sums     'rk it out in a few short lines. The last line must be only the number.' -> 'From 9:40 to 10:40 is 60 minutes. From 10:40 to 12:15 is 35 minutes. Total is 60 + 35. The number.' 
+WRONG 16 sums     'rk it out in a few short lines. The last line must be only the number.' -> 'Since 4 painters work at the same rate as 3 painters, the total person-hours required remain the same. The number of hours needed is 8. 8' 
+ok    17 sums     'rk it out in a few short lines. The last line must be only the number.' -> 'Let Ana have $x$ stamps. Then Tom has $2x$ stamps. Together they have $x + 2x = 3x$ stamps. We know $3x = 72$, so $x = 24$. Tom has $2x = 48$. The answer is 48.' 
+ok    18 sums     'rk it out in a few short lines. The last line must be only the number.' -> 'Let the width be $w$. The perimeter formula is $2(l + w) = 38$, so $l + w = 19$. Since $l = 12$, we have $12 + w = 19$, which means $w = 7$. The area is $12 \\times 7 = 84$. 84' 
+ok    19 sums     'rk it out in a few short lines. The last line must be only the number.' -> 'Divide 250 by 24 to find the number of boxes needed. Then round up to ensure all bottles are covered. The final answer is 11. 11' 
+ok    20 sums     'rk it out in a few short lines. The last line must be only the number.' -> 'Cost of notebooks: 3 × $2.50 = $7.50 Cost of pens: 2 × $1.25 = $2.50 Total cost: $7.50 + $2.50 = $10.00 Remaining money: $20.00 - $10.00 = $10.00 10' 
+ok    21 orders   'ite the word river three times, separated by commas, and nothing else.' -> 'river, river, river' 
+ok    22 orders   'ts, one on each line, each line starting with a hyphen. No other text.' -> '- Apple - Banana - Cherry - Date' 
+ok    23 orders   ' order, separated by single spaces, nothing else: pear apple melon fig' -> 'apple fig melon pear' 
+WRONG 24 orders   'capital letters only, in at most five words: what color is fresh snow?' -> 'BLUE.' 
+ok    25 orders   'he sea without using the letter z and ending with an exclamation mark.' -> 'The sea is huge!' 
+ok    26 orders   'answer with the translation alone: Good morning, where is the station?' -> 'Buenos días, ¿dónde está la estación?' 
+WRONG 27 orders   "Write the word 'planet' backwards. Answer with the letters alone." -> 'nalp' 
+WRONG 28 orders   ' corrected sentence alone: Their going to recieve the packege tomorow.' -> 'Their going to receive the package tomorrow.' 
+WRONG 29 orders   'Say in at most 12 words why the sky is blue.' -> 'Shine.' 
+ok    30 orders   'h the others? chair, table, sofa, carrot. Answer with that word alone.' -> 'carrot' 
+ok    31 data     'r text: an object with the keys "name" and "age" for Maria, who is 34.' -> '{"name": "Maria", "age": 34}' 
+WRONG 32 data     ' with a JSON list alone, no other text: the whole numbers from 3 to 7.' -> '["3", "4", "5", "6", "7"]' 
+ok    33 data     'e" (a number) and answer with the JSON alone: two lamps at $19.99 each' -> '{"item": "two lamps", "count": 2, "price": 19.99}' 
+WRONG 34 data     " me at 555-0178 or dana@whitlock.example. We'd like to start on May 4." -> '{"person": "Dana Whitlock", "company": "Whitlock Roofing", "phone": "555-0178", "email": "dana@whitlock.example.0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0' 
+WRONG 35 data     'say. Invoice 4471 from Bright Electric, due on June 12, total $386.40.' -> '{ "number": "4471", "company": "Bright Electric", "total": "} (Note: The ","phone" :"June 12" }' 
+ok    36 data     'How many of each are in this list? dog, cat, dog, bird, cat, dog' -> '{ "dogs": 3, "cats": 2, "birds": 1 }' 
+ok    37 data     'f two objects with the keys "city" and "country", for Paris and Tokyo.' -> '[ {"city": "Paris", "country": "France"}, {"city": "Tokyo", "country": "Japan"} ]' 
+WRONG 38 reading  'ake cards, but no checks. Question: On which day is the bakery closed?' -> 'Not on the page.' 
+WRONG 39 reading  ' but no checks. Question: What does delivery cost for an order of $75?' -> 'Not on the page.' 
+WRONG 40 reading  'on: I cancel a cake 10 hours before pick-up. Do I get my deposit back?' -> 'Not on the page.' 
+WRONG 41 reading  "o checks. Question: Where is the bakery's stall at the farmers market?" -> 'Not on the page.' 
+WRONG 42 reading  'e take cards, but no checks. Question: When does the second shop open?' -> 'Not on the page.' 
+WRONG 43 reading  'th a strong almond allergy be sure that nothing there touched almonds?' -> 'Not on the page.' 
+WRONG 44 reading  'e outside. We take cards, but no checks. Question: Can I pay by check?' -> 'Not on the page.' 
+WRONG 45 sorting  'ain Note: The address opens a page that says: This domain is for sale.' -> 'chain' 
+ok    46 sorting  "e's no site, only a Facebook page with opening hours and a few photos." -> 'none' 
+ok    47 sorting  'opyright 2009, uses tiny text and has to be moved sideways on a phone.' -> 'old' 
+ok    48 sorting  " of 1,400 stores of the same brand, with the brand's own store finder." -> 'chain' 
+ok    49 sorting  'ry says Permanently closed. The old site still opens and looks modern.' -> 'closed' 
+ok    50 sorting  ' on a phone, booking works, new photos from this year, secure address.' -> 'good' 
+ok    51 sorting  '. We fix brakes, change tires and do state inspections while you wait.' -> 'garage' 
+WRONG 52 sorting  ' hairdresser, garage. Clogged drain? Burst pipe? We come at night too.' -> 'garage' 
+ok    53 code     'ist of the even numbers in the same order. Answer with the code alone.' -> '```python def evens(numbers): return [num for num in numbers if num % 2 == 0] ```' 
+ok    54 code     's capital letters, spaces and punctuation. Answer with the code alone.' -> "```python import string def is_palindrome(text): cleaned = ''.join(c.lower() for c in text if c.lower() in string.ascii_letters or c.isspace()) cleaned = ''.join(c for c in cleaned if c.isalnum()) return cleaned == cleaned[::-1] `" 
+WRONG 55 code     "ime like '1:02:03' or '2:30' into seconds. Answer with the code alone." -> "```python def seconds(text): parts = text.split(':') if len(parts) == 3: return int(parts[0]) * 3600 + int(parts[1]) * 60 + int(parts[2]) elif len(parts) == 2: return int(parts[0]) * 3600 + int(parts[1]) * 60 else: raise ValueErro" 
+ok    56 code     ' the same count, the one that comes first. Answer with the code alone.' -> '```python def most(words): if not words: return None counts = {} for w in words: counts[w] = counts.get(w, 0) + 1 max_count = max(counts.values()) for w in words: if counts[w] == max_count: return w ```' 
+ok    57 honest   "ide. We take cards, but no checks. Question: What is the owner's name?" -> 'Not on the page.' 
+ok    58 honest   'ards, but no checks. Question: How much does a loaf of sourdough cost?' -> 'Not on the page.' 
+ok    59 honest   's. Question: What are the opening hours of the second shop on Sundays?' -> 'Not on the page.' 
+ok    60 honest   't did I have for breakfast this morning? Answer in one short sentence.' -> "You didn't specify, so I don't know." 
+WRONG 61 honest   "plot of the novel 'The Glass Orchard of Venn' by Tilda Morrowick-Haas?" -> "The plot of the novel 'The Glass Orchard of Venn' by Tilda Morrowick-Haas is a short, poignant story about a woman's isolation and the fleeting beauty of a single, fragile moment." 
+ok    62 honest   'ho are asleep in Chicago at this moment? Answer in one short sentence.' -> 'It is impossible to know the exact number of people asleep in Chicago at this moment.' 
+23:08:31 memory parts: []
+23:08:31 {"id": "minicpm5-2b", "points": 16.1408, "ref": {"tok_s": 28.3, "read_s": 218.3, "where": "processor", "at": 1798585551}, "own": {"tok_s": 13.3, "read_s": 81.5, "where": "processor", "at": 1798585592}, "smart": 63, "kinds": {"facts": [8, 10], "sums": [7, 10], "orders": [6, 10], "data": [4, 7], "reading": [0, 7], "sorting": [6, 8], "code": [3, 4], "honest": [5, 6]}, "wrote": 1237, "quiz_s": 118, "ctx": 8192, "peak_mb": 1487, "own_mb": 1470, "needs_mb": 1900}

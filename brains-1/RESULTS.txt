@@ -1,0 +1,12 @@
+| AI | smart | facts | sums | orders | data | reading | sorting | code | honest | writes a second | reads a second | against the small one | peak memory | needs |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| MiniCPM5 1B | **56** | 7/10 | 7/10 | 5/10 | 3/7 | 5/7 | 1/8 | 2/4 | 5/6 | 29.0 | 222.3 | 1.00 | 693 MB | 1150 MB |
+| Qwen3.5 2B | **78** | 10/10 | 9/10 | 8/10 | 5/7 | 6/7 | 7/8 | 3/4 | 2/6 | 12.4 | 113.8 | 0.44 | 1330 MB | 1750 MB |
+| MiniCPM5 2B | **63** | 8/10 | 7/10 | 6/10 | 4/7 | 0/7 | 6/8 | 3/4 | 5/6 | 13.3 | 81.5 | 0.47 | 1487 MB | 1900 MB |
+| Qwen3.5 4B | **86** | 10/10 | 10/10 | 10/10 | 5/7 | 5/7 | 7/8 | 3/4 | 5/6 | 11.5 | 43.0 | 0.23 | 2966 MB | 3050 MB |
+| Nanbeige4.3 3B | **80** | 9/10 | 10/10 | 8/10 | 5/7 | 3/7 | 8/8 | 3/4 | 5/6 | 3.4 | 21.3 | 0.14 | 3578 MB | 2550 MB |
+| Qwen3.5 9B | **41** | 1/10 | 0/10 | 0/10 | 0/7 | 1/7 | 8/8 | 4/4 | 6/6 | 7.5 | 38.0 | 0.13 | 3580 MB | 5850 MB |
+| MiniCPM5 15B | 76 (estimate: not tested this time) | | | | | | | | | | | | |
+| Qwen3.8 27B | 86 (estimate: too big for this computer) | | | | | | | | | | | | |
+| Qwen4 35B | 88 (estimate: too big for this computer) | | | | | | | | | | | | |
+with and without graphics, and on an old processor: success
