@@ -4,7 +4,7 @@
     tier(read())    weak, fine, strong or beast, and LINES has the line for each
     mode()          "home"   the owner's own STUMF lives on this PC
                     "admin"  the owner's PC: it shows his STUMF from his PC at home (home.py)
-                    "guest"  somebody else's PC: a plain Linux that lends its power (plain.py, lend.py) and holds nothing of his
+                    "guest"  somebody else's PC: a plain Linux that shares its power (plain.py, lend.py) and holds nothing of his
                     ""       nobody has said yet
     state(), keep() the PC's own small file: /var/lib/stumf-os/device.json, on a stick /run/stumf-os/device.json
 
@@ -16,18 +16,20 @@ import json
 import os
 import re
 import shutil
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from .common import INSTALL, RUN, VAR, Stop, note, read_json, run, write_json
+from .common import INSTALL, RUN, VAR, Stop, note, read_json, run, write_json, write_text
 
 LINES = {"beast": "Dear god I can BREATHE. THIS IS POWER.", "strong": "Now this is hardware. I like this feeling.",
          "weak": "I can barely breathe here.", "fine": "Managing system efficiently."}
 GOOD_FOR = {"beast": "Room for the biggest jobs: long renders, heavy games and large AI models.", "strong": "Ready for games, video work and many things at once.",
             "fine": "Good for the web, films, office work and calls.", "weak": "Fine for the web, writing and music, one or two things at a time."}
 MODES, OLD_NAME, OLD_HOST = ("", "admin", "guest"), "STUMF OS laptop", "stumf-os-laptop"
-SEEN = "STUMF-OS-seen.txt"
+SEEN = "STUMF-OS-seen.txt"                                    # on the stick: a mark for each PC it has met, and one for each PC where sharing was stopped
+LINK = "STUMF-OS-link.txt"                                    # on the stick: the link line, so every other guest PC started from it links itself (lend.py)
 LAPTOPS = {"8", "9", "10", "11", "14", "30", "31", "32"}       # the numbers firmware uses for portable, laptop, notebook, hand-held, tablet and so on
 NVIDIA = (                                                    # GB on the card, GB in a laptop. Where a name was sold with several sizes, the smaller one
     (r"RTX PRO 6000", 96, 24), (r"RTX 6000 Ada|RTX A6000|\bL40", 48, 48), (r"RTX 5000 Ada", 32, 16), (r"RTX A5000", 24, 16), (r"RTX A4000", 16, 8), (r"RTX A2000", 6, 4),
@@ -331,34 +333,95 @@ def _number(what: str, root: Path = Path("/")) -> str:
     return hashlib.sha256(("STUMF OS " + what + "|" + "|".join(b)).encode()).hexdigest()
 
 
+_stick = threading.Lock()                             # the stick is opened for one thing at a time
+
+
 def at_start() -> None:
-    """Root, at the start from a stick (live.setup): what the startup menu said, this PC's number, and whether this stick has met this PC before."""
+    """Root, at the start from a stick (live.setup): what the startup menu said, this PC's number, whether this stick has met this PC before, and the link line it carries."""
     from . import live
-    said, me = "", _number("seen")[:32]
+    met: List[str] = []
+    link = ""
     try:
         with live.stick_files() as d:
-            said = "before" if me in (d / SEEN).read_text(errors="replace").split() else ""
+            met = _t(d / SEEN).split()
+            link = _t(d / LINK)[:2000]
     except (OSError, Stop):
         pass
+    said = _number("seen")[:32] in met
     d = {"mode": argument(), "said": "", "tier": "", "name": "", "id": _number("id")[:8]}
     write_json(file(), {**d, "said": time.strftime("%Y-%m-%d %H:%M") if said else "", "name": f"STUMF OS {kind()} {d['id']}" if d["mode"] == "guest" else ""})
+    from . import lend
+    word, them = lend.read_line(link)
+    if word:
+        write_json(RUN / "stick.json", {"link": lend.line(word, them), "stopped": _number("stopped")[:32] in met}, 0o600)
+        if d["mode"] == "guest":
+            offer(False)
 
 
-def remember() -> None:
-    """Root: this stick has said its line on this PC. One line on the stick that means nothing to anybody. A stick that can't be written says it again."""
+def offer(running: bool) -> None:
+    """Root: a guest PC with a link line on its stick links itself, unless whoever is at this PC stopped that before. At the start of the PC the line only lies
+    ready (stumf-lend.path sees it and lend.prepare() takes it); later the service is told."""
+    s = read_json(RUN / "stick.json", {}) or {}
+    if not s.get("link") or s.get("stopped") or state()["mode"] != "guest":
+        return
+    if running:
+        from . import lend
+        lend.tell(do="link", line=s["link"], by_hand=False, timeout=40)
+    else:
+        write_text(RUN / "link", s["link"] + "\n", 0o600)
+
+
+def _change(f: Path, L: List[str]) -> None:
+    with open(f, "w", encoding="ascii", newline="") as o:
+        o.write("".join(x + "\r\n" for x in L))
+        o.flush()
+        os.fsync(o.fileno())
+
+
+def remember(what: str = "seen", on: bool = True) -> bool:
+    """Root: this stick has said its line on this PC, or sharing was stopped here ("stopped"). One line on the stick that means nothing to anybody. -> False when
+    the stick can't be written: then it says the line again, and stop() tells whoever pressed it."""
     from . import live
-    me = _number("seen")[:32]
+    me = _number(what)[:32]
     try:
-        with live.stick_files(True) as d:
+        with _stick, live.stick_files(True) as d:
             f = d / SEEN
-            L = [x for x in (f.read_text(errors="replace").split() if f.is_file() else []) if re.fullmatch(r"[0-9a-f]{32}", x)]
-            if me not in L:
-                with open(f, "w", encoding="ascii", newline="") as o:
-                    o.write("\r\n".join([*L[-400:], me]) + "\r\n")
-                    o.flush()
-                    os.fsync(o.fileno())
+            L = [x for x in _t(f).split() if re.fullmatch(r"[0-9a-f]{32}", x)]
+            if (me in L) != on:
+                _change(f, [*L[-4000:], me] if on else [x for x in L if x != me])
+        return True
     except (OSError, Stop):
-        pass
+        return False
+
+
+def on_stick(d: Dict[str, Any]) -> str:
+    """Root, on a PC started from a stick: what sharing has to remember there. {"stopped": True} it was stopped on this PC; {"stopped": False} somebody linked it
+    again by hand, with {"link": line} when that line should be there for the next PCs; {"linked": True} it's linked, so the line gets the id of who came and
+    opens the desk of the next PCs for that STUMF only. -> "" or what didn't work."""
+    from . import lend, live
+    s = read_json(RUN / "stick.json", {}) or {}
+    bad = "The stick can't be written to"
+    if "stopped" in d:
+        s["stopped"] = d["stopped"] is True
+        s["other"] = not s["stopped"] and not d.get("link")          # linked with a word the stick doesn't carry
+        write_json(RUN / "stick.json", s, 0o600)
+        if not remember("stopped", s["stopped"]):
+            return bad + (", so sharing may begin again when this PC is started from it the next time." if s["stopped"] else ", so this PC has to be linked again at its next start.")
+    word, them = lend.read_line(d.get("link") or "")
+    if d.get("linked") is True:
+        word, them = lend.read_line(s.get("link") or "")
+        who = str((read_json(lend.VAR / "paired.json", {}) or {}).get("id") or "")
+        if s.get("other") or not word or them or not re.fullmatch(r"[0-9a-f]{64}", who):
+            return ""
+        them = who
+    if word:
+        try:
+            with _stick, live.stick_files(True) as at:
+                _change(at / LINK, [lend.line(word, them)])
+        except (OSError, Stop):
+            return bad + ", so the next PC needs the word typed again."
+        write_json(RUN / "stick.json", {**s, "link": lend.line(word, them)}, 0o600)
+    return ""
 
 
 def job(uid: int, d: Dict[str, Any]) -> Dict[str, Any]:
@@ -368,11 +431,19 @@ def job(uid: int, d: Dict[str, Any]) -> Dict[str, Any]:
         if not _live():
             return {"ok": False, "error": "This PC has a STUMF of its own, so it can't be somebody else's. Install STUMF OS again and pick \"Someone else's\"."}
         write_json(INSTALL, {**(read_json(INSTALL, {}) or {}), "v3": False, "v3_dir": ""})        # the program itself was taken off by guest()
+    if any(k in d for k in ("stopped", "link", "linked")):
+        why = on_stick(d) if _live() else ""
+        return {"ok": not why, "error": why, "state": state()}
+    was = state()["mode"]
     s = _write({k: d[k] for k in ("mode", "said", "tier", "name") if k in d})
     if "mode" in d:
-        note("device", {"guest": "This PC is a plain Linux that lends its power.", "admin": "This PC shows its owner's STUMF.", "": "Nobody has said whose PC this is."}[s["mode"] if d["mode"] else ""], True)
+        note("device", {"guest": "This PC is a plain Linux that shares its power.", "admin": "This PC shows its owner's STUMF.", "": "Nobody has said whose PC this is."}[s["mode"] if d["mode"] else ""], True)
+        from . import lend
+        if s["mode"] == "guest":
+            offer(True)
+        elif was == "guest" and lend.RUN.is_dir() or (lend.VAR / "paired.json").exists() or (lend.VAR / "link.json").exists():
+            lend.tell(do="leave", timeout=60)             # it isn't somebody else's any more: the way in closes, the keys and the AI's file go
     if d.get("said") and _live():
-        import threading
         threading.Thread(target=remember, daemon=True).start()
     return {"ok": True, "state": s}
 

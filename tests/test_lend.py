@@ -654,7 +654,7 @@ class Rest(PC):
         self.pair()
         s = lend.state()
         self.assertEqual((s["short"], s["text"]), ("Sharing 100% with Sam", "Nobody is at this PC, so it shares all of its power."))
-        self.assertRegex(lend.pause()["text"], r"^Paused until \d+:\d\d [AP]M\.$")
+        self.assertRegex(lend.pause()["short"], r"^Paused until \d+:\d\d [AP]M$")
         self.assertEqual(lend.pause("start")["short"], "Paused until the next start")
         with self.assertRaises(Stop):
             lend.main(["sell"])

@@ -1,6 +1,9 @@
 [Unit]
-Description=Lent power goes on after a start of the PC
+Description=Lent power goes on after a start of the PC, linked or still waiting to be
 [Path]
 PathExists=/var/lib/stumf-lend/paired.json
+PathExists=/var/lib/stumf-lend/link.json
+# the link line of the stick this PC was started from (device.offer)
+PathExists=/run/stumf-os/link
 [Install]
 WantedBy=multi-user.target

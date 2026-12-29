@@ -15,6 +15,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
+import device_pics as P  # noqa: E402
 from stumfos import desk, device, power, windows  # noqa: E402
 
 QT = importlib.util.find_spec("PySide6")
@@ -43,46 +44,40 @@ class Lend:
         self.did.append(("stop",))
         return {"ok": False, "error": "It's asleep."}
 
-    def code(self, again=False):
-        self.did.append(("code", again))
-        return {"ok": True, "code": "7KQ2-M9XD-4TVB", "left": 1800}
+    def link(self, line, stick=False):
+        self.did.append(("link", line, stick))
+        return {"ok": True, "note": "The stick can't be written to."}
 
 
 class Power(unittest.TestCase):
-    def of(self, **kw):
-        with mock.patch.object(power, "_lend", return_value=Lend(**kw)):
-            return power.now()
-
-    def test_words(self):
-        self.assertEqual(power.short(self.of()), "Sharing 30%")
-        self.assertIn("30% of its power", power.words(self.of()))
-        self.assertIn("all of its power", power.words(self.of(percent=100, why="idle")))
-        self.assertEqual(power.short(self.of(percent=0, why="paused", pause="start")), "Paused")
-        self.assertEqual(power.words(self.of(percent=0, why="paused", pause="start")), "Paused until this PC starts again.")
-        self.assertRegex(power.words(self.of(percent=0, why="paused", pause="hours", until=time.time() + 3600)), r"^Paused until \d+:\d\d [AP]M\.$")
-        for why, t in (("battery", "battery"), ("hot", "warm"), ("memory", "memory")):
-            self.assertIn(t, power.words(self.of(percent=0, why=why)))
-        self.assertEqual(power.short(self.of(paired=False, who="", percent=0, why="off")), "Not sharing")
+    def test_words_are_the_services_own(self):
+        with mock.patch.object(power, "_lend", return_value=Lend(short="Sharing 30% with Sam")):
+            d = power.now()
+        self.assertEqual((d["short"], d["here"], power.icon(d)), ("Sharing 30% with Sam", True, True))
+        for kw, t, more in (({}, "Sharing 30% with Sam", "30% of its power"), ({"percent": 100, "why": "idle"}, "Sharing 100% with Sam", "all of its power"), ({"percent": 0, "why": "battery"}, "Resting: on its battery", "battery"),
+                            ({"percent": 0, "why": "hot"}, "Resting: too warm", "cooled"), ({"percent": 0, "why": "memory"}, "Resting: memory is needed here", "memory"), ({"percent": 0, "why": "paused", "pause": "start"}, "Paused until the next start", "Nothing")):
+            d = P.shares(**kw)
+            self.assertEqual(d["short"], t)
+            self.assertIn(more, d["text"])
+        self.assertRegex(P.PAUSED["short"], r"^Paused until \d+:\d\d [AP]M$")
+        self.assertEqual((P.NOBODY["short"], P.WAITING["short"], P.shares(paired=False, waiting=True, pipe="offline: there is no way to the internet yet")["short"]), ("Not sharing", "Waiting for your STUMF", "Waiting for the internet"))
+        self.assertEqual((power.icon(P.NOBODY), power.icon(P.WAITING)), (False, True))
 
     def test_buttons(self):
         m = Lend()
         with mock.patch.object(power, "_lend", return_value=m):
-            self.assertIn("Paused until", power.pause(1))
-            self.assertIn("starts again", power.pause("start"))
-            self.assertEqual(power.resume(), "Sharing is on again.")
-            self.assertEqual(power.stop(), "It couldn't be ended: It's asleep.")
-            c = power.code(True)
-        self.assertEqual((m.did, c["code"], c["until"] > time.time() + 1700), ([("pause", 1), ("pause", "start"), ("resume",), ("stop",), ("code", True)], "7KQ2-M9XD-4TVB", True))
+            self.assertEqual((power.pause(1), power.pause("start"), power.resume(), power.stop()), ("", "", "", "It's asleep."))
+            self.assertEqual(power.link("STUMF link X", True), {"ok": True, "said": "The stick can't be written to."})
+        self.assertEqual(m.did, [("pause", 1), ("pause", "start"), ("resume",), ("stop",), ("link", "STUMF link X", True)])
 
     def test_a_broken_part_never_takes_the_desktop_with_it(self):
         with mock.patch.object(power, "_lend", return_value=None):
-            self.assertEqual((power.now()["here"], power.code()["code"]), (False, ""))
+            self.assertEqual((power.now()["here"], power.icon(power.now())), (False, False))
             self.assertIn("isn't set up", power.pause(1))
-        bad = mock.Mock(state=mock.Mock(side_effect=RuntimeError("x")), pause=mock.Mock(side_effect=OSError("gone")), code=mock.Mock(side_effect=OSError("gone")))
+        bad = mock.Mock(state=mock.Mock(side_effect=RuntimeError("x")), pause=mock.Mock(side_effect=OSError("gone")))
         with mock.patch.object(power, "_lend", return_value=bad):
-            self.assertEqual((power.now()["percent"], power.short(power.now())), (0, "Not sharing"))
+            self.assertEqual((power.now()["percent"], power.now()["short"]), (0, "Not sharing"))
             self.assertIn("gone", power.pause(1))
-            self.assertEqual(power.code()["why"], "gone")
 
 
 class Screen(threading.Thread):
@@ -233,7 +228,8 @@ class Pages(unittest.TestCase):
     def setUpClass(cls):
         import device_pics
         from PySide6.QtWidgets import QApplication
-        cls.p = device_pics
+        from stumfos import lend_ui
+        cls.p, cls.ui = device_pics, lend_ui
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
@@ -285,18 +281,39 @@ class Pages(unittest.TestCase):
         f.jump("line")
         f.next()
         now = dict(self.p.NOBODY)
-        with mock.patch.object(device, "guest") as g, mock.patch.object(power, "now", lambda: now):
+        with mock.patch.object(device, "guest") as g, mock.patch.object(power, "now", lambda: now), mock.patch.object(power, "link", return_value={"ok": True, "said": ""}) as k:
             self.press(f, "Make it a plain Linux")
             g.assert_called_once_with(again=False)
-            self.assertEqual(f.page, "code")
-            self.assertIn("7KQ2-M9XD-4TVB", self.words(f))
-            self.assertIn("new code after every start", self.words(f))
+            self.assertEqual(f.page, "word")
+            w = f.findChildren(self.ui.Word)[-1]
+            w.f.setText("7kq2m9xd4tvb")
+            w.f.typed(w.f.text())
+            now.update(self.p.WAITING)
+            self.press(f, "Link this PC")
+            k.assert_called_once_with("STUMF link 7KQ2-M9XD-4TVB", True)            # and the stick remembers it
+            self.assertEqual(f.page, "shared")                                     # nobody waits for the other side
+            self.assertIn("Waiting for your STUMF. This can take up to 5 minutes", self.words(f))
             now.update(self.p.PAIRED)
-            f.last = time.monotonic() - 3.1                                        # the two have met: it goes on by itself
+            f.last = time.monotonic() - 3.1
             f.looked()
-        self.assertEqual(f.page, "shared")
-        self.assertIn("Somebody at the PC: 30%", self.words(f))
+            self.assertIn("Linked with Sam", self.words(f))
         self.press(f, "Start using this PC")
+        self.assertEqual(over, [1])
+
+    def test_a_pc_the_stick_links_is_asked_nothing(self):
+        f, over = self.first(live=True)
+        with mock.patch.object(power, "now", lambda: dict(self.p.WAITING)):
+            f.lent()
+            self.assertEqual(f.page, "shared")
+            f.last -= 61
+            f.looked()
+        self.assertEqual(over, [1])
+
+    def test_the_word_later(self):
+        f, over = self.first()
+        with mock.patch.object(power, "now", lambda: dict(self.p.NOBODY)):
+            f.lent()
+            self.press(f, "Later")
         self.assertEqual(over, [1])
 
     def test_a_no_from_the_system_is_said_and_asked_again(self):
@@ -353,20 +370,38 @@ class Pages(unittest.TestCase):
         self.addCleanup(lambda: [w.close() for w in (d.bar, d.apps, d.right, d.note)])
         return d
 
-    def test_the_sharing_part_is_always_there(self):
+    def test_the_only_sign_is_behind_the_arrow(self):
+        from PySide6.QtWidgets import QApplication, QPushButton, QToolButton
         d = self.desktop()
-        for s, t in ((self.p.PAIRED, "Sharing 30%"), ({**self.p.PAIRED, "percent": 0, "why": "paused"}, "Paused"), (self.p.NOBODY, "Not sharing"), ({**self.p.NOBODY, "here": False}, "Not sharing")):
+        for s, on in ((self.p.PAIRED, True), (self.p.PAUSED, True), (self.p.WAITING, True), (self.p.NOBODY, False)):
             d.bar.power(s)
-            self.assertEqual((d.bar.sharet.text(), d.bar.share.isVisibleTo(d.bar)), (t, True))
-            self.assertIn("Sharing power", d.bar.share.accessibleName())
-
-    def test_pausing_from_the_bar(self):
-        d = self.desktop()
-        with mock.patch.object(power, "pause", return_value="Paused for an hour.") as p:
-            d.right.open("share")
-            self.assertIn("Who gets it: Sam's STUMF.", self.words(d.right))
-            self.press(d.right, "Pause for an hour")
-        p.assert_called_once_with(1)
+            self.assertEqual(d.bar.more.isVisibleTo(d.bar), on)
+            seen = " ".join(b.text() + b.accessibleName() + b.toolTip() for c in (QPushButton, QToolButton) for b in d.bar.findChildren(c)) + self.words(d.bar)
+            self.assertNotRegex(seen, "(?i)shar|power for|sam|%.*shar")
+        with mock.patch.object(power, "now", lambda: dict(self.p.PAIRED)), mock.patch.object(power, "pause", return_value="") as p, mock.patch.object(power, "stop", return_value="") as stop, mock.patch.object(d.note, "say") as say:
+            d.look_power()
+            d.right.open("more")
+            self.assertEqual(d.right.icon.toolTip(), "Sharing 30% with Sam")
+            d.right.menu()
+            m = QApplication.activePopupWidget()
+            self.assertEqual([a.text() for a in m.actions() if a.text()], ["Sharing 30% with Sam", "Pause for an hour", "Pause until the next start", "Stop and remove"])
+            m.actions()[2].trigger()
+            p.assert_called_once_with(1)
+            [a for a in m.actions()[-1].menu().actions() if a.isEnabled()][0].trigger()
+            stop.assert_called_once_with()
+            self.assertFalse(say.called)                                           # no message about any of it
+            m.close()
+        with mock.patch.object(power, "now", lambda: dict(self.p.PAUSED)), mock.patch.object(power, "resume", return_value="The stick can't be written to.") as r, mock.patch.object(d.note, "say") as say:
+            d.look_power()
+            d.right.menu()
+            m = QApplication.activePopupWidget()
+            next(a for a in m.actions() if a.text() == "Go on").trigger()
+            r.assert_called_once_with()
+            self.assertIn("can't be written", str(say.call_args))
+            m.close()
+        with mock.patch.object(power, "now", lambda: dict(self.p.NOBODY)):          # it was ended from the other side: the arrow goes too
+            d.look_power()
+            self.assertFalse(d.right.isVisible() or d.bar.more.isVisibleTo(d.bar))
 
     def test_open_windows(self):
         d = self.desktop()
@@ -378,7 +413,7 @@ class Pages(unittest.TestCase):
         many = [{**self.p.WINDOWS[0], "id": n, "title": f"Window {n} & more"} for n in range(30)]
         d.bar.windows(many)
         self.app.processEvents()
-        self.assertTrue(d.bar.share.isVisibleTo(d.bar) and d.bar.off.geometry().right() <= d.bar.width())        # thirty windows push nothing out
+        self.assertTrue(d.bar.off.geometry().right() <= d.bar.width())        # thirty windows push nothing out
         d.win = mock.Mock()
         d.front = 4
         d.task(4)
@@ -440,7 +475,7 @@ class Pages(unittest.TestCase):
         s = plain.Settings(QSize(1366, 768))
         s.show()
         self.addCleanup(s.close)
-        says = {"sharing": "Sam's STUMF", "wifi": "Connected to Harbor Cafe", "sound": "Living room TV (HDMI)", "screen": "Built-in screen", "background": "Night lake", "time": "Find where I am", "updates": "7 updates are waiting", "running": "Browser", "about": "Intel Celeron N5095"}
+        says = {"sharing": "Sharing 30% with Sam", "wifi": "Connected to Harbor Cafe", "sound": "Living room TV (HDMI)", "screen": "Built-in screen", "background": "Night lake", "time": "Find where I am", "updates": "7 updates are waiting", "running": "Browser", "about": "Intel Celeron N5095"}
         self.assertEqual(set(says), {k for k, _p, _c in plain_pages.PAGES})
         for k, t in says.items():
             s.go(k)
@@ -500,10 +535,10 @@ class Pages(unittest.TestCase):
         p.show()
         self.addCleanup(p.close)
         p.shown()
-        with mock.patch.object(power, "stop", return_value="Ended.") as s:
-            self.press(p, "End it for good")
+        with mock.patch.object(power, "stop", return_value="") as s:
+            self.press(p, "Stop and remove")
             self.assertFalse(s.called)
-            self.press(p, "Really end it?")
+            self.press(p, "Yes, stop and remove")
             s.assert_called_once_with()
 
     def test_battery_and_network(self):

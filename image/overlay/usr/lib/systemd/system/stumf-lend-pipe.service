@@ -1,6 +1,6 @@
-# The only part of lent power with a network. It opens no port: both PCs look each other up by their keys, and it hands on to one port of 127.0.0.1 only.
+# The only part of lent power with a network. It opens no port: it goes through public relays, encrypted to the end, and it hands on to one port of 127.0.0.1 only.
 [Unit]
-Description=Lent power: the encrypted way to the one PC that was let in
+Description=Lent power: the encrypted way to the one STUMF that was let in
 BindsTo=stumf-lend.service
 After=stumf-lend.service
 ConditionPathExists=/run/stumf-lend/pipe.env
@@ -19,7 +19,7 @@ RestartSec=300ms
 TimeoutStopSec=5
 MemoryMax=200M
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
-InaccessiblePaths=-/var/lib/stumf-lend/paired.json -/run/stumf-lend.sock
+InaccessiblePaths=-/var/lib/stumf-lend/paired.json -/var/lib/stumf-lend/link.json -/run/stumf-lend.sock
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

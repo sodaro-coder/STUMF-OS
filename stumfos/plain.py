@@ -1,5 +1,6 @@
 """The desktop of somebody else's PC: a plain, friendly Linux with a bar, programs, windows, files, settings and apps from Flathub. It holds nothing of STUMF's
-owner. What it does say, always, is that this PC shares its power: how much right now, who gets it, and the button that stops it.
+owner. That this PC shares its power shows in one place only, a small icon behind the arrow (^) in the bar: resting on it says how much and who gets it, a press
+pauses or stops it. Nothing else on the screen says so, and there is no window and no message about it (docs/DEVICES.md).
 
 The window manager is the same labwc with the same rules (rc.xml): "STUMF desktop" lies behind every program, "STUMF bar" stays above them, and the
 two small windows "STUMF popup apps" and "STUMF popup right" open under the bar. Keys and other programs reach it over the same socket as STUMF's own
@@ -17,7 +18,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from . import apps, desk, kit, plain_pages as pages, power
 from .common import INSTALL, read_json, run
-from .kit import Gauge, button, clear, column, label, later, line, row, tool
+from .kit import button, clear, column, label, later, line, row, tool
 
 from PySide6.QtCore import QEvent, QPoint, QProcess, QRect, QSize, QSocketNotifier, Qt, QTimer
 from PySide6.QtGui import QFont, QGuiApplication, QIcon, QImage, QPainter, QPixmap, QRegion
@@ -165,21 +166,9 @@ class Bar(QWidget):
         self.appsb.clicked.connect(lambda _=False: d.toggle("apps"))
         self.room = QHBoxLayout()
         self.room.setSpacing(4)
-        self.share = QPushButton()                      # the one part of this bar that is never hidden
-        self.share.setObjectName("share")
-        self.share.setStyleSheet("QPushButton#share { background: #0c2433; border: 1px solid #1f4454; border-radius: 10px; padding: 0; } QPushButton#share:hover { background: #14384a; } QPushButton#share:focus { border-color: #4fdcf7; }")
-        self.share.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.share.setFixedHeight(38)
-        self.share.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self.gauge, self.sharet, i = Gauge(50, 8), label("Sharing power", wrap=False), QLabel()
-        i.setPixmap(kit.icon("bolt", kit.AMBER, 18))
-        h = QHBoxLayout(self.share)
-        h.setContentsMargins(10, 0, 12, 0)
-        h.setSpacing(8)
-        for w in (i, self.sharet, self.gauge):
-            w.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            h.addWidget(w)
-        self.share.clicked.connect(lambda _=False: d.toggle("share"))
+        self.more = tool("up", "Show the background icons", lambda: d.toggle("more"))
+        self.more.setFixedHeight(38)
+        self.more.hide()
         self.net, self.vol = tool("nowifi", "Network", lambda: d.toggle("quick")), tool("sound", "Sound", lambda: d.toggle("quick"))
         self.bat = QToolButton()
         self.bat.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -204,7 +193,7 @@ class Bar(QWidget):
         h.addSpacing(6)
         h.addLayout(self.room, 1)
         h.addSpacing(6)
-        for w in (self.share, self.net, self.vol, self.bat, self.clock, self.off):
+        for w in (self.more, self.net, self.vol, self.bat, self.clock, self.off):
             h.addWidget(w)
         self.bat.hide()
 
@@ -261,13 +250,8 @@ class Bar(QWidget):
         self.clock.setToolTip(time.strftime("%A, %B %-d"))
 
     def power(self, d: Dict[str, Any]) -> None:
-        t = power.short(d)
-        self.sharet.setText(t)
-        self.gauge.show_(d["percent"], d["why"] == "paused")
-        self.gauge.setVisible(d["paired"] and self.width() >= 1100)
-        self.share.setAccessibleName(f"Sharing power: {t}. {power.words(d)}")
-        self.share.setToolTip(power.words(d) + (f" Who gets it: {d['who']}." if d["who"] else ""))
-        self.share.setFixedWidth(self.share.layout().sizeHint().width() + 2)
+        """The arrow is there while something runs in the background that has an icon behind it."""
+        self.more.setVisible(power.icon(d))
 
 
 def charge(at: Path = Path("/sys/class/power_supply")) -> Optional[Dict[str, Any]]:
@@ -468,50 +452,53 @@ class Right(Pop):
     def open(self, what: str) -> None:
         self.was = what
         clear(self.v)
-        {"share": self.share, "quick": self.quick, "clock": self.calendar, "power": self.power}[what]()
+        self.wide_(self.WIDE)
+        {"more": self.more, "quick": self.quick, "clock": self.calendar, "power": self.power}[what]()
         for w in self.f.findChildren(QWidget):               # Qt counts a new part only once it's shown, and the size is wanted now
             if not w.testAttribute(Qt.WidgetAttribute.WA_WState_ExplicitShowHide):
                 w.show()
         self.size_()
         self.up()
 
+    def wide_(self, n: int) -> None:
+        m = 18 if n == self.WIDE else 7
+        self.v.setContentsMargins(m, m - 2, m, m - 2)
+        self.setFixedWidth(n)
+
     def size_(self) -> None:
         self.f.layout().activate()
-        self.setFixedHeight(self.f.layout().heightForWidth(self.WIDE - 2) + 2 if self.f.layout().hasHeightForWidth() else self.f.layout().totalSizeHint().height())
+        self.setFixedHeight(self.f.layout().heightForWidth(self.width() - 2) + 2 if self.f.layout().hasHeightForWidth() else self.f.layout().totalSizeHint().height())
 
-    # sharing power
-    def share(self) -> None:
-        d = self.d.shared
-        self.g = Gauge(self.WIDE - 40, 12)
-        self.a, self.b, self.c = label("", "s"), label("", "dim"), label("", "dim")
-        self.on = button("Turn sharing on again", lambda: self.act(power.resume), "go")
-        self.hour = button("Pause for an hour", lambda: self.act(lambda: power.pause(1)), "", "pause")
-        self.start, self.always = button("Until next start", lambda: self.act(lambda: power.pause("start"))), button("Until I turn it on", lambda: self.act(lambda: power.pause("always")))
-        for b in (self.start, self.always):
-            b.setStyleSheet("QPushButton { padding: 8px 6px; }")
-        self.set = button("Show the code" if not d["paired"] and d["here"] else "What is shared", lambda: self.d.settings("sharing"), "nav", "on")
-        for x in (label("Sharing power", "faint"), self.a, self.g, self.b, self.c, self.hour, row(self.start, self.always, gap=8), self.on, line(), self.set):
-            self.v.addWidget(x) if isinstance(x, QWidget) else self.v.addLayout(x)
-        self.shared(d)
+    # the icons of what runs in the background
+    def more(self) -> None:
+        self.icon = tool("bolt", "Sharing power", self.menu, 20)
+        self.icon.setFixedSize(40, 38)
+        self.icon.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.icon.customContextMenuRequested.connect(lambda _p: self.menu())
+        self.wide_(40 + 2 * 7 + 2)
+        self.v.addWidget(self.icon)
+        self.shared(self.d.shared)
 
     def shared(self, d: Dict[str, Any]) -> None:
-        paused = d["why"] == "paused"
-        self.a.setText(power.short(d))
-        self.b.setText(power.words(d))
-        self.c.setText(f"Who gets it: {d['who'] or 'the owner of its code'}." if d["paired"] else "")
-        self.c.setVisible(d["paired"])
-        self.g.show_(d["percent"], paused)
-        self.g.setVisible(d["paired"])
-        self.on.setVisible(paused)
-        for b in (self.hour, self.start, self.always):
-            b.setVisible(d["paired"] and not paused)
+        self.icon.setIcon(QIcon(kit.icon("bolt", kit.AMBER if d["percent"] else kit.DIM)))
+        self.icon.setToolTip(d["short"])
+        self.icon.setAccessibleName("Sharing power: " + d["short"])
+
+    def menu(self) -> None:
+        """What is shared right now, and the pause and the end of it, without a password."""
+        d, m = self.d.shared, QMenu(self)
+        m.addAction(d["short"]).setEnabled(False)
+        m.addSeparator()
+        for t, f in ((("Go on", power.resume),) if d["why"] == "paused" else (("Pause for an hour", lambda: power.pause(1)), ("Pause until the next start", lambda: power.pause("start"))) if d["paired"] else ()):
+            m.addAction(t, lambda f=f: self.act(f))
+        sure = m.addMenu("Stop and remove")
+        sure.addAction("It begins again only with the link word").setEnabled(False)
+        sure.addAction("Yes, stop and remove", lambda: self.act(power.stop))
+        m.popup(self.icon.mapToGlobal(QPoint(0, self.icon.height() + 4)))
 
     def act(self, f: Callable[[], str]) -> None:
-        def done(t: Any) -> None:
-            self.d.look_power()
-            if self.was == "share" and self.isVisible() and isinstance(t, str) and t.startswith("It couldn't"):
-                self.b.setText(t)
-        later(f, done, self)
+        """Only what went wrong is said, because whoever pressed it would think it had worked."""
+        later(f, lambda t: (self.d.look_power(), self.d.note.say(0, "", "Sharing power", str(t), 0, False) if t else None), self.d.bar)
 
     # network, sound, brightness, battery
     def quick(self) -> None:
@@ -819,9 +806,8 @@ class Desktop:
             if isinstance(d, dict):
                 self.shared = d
                 self.bar.power(d)
-                if self.right.isVisible() and self.right.was == "share":
-                    self.right.shared(d)
-                    self.right.size_()
+                if self.right.isVisible() and self.right.was == "more":
+                    self.right.shared(d) if power.icon(d) else self.right.shut()
         later(power.now, got, self.bar)
 
     # ---- opening things
@@ -946,8 +932,6 @@ def main() -> int:
     app.setFont(QFont("Inter"))
     d = Desktop()
     d.dress()
-    if live() and d.shared["here"] and not d.shared["paired"]:        # a stick forgets its pairing with every start, so the code is the first thing its owner needs
-        QTimer.singleShot(1200, lambda: d.settings("sharing"))
     return app.exec()
 
 

@@ -160,6 +160,8 @@ def _path(name: str) -> List[QPainterPath]:
         p.addEllipse(QPointF(9, 9), 3.2, 3.2), p.arcMoveTo(3, 14, 12, 11, 15), p.arcTo(3, 14, 12, 11, 15, 150), p.addEllipse(QPointF(16.5, 9.5), 2.5, 2.5), p.arcMoveTo(12, 14, 9.5, 10, 20), p.arcTo(12, 14, 9.5, 10, 20, 90)
     elif name == "back":
         m(14.5, 6), line(8.5, 12), line(14.5, 18)
+    elif name == "up":
+        m(6, 14.5), line(12, 8.5), line(18, 14.5)
     elif name == "on":
         m(9.5, 6), line(15.5, 12), line(9.5, 18)
     elif name == "ok":
@@ -433,7 +435,7 @@ class Switch(QAbstractButton):
 
 
 class Gauge(QWidget):
-    """How much of the PC is shared: a bar of ten blocks. It's in the desktop's bar, in its window and in Settings, always the same."""
+    """How much of the PC is shared: a bar of ten blocks. It's on the page in Settings."""
 
     def __init__(self, w: int = 60, h: int = 8):
         super().__init__()

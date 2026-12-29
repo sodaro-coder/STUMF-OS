@@ -288,6 +288,64 @@ class Purpose(unittest.TestCase):
             device.at_start()
             self.assertTrue(device.state()["said"])
 
+    def test_a_guest_from_a_stick_links_itself_and_stays_stopped_where_it_was_stopped(self):
+        from contextlib import contextmanager
+        from stumfos import lend
+        self.live = True
+        stick, pc, full = Path(self.t.name) / "stick", ["1"], [False]
+        stick.mkdir()
+        word, who = "R8EF-CTWC-GCWS", "ab" * 32
+
+        @contextmanager
+        def files(write=False):
+            if write and full[0]:
+                raise Stop("The stick can't be written to")
+            yield stick
+        told = []
+        with mock.patch.object(live, "stick_files", files), mock.patch.object(device, "_number", lambda what: __import__("hashlib").sha256((what + pc[0]).encode()).hexdigest()), \
+                mock.patch.object(lend, "tell", lambda timeout=0, **d: told.append(d) or {"ok": True}), mock.patch.object(lend, "VAR", self.run / "lend"):
+            self.arg = "guest"
+            device.at_start()
+            self.assertFalse((self.run / "link").exists() or (self.run / "stick.json").exists())       # nothing on the stick yet
+            self.assertTrue(device.job(1000, {"stopped": False, "link": word})["ok"])
+            self.assertEqual((stick / device.LINK).read_bytes(), f"STUMF link {word}\r\n".encode())
+            (self.run / "lend").mkdir()
+            (self.run / "lend/paired.json").write_text(json.dumps({"id": who}))
+            device.job(1000, {"linked": True})                               # his STUMF came: the desk of the next PCs opens for him alone
+            self.assertEqual((stick / device.LINK).read_text().split(), ["STUMF", "link", word, who])
+            pc[0] = "2"                                                      # the next PC: nothing typed
+            device.at_start()
+            self.assertEqual((self.run / "link").read_text(), f"STUMF link {word} {who}\n")
+            self.assertEqual((self.run / "link").stat().st_mode & 0o777, 0o600)
+            self.assertTrue(device.job(1000, {"stopped": True})["ok"])       # Stop and remove there
+            (self.run / "link").unlink()
+            device.at_start()
+            self.assertFalse((self.run / "link").exists())
+            device.job(1000, {"mode": "guest"})
+            self.assertEqual(told, [])
+            pc[0] = "1"
+            device.at_start()
+            self.assertTrue((self.run / "link").exists())                    # only on that PC
+            pc[0] = "2"
+            device.job(1000, {"stopped": False})                             # linked again by hand, with another STUMF's word that the stick needn't know
+            (self.run / "lend/paired.json").write_text(json.dumps({"id": "cd" * 32}))
+            device.job(1000, {"linked": True})
+            self.assertIn(who, (stick / device.LINK).read_text())
+            (self.run / "link").unlink()
+            device.at_start()
+            self.assertTrue((self.run / "link").exists())
+            self.arg = ""                                                    # nobody has said yet whose PC it is: nothing is linked until then
+            (self.run / "link").unlink()
+            device.at_start()
+            self.assertFalse((self.run / "link").exists())
+            device.job(1000, {"mode": "guest"})
+            self.assertEqual(told, [{"do": "link", "line": f"STUMF link {word} {who}", "by_hand": False}])
+            device.job(1000, {"mode": "admin"})                              # and a PC that becomes the owner's shares nothing any more
+            self.assertEqual(told[-1], {"do": "leave"})
+            full[0] = True
+            r = device.job(1000, {"stopped": True})
+            self.assertEqual((r["ok"], "may begin again" in r["error"]), (False, True))
+
     def test_the_desktops_programs_ask_the_admin_helper(self):
         with mock.patch.object(device.os, "geteuid", return_value=1000), mock.patch.object(device.os, "access", return_value=False), mock.patch.object(daemon, "ask", side_effect=lambda job, timeout=0, **d: daemon.JOBS[job](1000, d, [])) as a, mock.patch.object(daemon, "audit"):
             self.assertEqual(device.keep(mode="guest")["mode"], "guest")
