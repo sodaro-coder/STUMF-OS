@@ -43,6 +43,7 @@ def now() -> Path:
 # ---- how the PC is ---------------------------------------------------------------------------------------------------------------------------------
 class Eyes:
     """Looks once a second at what takes a moment to ask Windows for. One thread for all of it, because the sound's meter belongs to the thread that opened it."""
+    HEAT = 10                                                     # the temperature only every so many looks
 
     def __init__(self) -> None:
         self.busy, self.heat, self.over = True, None, threading.Event()         # type: ignore[var-annotated]
@@ -59,7 +60,7 @@ class Eyes:
                 on = False
             try:
                 self.busy = bool(on or win.full_screen() or win.another_person())
-                if n % 10 == 0:
+                if n % self.HEAT == 0:
                     heat = heat or win.Heat()
                     self.heat = heat()
             except (OSError, AttributeError):
@@ -235,10 +236,10 @@ class Fetch:
         if self.p is not None and self.p.poll() is not None:
             d = core.load(self.file)
             ok = self.p.returncode == 0
+            if ok:
+                self.came()                                       # before anybody hears that it's over
             self._end()
             self.want, self.why, self.next = self.want and not ok, "" if ok else str(d.get("why") or "The AI couldn't be brought. It's tried again in 10 minutes."), time.monotonic() + AGAIN
-            if ok:
-                self.came()
         if self.want and self.p is None and time.monotonic() >= self.next:
             if win.counted():
                 self.why, self.next = "It waits for a connection that isn't counted.", time.monotonic() + AGAIN
@@ -418,7 +419,7 @@ class Helper:
     def __init__(self) -> None:
         self.log, self.sys, self.next = Log(), Windows(), ""
         self.lend = core.Lend(self.sys, stay=True, graphics=Card(self.sys.cage))
-        self.sys.get.came = self.lend.worker.end                  # it begins anew with what's here now
+        self.sys.get.came = self._came
         self.tray: Any = None
         self.over = threading.Event()
 
@@ -436,6 +437,11 @@ class Helper:
             self.log(f"no icon ({type(e).__name__}), so nothing is shared")      # never where nobody could see it
         self.stop()
         return 0
+
+    def _came(self) -> None:
+        """The AI is here: the program that holds it begins anew, and what it said before doesn't count any more."""
+        self.lend.worker.end()
+        self.lend.ai, self.lend.heard, self.lend.asked_ai = {"state": "none"}, False, -1000.0
 
     def act(self, do: str, how: Any = None) -> Any:
         """What a press in the menu does."""
