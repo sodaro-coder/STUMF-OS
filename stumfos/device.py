@@ -361,14 +361,18 @@ def at_start() -> None:
 def offer(running: bool) -> None:
     """Root: a guest PC with a link line on its stick links itself, unless whoever is at this PC stopped that before. At the start of the PC the line only lies
     ready (stumf-lend.path sees it and lend.prepare() takes it); later the service is told."""
-    s = read_json(RUN / "stick.json", {}) or {}
-    if not s.get("link") or s.get("stopped") or state()["mode"] != "guest":
-        return
-    if running:
+    t = line()
+    if t and running:
         from . import lend
-        lend.tell(do="link", line=s["link"], by_hand=False, timeout=40)
-    else:
-        write_text(RUN / "link", s["link"] + "\n", 0o600)
+        lend.tell(do="link", line=t, by_hand=False, timeout=40)
+    elif t:
+        write_text(RUN / "link", t + "\n", 0o600)
+
+
+def line() -> str:
+    """The stick's link line, for a guest PC where nobody stopped it."""
+    s = read_json(RUN / "stick.json", {}) or {}
+    return str(s.get("link") or "") if not s.get("stopped") and state()["mode"] == "guest" else ""
 
 
 def _change(f: Path, L: List[str]) -> None:

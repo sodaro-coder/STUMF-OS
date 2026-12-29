@@ -369,7 +369,7 @@ impl Dial {
                             ConnectionError::LocallyClosed => {}
                             _ => me.say(id, "the way was closed; the next use opens it again"),
                         },
-                        _ = watch(c.clone(), |t| me.say(id, t)) => {}
+                        _ = async { watch(c.clone(), |t| me.say(id, t)).await; std::future::pending::<()>().await } => {} // why it closed is said above
                     }
                 });
                 w.0.clone()

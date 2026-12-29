@@ -320,7 +320,7 @@ class Purpose(unittest.TestCase):
             self.assertTrue(device.job(1000, {"stopped": True})["ok"])       # Stop and remove there
             (self.run / "link").unlink()
             device.at_start()
-            self.assertFalse((self.run / "link").exists())
+            self.assertFalse((self.run / "link").exists() or device.line())
             device.job(1000, {"mode": "guest"})
             self.assertEqual(told, [])
             pc[0] = "1"
