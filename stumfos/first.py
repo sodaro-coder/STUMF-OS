@@ -14,13 +14,13 @@ import time
 from typing import Any, Callable, Dict, List, Optional
 
 from . import device, kit, power
-from .kit import button, label, later, row
+from .kit import button, column, label, later, row
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetricsF, QLinearGradient, QPainter, QPen, QPixmap, QRadialGradient
 from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-STEP, HOLD, ALONE, LONG = 430, 7, 60, 900       # ms for one line of the reading; seconds the line stays, the question waits, and the code waits
+STEP, HOLD, ALONE, LONG = 430, 7, 60, 900       # ms for one line of the reading; seconds the line stays, the question and the last page wait, and the link word waits
 LIT = {"weak": "#ffc76b", "fine": "#4fdcf7", "strong": "#6ff0b0", "beast": "#ff6fcf"}
 
 
@@ -89,8 +89,6 @@ class First(QWidget):
             return self.whose()
         if self.page == "line" and device.state()["mode"] == "guest":
             return self.lent()
-        if self.page == "code":
-            return self.shared()
         self.end()
 
     def whose(self, why: str = "") -> None:
@@ -111,7 +109,7 @@ class First(QWidget):
         h = QHBoxLayout()
         h.setSpacing(self.px(24))
         for x in (choice("person", "Mine", "Show my STUMF here. I sign in with my phone.", "This PC becomes one more screen of the STUMF I have at home, and helps him with its power.", "Show my STUMF", self.mine, "1"),
-                  choice("people", "Someone else's", "A plain, friendly Linux that shares its power.", "Nothing of mine is put on it. Whoever uses it always sees what is shared, and can stop it.", "Make it a plain Linux", self.guest, "2")):
+                  choice("people", "Someone else's", "A plain, friendly Linux that shares its power.", "Nothing of mine is put on it. Whoever uses it can see what is shared, pause it and stop it.", "Make it a plain Linux", self.guest, "2")):
             h.addWidget(x, 1)
         self.left = label("", "faint")
         self.show_(label("Whose PC is this?", "big"), label("You can change this later.", "dim"), *([label(why, "red")] if why else []), h, row(self.left, None, button("Decide later", self.end)), wide=True)
@@ -125,18 +123,19 @@ class First(QWidget):
         later(lambda: device.guest(again=False), lambda x: self.whose(str(x)) if isinstance(x, Exception) else self.lent(), self)
 
     def lent(self) -> None:
-        later(power.now, lambda d: self.code() if isinstance(d, dict) and d["here"] and not d["paired"] else self.shared(), self)
+        """A PC the stick has linked already is asked nothing."""
+        later(power.now, lambda d: self.word() if isinstance(d, dict) and d["here"] and not power.icon(d) else self.shared(d), self)
 
-    def code(self) -> None:
-        from . import plain_pages as pages
-        self.page = "code"
+    def word(self) -> None:
+        from . import lend_ui, plain_pages as pages
+        self.page = "word"
         self.last, self.limit = time.monotonic(), 0
-        c = pages.Code(True)
-        c.ask()
         on = bool(pages.net_now()["kind"])
-        wifi = [button("Join a Wi-Fi first", self.wifi, "go", "wifi")] if not on else []
-        self.show_(label("Connect it to your STUMF", "big"), label("Type this code into the STUMF that gets this PC's power. This page goes on by itself when the two have met." if on else "This PC isn't on the internet yet, and the two meet over the internet."),
-                   c, *([label("This PC runs from a stick, so it needs a new code after every start.", "dim")] if self.live else []), row(*wifi, None, button("Go on", self.shared, "go" if on else "")), wide=True)
+        w = lend_ui.page(None, lambda: later(power.now, self.shared, self), self.live)
+        self.show_(label("Type the link word", "big"), label("This PC then links itself in the background, and you can go on."), w,
+                   *([] if on else [label("This PC isn't on the internet yet. The word can be typed now; it links itself as soon as it is.", "amber")]),
+                   row(*([] if on else [button("Join a Wi-Fi", self.wifi, "", "wifi")]), None, button("Later", self.end)), wide=True)
+        w.f.setFocus()
 
     def wifi(self) -> None:
         from . import plain_pages as pages
@@ -144,15 +143,56 @@ class First(QWidget):
         w = pages.Wifi()
         s = kit.scroll(w)
         s.setMinimumHeight(self.px(520))
-        self.show_(label("Pick your Wi-Fi", "big"), s, row(None, button("Go on", self.code, "go")), wide=True)
+        self.show_(label("Pick your Wi-Fi", "big"), s, row(None, button("Go on", self.lent, "go")), wide=True)
         w.shown()
 
-    def shared(self) -> None:
-        from . import plain_pages as pages
+    def shared(self, d: Any = None) -> None:
+        """The last page: two sentences, and where the icon is. It says how the linking goes and waits for nobody."""
         self.page = "shared"
         self.last, self.limit = time.monotonic(), 0
-        self.show_(label("What this PC shares", "big"), pages.rules(), label("The switch is always in sight: \u201cSharing\u201d in the bar at the top shows how much is shared right now and who gets it, and pauses it with one press."),
-                   row(None, button("Start using this PC", self.end, "go")), wide=True)
+        self.how, self.how2 = label("", "s"), label("", "dim")
+        pic = QLabel()
+        pic.setPixmap(self.where())
+        self.show_(label("This PC shares its power", "big"), label("All of it while nobody is here, and 30% while somebody is. Nobody sees your files, your screen or what you type."),
+                   row(pic, column(self.how, self.how2, gap=self.px(6)), gap=self.px(26), grow=1), row(None, button("Start using this PC", self.end, "go")), wide=True)
+        self.told(d if isinstance(d, dict) else power.now() if d is None else dict(power.NONE))
+
+    def told(self, d: Any) -> None:
+        if self.page != "shared" or not isinstance(d, dict):
+            return
+        linked = power.icon(d)
+        self.how.setText(f"Linked with {d['who']}." if d["paired"] else f"{d['short']}. {d['text']}" if linked else "Not linked yet: Settings, Sharing power.")
+        self.how2.setText("The arrow at the right of the bar holds its icon: how much right now, Pause, and Stop and remove." if linked else "")
+        self.how2.setVisible(linked)
+
+    def where(self) -> QPixmap:
+        """The end of the bar with the arrow, and the icon under it."""
+        w, h, r = self.px(300), self.px(130), self.devicePixelRatioF()
+        p = QPixmap(round(w * r), round(h * r))
+        p.setDevicePixelRatio(r)
+        p.fill(Qt.GlobalColor.transparent)
+        q = QPainter(p)
+        q.setRenderHint(QPainter.RenderHint.Antialiasing)
+        q.setPen(QPen(QColor("#17394a"), 1))
+        q.setBrush(QColor("#050d14"))
+        q.drawRoundedRect(QRectF(1, 1, w - 2, h * .42), 10, 10)
+        n, y = self.px(26), h * .42 / 2 + 1
+        x = self.px(24)
+        q.setPen(Qt.PenStyle.NoPen)
+        q.setBrush(QColor("#1b4a5e"))
+        q.drawRoundedRect(QRectF(x - n * .3, y - n * .8, n * 1.6, n * 1.6), 8, 8)
+        for k, name in enumerate(("up", "wifi", "sound")):
+            q.drawPixmap(QPointF(x + k * n * 2, y - n / 2), kit.icon(name, "#ffffff" if not k else kit.FAINT, n, r))
+        f = self.face(17)
+        q.setFont(f)
+        q.setPen(QColor(kit.FAINT))
+        q.drawText(QRectF(x + n * 6, 0, w - x - n * 6 - self.px(14), h * .42), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight, time.strftime("%-I:%M %p"))
+        q.setPen(QPen(QColor("#1f4454"), 1))
+        q.setBrush(QColor("#0a1a25"))
+        q.drawRoundedRect(QRectF(x - n * .45, h * .5, n * 1.9, n * 1.9), 10, 10)
+        q.drawPixmap(QPointF(x, h * .5 + n * .45), kit.icon("bolt", kit.AMBER, n, r))
+        q.end()
+        return p
 
     def wait(self, t: str, more: str) -> None:
         self.page = "wait"
@@ -181,16 +221,15 @@ class First(QWidget):
                 self.left.setText(f"This goes on by itself in {max(0, round(ALONE - alone))} seconds." if alone > ALONE - 30 else "")
             if alone > ALONE:
                 self.end()
-        elif self.page in ("code", "wifi", "shared"):
-            if alone > LONG:
-                self.end()
-            elif self.page == "code" and int(alone) % 3 == 0:
-                later(power.now, lambda d: self.shared() if self.page == "code" and isinstance(d, dict) and d["paired"] else None, self)
+        elif self.page in ("word", "wifi") and alone > LONG or self.page == "shared" and alone > ALONE:
+            self.end()
+        elif self.page == "shared" and int(alone) % 3 == 0:
+            later(power.now, self.told, self)
 
     def keyPressEvent(self, e: Any) -> None:
         self.last = time.monotonic()
         if e.key() == Qt.Key.Key_Escape:
-            self.next() if self.page in ("reading", "code") else self.end()
+            self.next() if self.page in ("reading", "word") else self.end()
         elif e.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space) and self.page in ("reading", "line"):
             self.next()
         else:

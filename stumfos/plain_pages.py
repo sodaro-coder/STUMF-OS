@@ -619,69 +619,40 @@ class Updates(Page):
 
 # ---- sharing power ---------------------------------------------------------------------------------------------------------------------------------------
 def rules() -> QFrame:
-    """What is shared, in plain words. The same on the first start and in Settings."""
+    """What is shared, in plain words."""
     def one(pic: str, head: str, t: str, color: str = kit.AMBER) -> QHBoxLayout:
         i = QLabel()
         i.setPixmap(kit.icon(pic, color, 24))
         i.setAlignment(Qt.AlignmentFlag.AlignTop)
         return row(i, column(label(head, "s"), label(t, "dim"), gap=2), gap=16, grow=1)
-    c = card(one("clock", "Nobody at the PC: all of its power", "After 5 minutes without a key or the mouse, and while no film or music plays."),
+    c = card(one("clock", "Nobody at the PC: all of its power", "After 5 minutes without a key or the mouse, and while no film or music plays. The fan can be louder then, and it uses more electricity."),
              one("person", "Somebody at the PC: 30%", "The other 70% is always yours, and your programs come first."),
              one("pause", "Nothing at all", "On battery, when the PC gets too warm, when memory is short, or when you press Pause."),
              one("lock", "Never your things", "Only questions for the AI on this PC come in. Your files, your screen and what you type stay here.", kit.CYAN), gap=16)
     return c
 
 
-class Code(QFrame):
-    """The code that connects this PC to the STUMF that gets its power."""
-
-    def __init__(self, big: bool = False) -> None:
-        super().__init__()
-        self.setObjectName("card")
-        self.code = label("", wrap=False)
-        self.code.setStyleSheet(f'font-family: "JetBrains Mono", "Noto Sans Mono", monospace; font-size: {40 if big else 28}px; font-weight: 600; color: {kit.CYAN}; letter-spacing: 1px;')
-        self.code.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.t = label("", "dim")
-        self.new = button("Make a new code", lambda: self.ask(True), pic="again")
-        kit.fill(QVBoxLayout(self), label("The code for this PC", "s"), self.code, self.t, row(self.new, None), gap=10, margin=20)
-        self.until, self.busy = 0.0, False
-        self.show_({"code": "", "until": 0, "why": "Making a code."})
-        self.timer = kit.every(5000, self.tick, self)
-
-    def ask(self, new: bool = False) -> None:
-        if not self.busy:
-            self.busy = True
-            later(lambda: power.code(new), self.show_, self)
-
-    def show_(self, d: Any) -> None:
-        self.busy = False
-        d = d if isinstance(d, dict) else {"code": "", "until": 0, "why": str(d)}
-        self.until = d["until"]
-        self.code.setText(d["code"])
-        self.code.setAccessibleName("The code: " + " ".join(d["code"]))
-        self.code.setVisible(bool(d["code"]))
-        self.t.setText("In STUMF, open Devices, press Add a PC and type this code." + (f" It works once, until {power.clock(self.until)}." if self.until else " It works once, for half an hour.") if d["code"] else d["why"] or "No code could be made. Is this PC on the internet?")
-        self.new.setText("Make a new code" if d["code"] else "Try again")
-
-    def tick(self) -> None:
-        if self.isVisible() and (not self.code.text() or self.until and time.time() > self.until):
-            self.ask(bool(self.code.text()))
-
-
 class Sharing(Page):
-    TITLE, SUB = "Sharing power", "This PC lends the power it doesn't need. You decide, any time."
+    """Only seen when somebody opens it. The icon behind the arrow in the bar does the same."""
+    TITLE, SUB = "Sharing power", ""
 
     def make(self) -> None:
+        from . import lend_ui
         self.g = Gauge(200, 12)
-        self.head, self.more, self.who = label("", "s"), label("", "dim"), label("", "dim")
-        self.on = button("Turn sharing on again", lambda: self.do(power.resume), "go")
-        self.offs = [button("Pause for an hour", lambda: self.do(lambda: power.pause(1)), pic="pause"), button("Until the next start", lambda: self.do(lambda: power.pause("start"))), button("Until I turn it on", lambda: self.do(lambda: power.pause("always")))]
-        self.code = Code()
-        self.last = button("End it for good", self.end, "red")
-        self.lastly = card(label("Stop sharing for good", "s"), label("The connection is taken apart and the AI's file goes off this PC. Starting again takes a new code from its owner.", "dim"), row(None, self.last))
-        kit.fill(self.v, card(row(self.head, None, self.g), self.more, self.who, row(*self.offs, self.on, None, gap=10)), self.words, self.code, rules(), self.lastly, None, gap=14)
+        self.head, self.more, self.jobs = label("", "s"), label("", "dim"), label("", "dim")
+        self.on = button("Go on", lambda: self.do(power.resume), "go")
+        self.offs = [button("Pause for an hour", lambda: self.do(lambda: power.pause(1)), pic="pause"), button("Pause until the next start", lambda: self.do(lambda: power.pause("start")))]
+        self.other = button("Type another word", lambda: (self.word.show(), self.word.f.setFocus()))
+        self.word = lend_ui.page(self, self.shown)
+        self.wordh = label("Link it with a STUMF", "s")
+        self.last = button("Stop and remove", self.end, "red")
+        self.lastly = card(label("Stop and remove", "s"), label("The connection and the AI's file go off this PC, and it never begins again here by itself, only when somebody types the link word.", "dim"), row(None, self.last))
+        kit.fill(self.v, card(row(self.head, None, self.g), self.more, self.jobs, row(*self.offs, self.on, self.other, None, gap=10)), self.words, self.wordh, self.word, rules(), self.lastly, None, gap=14)
         self.v.setContentsMargins(2, 0, 14, 10)
+        for w in (self.word, self.wordh, self.lastly):
+            w.hide()
         self.t = kit.every(4000, lambda: self.isVisible() and self.shown(), self)
+        self.was = ""
 
     def shown(self) -> None:
         later(power.now, self.got, self)
@@ -689,33 +660,35 @@ class Sharing(Page):
     def got(self, d: Any) -> None:
         if isinstance(d, Exception):
             return self.say(d)
-        paused = d["why"] == "paused"
-        self.head.setText(power.short(d))
-        self.more.setText(power.words(d))
+        paused, n = d["why"] == "paused", int((d["done"] or {}).get("jobs") or 0)
+        self.head.setText(d["short"])
+        self.more.setText(d["text"])
         self.g.show_(d["percent"], paused)
-        self.g.setVisible(d["here"])
-        self.who.setText((f"Who gets it: {d['who'] or 'the owner of this code'}." + (f" {d['jobs']} job{'s' if d['jobs'] != 1 else ''} done so far." if d["jobs"] else "")) if d["paired"] else "")
-        self.who.setVisible(d["paired"])
-        self.lastly.setVisible(d["paired"])
+        self.g.setVisible(d["paired"])
+        self.jobs.setText(f"{n} job{'s' if n != 1 else ''} done so far.")
+        self.jobs.setVisible(bool(n and d["paired"]))
         for b in self.offs:
             b.setVisible(d["paired"] and not paused)
         self.on.setVisible(paused)
-        if self.code.isHidden() == (not d["paired"]):
-            self.code.setVisible(not d["paired"])
-        if not d["paired"] and not self.code.code.text():
-            self.code.ask()
+        self.other.setVisible(d["waiting"])
+        self.lastly.setVisible(d["paired"] or d["waiting"])
+        how = "linked" if d["paired"] else "waiting" if d["waiting"] else "no"
+        if how != self.was:                              # a word that is being typed stays while nothing changes
+            self.was = how
+            self.word.setVisible(how == "no" and d["here"])
+            self.wordh.setVisible(how == "no" and d["here"])
 
     def end(self) -> None:
         """Two presses, because it can't be taken back here."""
-        if self.last.text() == "End it for good":
-            self.last.setText("Really end it?")
-            QTimer.singleShot(6000, self, lambda: self.last.setText("End it for good"))
+        if self.last.text() == "Stop and remove":
+            self.last.setText("Yes, stop and remove")
+            QTimer.singleShot(6000, self, lambda: self.last.setText("Stop and remove"))
             return
-        self.last.setText("End it for good")
+        self.last.setText("Stop and remove")
         self.do(power.stop)
 
     def do(self, f: Callable[[], str]) -> None:
-        later(f, lambda t: (self.say(t, "good"), self.shown()), self)
+        later(f, lambda t: (self.say(t, "amber"), self.shown()), self)
 
 
 # ---- this PC ---------------------------------------------------------------------------------------------------------------------------------------------

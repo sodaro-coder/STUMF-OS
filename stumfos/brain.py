@@ -18,6 +18,7 @@ import hashlib
 import http.client
 import json
 import os
+import pwd
 import re
 import shutil
 import secrets
@@ -223,13 +224,26 @@ def folder() -> Path:
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "stumf-brain"
 
 
+def other() -> Optional[Path]:
+    """Somebody else's PC gets its AI once: the lent power (lend.py) brings it, and whoever is at the PC reads the same files here. None when there are none."""
+    if os.environ.get("STUMF_BRAIN_OPEN"):
+        return None                                              # this is the lent power itself
+    from . import lend
+    try:
+        p = lend.models(pwd.getpwnam("stumf-lend").pw_uid)
+        return p if p != folder() and (p / "brain.json").is_file() else None
+    except (KeyError, OSError):
+        return None
+
+
 def _make(p: Path) -> None:
     if not p.exists():
         p.parent.mkdir(parents=True, exist_ok=True)
         if not str(p).startswith("/dev/shm"):                                    # its own part of the drive, so the hourly undo points don't hold on to old models
             run("btrfs", "subvolume", "create", p, timeout=20)
-        p.mkdir(exist_ok=True, mode=0o700)
-        p.chmod(0o700)
+        mode = 0o755 if os.environ.get("STUMF_BRAIN_OPEN") else 0o700
+        p.mkdir(exist_ok=True, mode=mode)
+        p.chmod(mode)
 
 
 def _write(f: Path, d: Any) -> None:
@@ -247,7 +261,13 @@ def _write(f: Path, d: Any) -> None:
 def kept() -> Dict[str, Any]:
     """{sig, chosen, small, slow:[ids], measured:{id: {tok_s, read_s, where, at}}, off, no_card}: what was chosen and measured on this PC."""
     d = read_json(folder() / "brain.json", {})
-    return d if isinstance(d, dict) else {}
+    d = d if isinstance(d, dict) else {}
+    if not d.get("off") and not any(_whole(folder(), m) for m in CATALOG if m["id"] == d.get("chosen")):
+        o = other()
+        x = read_json(o / "brain.json", {}) if o else {}
+        if isinstance(x, dict) and any(_whole(o, m) for m in CATALOG if m["id"] == x.get("chosen")):      # type: ignore[arg-type]
+            return x
+    return d
 
 
 def _keep(k: Dict[str, Any]) -> None:
@@ -255,16 +275,39 @@ def _keep(k: Dict[str, Any]) -> None:
     _write(folder() / "brain.json", k)
 
 
-def files(m: Dict[str, Any]) -> List[Path]:
+def own(m: Dict[str, Any]) -> List[Path]:
     return [folder() / p["file"] for p in m["parts"]]
 
 
-def have(m: Dict[str, Any]) -> bool:
+def files(m: Dict[str, Any]) -> List[Path]:
+    """Where a model is: here, or with the lent power."""
+    o = None if _whole(folder(), m) else other()
+    return [o / p["file"] for p in m["parts"]] if o and _whole(o, m) else own(m)
+
+
+def _whole(at: Path, m: Dict[str, Any]) -> bool:
     """Whole files only: a name without .part is given after the sum was right."""
     try:
-        return all(f.stat().st_size == p["bytes"] for f, p in zip(files(m), m["parts"]))
+        return all((at / p["file"]).stat().st_size == p["bytes"] for p in m["parts"])
     except OSError:
         return False
+
+
+def have(m: Dict[str, Any]) -> bool:
+    if _whole(folder(), m):
+        return True
+    o = other()
+    return bool(o and _whole(o, m))
+
+
+def _shares() -> Dict[str, Any]:
+    """How the lent power stands with its AI, while it brings the files or is about to. {} otherwise, also while it's paused."""
+    if os.environ.get("STUMF_BRAIN_OPEN"):
+        return {}
+    from . import lend
+    s = lend.state()
+    a = dict(s.get("ai") or {"state": "none"})
+    return a if s.get("paired") and (a.get("state") == "getting" or a.get("state") == "none" and s.get("percent")) else {}
 
 
 def here() -> List[Dict[str, Any]]:
@@ -523,6 +566,8 @@ def _ready(progress: Optional[Callable[[str, float], Any]] = None, d: Optional[D
     when somebody else uses the PC (only on a guest's PC). Returns state()."""
     if _mode() == "home":
         raise Stop("Your STUMF lives on this PC and keeps using the AIs on the internet, so it gets none of its own.")
+    if _shares():
+        raise Stop("The AI is on its way already: sharing power brings it, and it answers here too then.")
     d, k, measure_ = d or look(), kept(), measure_ or measure
     if k.get("sig") != sig(d):
         k = {"sig": sig(d), "measured": {}, "slow": []}
@@ -580,7 +625,7 @@ def _ready(progress: Optional[Callable[[str, float], Any]] = None, d: Optional[D
     _keep(k)
     for x in here():
         if x["id"] not in (k["chosen"], k.get("small")):
-            for f in files(x):
+            for f in own(x):
                 f.unlink(missing_ok=True)
     for f in folder().glob("*.part"):
         f.unlink()
@@ -603,6 +648,13 @@ def auto() -> str:
         return "nothing to do: nobody said yet whose PC this is" if mode in ("", "?") else "nothing to do: STUMF lives here"
     if k.get("off"):
         return "somebody took the AI off this PC, so it stays off"
+    if mode == "guest":                                          # by itself it comes once, with the lent power; without that only when somebody asks for it (chat.py)
+        o = other()
+        for m in CATALOG:
+            if o and _whole(o, m) and _whole(folder(), m) and not running():
+                for f in own(m):
+                    f.unlink(missing_ok=True)
+        return "nothing to do: on somebody else's PC it comes with the lent power, or when somebody asks for it"
     d = look()
     if k.get("sig") == sig(d) and k.get("chosen") in [m["id"] for m in here()] and k["chosen"] in k.get("measured", {}):
         return "it's here"
@@ -617,7 +669,7 @@ def remove() -> None:
     """Takes the AI off this PC; it stays off until somebody presses the button again."""
     stop()
     for m in CATALOG:
-        for f in files(m):
+        for f in own(m):
             f.unlink(missing_ok=True)
             f.with_name(f.name + ".part").unlink(missing_ok=True)
     _keep({"off": True})
@@ -677,7 +729,8 @@ def _said(d: Any, code: int) -> str:
     t = str(e.get("message") if isinstance(e, dict) else d)[:200]
     if "shutting down" in t:
         raise ConnectionResetError(t)
-    return "That's more text than the AI on this PC can hold at once." if "context" in t else f"The AI on this PC answered with an error ({code}: {t})."
+    # its own words may repeat a piece of the question, and this sentence goes to the PC that asked, or into a log: only the number
+    return "That's more text than the AI on this PC can hold at once." if "context" in t else f"The AI on this PC answered with an error ({code})."
 
 
 def _awake() -> bool:
@@ -1015,6 +1068,9 @@ def state() -> Dict[str, Any]:
         return {**out, "state": "running" if on else "ready", "percent": 100, "why": "" if on else w.get("why", ""), **({"now": now["name"], "where": p.get("where"), "ctx": p.get("ctx")} if now else {})}
     if k.get("off"):
         return {**out, "why": "It was taken off this PC."}
+    x = _shares()
+    if x.get("state") == "getting":
+        return {**out, "id": str(x.get("id") or ""), "name": str(x.get("name") or ""), "state": "getting", "percent": x.get("percent", 0)}
     if _mode() == "home":
         return {**out, "why": "Your STUMF lives on this PC and keeps using the AIs on the internet."}
     d = look()

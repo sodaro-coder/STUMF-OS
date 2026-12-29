@@ -41,9 +41,11 @@ The other two lines of that menu say at once whose PC it is: **This PC is mine**
 With **Try STUMF OS** the PC asks, the first time.
 
 ## Somebody else's PC
-It gets a plain Linux desktop: a browser, files, settings, and apps from Flathub. Nothing of yours is put on it, not even STUMF's zip when that is on the stick. It shows a code. On your own STUMF open **Devices**, **Add a PC**, and type it: from then on that PC helps with all of its power while nobody uses it, and with 30% while somebody does.
-**Sharing** in the bar at the top always shows how much is shared and who gets it. One press pauses it.
-From a stick this is for one evening: the next start needs a new code. To make it last, put STUMF OS on the PC (**Apps**, **Install STUMF OS**).
+It gets a plain Linux desktop: a browser, files, settings, and apps from Flathub. Nothing of yours is put on it, not even STUMF's zip when that is on the stick. The first time it asks for the link word: your own STUMF shows it under **Devices**, **Add a PC**. Within 5 minutes the PC is linked, and from then on it helps with all of its power while nobody uses it, and with 30% while somebody does.
+Leave **Remember on this stick** on, and every other PC you start from the stick as somebody else's links itself with nothing typed, at every start. It's one line in `STUMF-OS-link.txt` on the stick; delete that file to end it.
+One small icon says so, behind the arrow (**^**) in the bar at the top. Press it to see how much is shared and with whom, to pause it, or for **Stop and remove**: then it never begins again on that PC until somebody types the word there.
+Tell the PC's owner about it: while it helps, the fan can be louder and it uses more electricity.
+A stick holds this PC's AI in memory, so it comes anew at each start. Put STUMF OS on the PC (**Apps**, **Install STUMF OS**) to keep it.
 
 ## Save a copy of STUMF from a PC that has him
 On that PC, started from the stick: **Apps**, **Save a copy of STUMF**. Pick a passphrase and write it down. Everything of STUMF is copied from the PC's own drive onto the stick, locked, and read back; the PC isn't changed.

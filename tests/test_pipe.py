@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 B = os.environ.get("STUMF_PIPE", "")
@@ -131,6 +132,75 @@ class Pipe(unittest.TestCase):
             time.sleep(.3)
         self.assertLess(time.time(), end)
 
+    def many(self, key="b", *more):
+        """One dial for every PC: a connection says first which one it wants."""
+        p = self.start(key, "dial", *more, "--key", self.d / key, "--at", "127.0.0.1:0")
+        for _ in range(100):
+            if self.said(key):
+                break
+            time.sleep(.05)
+        return p, int(self.said(key)[0].rpartition(":")[2])
+
+    def ask_one(self, port, id, b=b"hello"):
+        try:
+            with socket.create_connection(("127.0.0.1", port), 60) as s:
+                s.sendall(id.encode() + b"\n" + f"POST / HTTP/1.1\r\nHost: x\r\nConnection: close\r\nContent-Length: {len(b)}\r\n\r\n".encode() + b)
+                t = b""
+                while x := s.recv(65536):
+                    t += x
+            return t.endswith(b[::-1]) and bool(t)
+        except OSError:
+            return False
+
+    def test_one_dial_for_many(self):
+        self.listen("--allow", self.id["b"])
+        self.start("listen2", "listen", "--key", self.d / "c", "--to", f"127.0.0.1:{self.s.server_port}", "--allow", self.id["b"])
+        _, port = self.many()
+        R = []
+        away = "ab" * 32                                                     # one that isn't there holds up nobody
+        T = [threading.Thread(target=lambda i=i, n=n: R.append((i == away) != self.ask_one(port, i, os.urandom(1000 * n + 1)))) for n in range(8) for i in (self.id["a"], self.id["c"], away)]
+        t = time.time()
+        [x.start() for x in T]
+        [x.join() for x in T if x is not T[2]]
+        self.assertEqual((all(R), len(R) >= 23, time.time() - t < 40), (True, True, True))
+        for bad in (b"", b"x" * 65, b"GET / HTTP/1.1\r\nHost: x\r\n\r\n" + b" " * 60, self.id["a"].encode() + b" "):
+            with socket.create_connection(("127.0.0.1", port), 10) as s:
+                s.sendall(bad)
+                s.shutdown(socket.SHUT_WR)
+                try:
+                    self.assertEqual(s.recv(10), b"")
+                except ConnectionResetError:                                 # nothing came either way
+                    pass
+        self.assertTrue(self.ask_one(port, self.id["a"]))
+        time.sleep(2.5)
+        self.assertIn(self.id["c"] + ": connected directly", self.said("b"))
+
+    @unittest.skipUnless(os.environ.get("STUMF_RELAY"), "STUMF_RELAY (iroh-relay with its server) isn't set")
+    def test_through_a_relay_alone(self):
+        """With a relay on this computer: --relay-only uses no address of either side, two PCs may sit at one desk, and when one goes the other one is found."""
+        r = subprocess.Popen([os.environ["STUMF_RELAY"], "--dev"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.addCleanup(lambda: (r.kill(), r.wait()))
+        time.sleep(1.5)
+        with unittest.mock.patch.dict(os.environ, {"STUMF_PIPE_TEST_RELAY": "http://127.0.0.1:3340"}):
+            L = []
+            for n in ("one", "two"):
+                L.append(self.start(n, "listen", "--relay-only", "--key", self.d / "a", "--to", f"127.0.0.1:{self.s.server_port}"))
+                time.sleep(1.5)
+            self.assertNotRegex((self.d / "look" / self.id["a"]).read_text(), r"(?m)^\d+\.\d+\.\d+\.\d+:")
+            _, port = self.many("b", "--relay-only")
+            self.assertTrue(self.ask_one(port, self.id["a"], os.urandom(200_000)))
+            time.sleep(2.5)
+            self.assertIn(self.id["a"] + ": connected through a relay", self.said("b"))
+            self.assertFalse([x for x in self.said("b") if "directly" in x])
+            for p in L:                                                      # whichever of the two it was
+                p.send_signal(signal.SIGTERM)
+                p.wait(8)
+                if p is L[0]:
+                    end = time.time() + 40
+                    while not self.ask_one(port, self.id["a"]) and time.time() < end:
+                        time.sleep(.3)
+                    self.assertLess(time.time(), end)
+
     def test_it_ends_with_its_starter(self):
         p, _ = self.dial()
         p.stdin.close()
@@ -138,7 +208,7 @@ class Pipe(unittest.TestCase):
 
     def test_only_this_pc_and_only_a_key_of_ones_own(self):
         for a in (("listen", "--key", self.d / "a", "--to", "192.168.1.1:80"), ("listen", "--key", self.d / "a", "--to", "127.0.0.2:80"), ("listen", "--key", self.d / "a", "--to", "127.0.0.1:0"),
-                  ("dial", "--key", self.d / "a", "--id", self.id["b"], "--at", "0.0.0.0:4000"), ("dial", "--key", self.d / "a", "--id", "zz", "--at", "127.0.0.1:0"), ("listen", "--key", self.d / "a"), ("id",), ("id", "--key", self.d / "none"), ()):
+                  ("dial", "--key", self.d / "a", "--id", self.id["b"], "--at", "0.0.0.0:4000"), ("dial", "--key", self.d / "a", "--id", "zz", "--at", "127.0.0.1:0"), ("dial", "--relay-only", "--key", self.d / "a"), ("listen", "--key", self.d / "a"), ("id",), ("id", "--key", self.d / "none"), ()):
             r = self.run_(*a)
             self.assertEqual((r.returncode, r.stdout, r.stderr.count("\n")), (2, "", 1), a)
         (self.d / "a").chmod(0o644)

@@ -18,9 +18,21 @@ WEAK = {**PC, "cpu": "Intel Atom x5-Z8350", "cores": 4, "threads": 4, "ghz": 1.0
 STRONG = {**PC, "cpu": "AMD Ryzen 7 5800X", "cores": 8, "threads": 16, "ghz": 4.85, "flags": ["avx", "avx2"], "ram_mb": 31900, "gpus": [{"name": "GeForce RTX 3070", "maker": "NVIDIA", "vram_mb": 8192, "driver": "nouveau", "shared": False}]}
 BEAST = {**PC, "cpu": "AMD Ryzen Threadripper PRO 7995WX", "cores": 96, "threads": 192, "ghz": 5.1, "flags": ["avx", "avx2", "avx512"], "ram_mb": 515000, "disk_free_mb": 7400000,
          "gpus": [{"name": "GeForce RTX 4090", "maker": "NVIDIA", "vram_mb": 24564, "driver": "nouveau", "shared": False}, {"name": "GeForce RTX 4090", "maker": "NVIDIA", "vram_mb": 24564, "driver": "nouveau", "shared": False}]}
-PAIRED = {"here": True, "paired": True, "who": "Sam's STUMF", "percent": 30, "why": "in use", "until": 0, "pause": "", "jobs": 12, "secs": 340, "ai": ""}
-NOBODY = {**PAIRED, "paired": False, "who": "", "percent": 0, "why": "off", "jobs": 0}
-CODE = {"code": "7KQ2-M9XD-4TVB", "until": 0, "why": ""}
+WORD = "7KQ2-M9XD-4TVB"
+
+
+def shares(**kw):
+    """What lend.state() says, in its own words."""
+    from stumfos import lend_core
+    d = {"here": True, "on": True, "paired": True, "waiting": False, "who": "Sam", "percent": 30, "why": "in use", "until": 0, "pause": "", "said": "", "pipe": "ready", "waited": 0, "stopped": False, "done": {"jobs": 12, "secs": 340}, **kw}
+    return {**d, "short": lend_core.short(d), "text": lend_core.sentence(d)}
+
+
+PAIRED = shares()
+PAUSED = shares(percent=0, why="paused", pause="hours", until=time.time() + 3600)
+NOBODY = shares(paired=False, who="", percent=0, why="off", done={"jobs": 0, "secs": 0}, pipe="")
+WAITING = {**NOBODY, "waiting": True}
+WAITING = shares(**{k: WAITING[k] for k in ("paired", "waiting", "who", "percent", "why", "done")})
 NETS = {"on": True, "now": "Harbor Cafe", "cable": False, "internet": True, "saved": {"Harbor Cafe", "Home 5G"},
         "list": [{"name": "Harbor Cafe", "signal": 82, "locked": True}, {"name": "Home 5G", "signal": 61, "locked": True}, {"name": "Printer-Setup", "signal": 40, "locked": False}, {"name": "A very long network name with everything in it 2.4", "signal": 22, "locked": True}]}
 OUTS = [{"id": "eDP-1", "name": "Built-in screen", "on": True, "mode": "1920x1080", "sizes": ["1920x1080", "1600x900", "1280x720"], "scale": 1.0, "turn": "normal"}]
@@ -41,7 +53,7 @@ WINDOWS = [{"id": 1, "title": "Weather for the weekend - Chromium", "app": "chro
 def made_up(paired=PAIRED, hardware=PC, home=None):
     """Every answer a page asks the system for, made up. Use as `with made_up():`."""
     from contextlib import ExitStack
-    from stumfos import apps, daemon, device, kit, live, pcsound, plain, plain_pages, power, store
+    from stumfos import apps, daemon, device, kit, lend_ui, live, pcsound, plain, plain_pages, power, store
     x = ExitStack()
     d = home or x.enter_context(tempfile.TemporaryDirectory())
     x.enter_context(mock.patch.dict(os.environ, {"HOME": str(d), "XDG_RUNTIME_DIR": str(d), "XDG_CONFIG_HOME": "", "XDG_DATA_HOME": ""}))
@@ -49,9 +61,9 @@ def made_up(paired=PAIRED, hardware=PC, home=None):
         x.enter_context(mock.patch.object(device, n, Path(d)))
     x.enter_context(mock.patch.object(device, "note"))
     now = lambda work, then, on=None: then(_try(work))          # noqa: E731
-    for m in (kit, plain, plain_pages, store):
+    for m in (kit, lend_ui, plain, plain_pages, store):
         x.enter_context(mock.patch.object(m, "later", now))
-    for o, n, v in ((power, "now", lambda: dict(paired)), (power, "code", lambda again=False: dict(CODE)), (power, "pause", lambda how: "Paused for an hour."), (power, "resume", lambda: "Sharing is on again."),
+    for o, n, v in ((power, "now", lambda: dict(paired)), (power, "link", lambda line, stick=False: {"ok": True, "said": ""}), (power, "pause", lambda how=1: ""), (power, "resume", lambda: ""), (power, "stop", lambda: ""),
                     (device, "read", lambda *_a: hardware), (plain_pages, "_nets", lambda: NETS), (plain_pages, "outputs", lambda: OUTS), (plain_pages, "light", lambda: 70), (plain_pages, "level", lambda kind="speaker": {"volume": 55, "muted": False}),
                     (plain_pages, "set_level", lambda *_a: None), (plain_pages, "net_now", lambda *_a: {"kind": "wifi", "bars": 3, "wifi": True}), (plain, "charge", lambda *_a: {"percent": 84, "plugged": False, "words": "84%, running on the battery"}),
                     (pcsound, "sockets", lambda _sh, kind: SPEAKERS if kind == "speaker" else MICS), (apps, "listing", lambda hidden=False: APPS), (store, "installed", lambda: ["org.videolan.VLC"]), (live, "network_zone", lambda: "Europe/Lisbon"),
@@ -73,7 +85,7 @@ def main(out):
     from PySide6.QtCore import QPoint, QSize
     from PySide6.QtGui import QFont, QGuiApplication, QImage, QPainter
     from PySide6.QtWidgets import QApplication
-    from stumfos import first, kit, plain, plain_pages, store
+    from stumfos import first, kit, lend_ui, plain, plain_pages, store
     a = QApplication.instance() or QApplication([])
     kit.fonts()
     a.setFont(QFont("Inter"))
@@ -113,9 +125,17 @@ def main(out):
                 d.apps.q.setText("zebra")
                 save(size, "apps-none", *back, (d.apps, QPoint(8, 56)))
                 d.apps.shut()
-                for k in ("share", "quick", "clock", "power"):
+                for k in ("more", "quick", "clock", "power"):
                     d.right.open(k)
-                    save(size, "bar-" + k, *back, (d.right, QPoint(size.width() - 380, 56)))
+                    save(size, "bar-" + k, *back, (d.right, QPoint(size.width() - d.right.width() - 8, 56)))
+                for n, s in (("sharing", PAIRED), ("paused", PAUSED), ("waiting", WAITING)):
+                    d.shared = s
+                    d.right.open("more")
+                    d.right.menu()
+                    m = a.activePopupWidget()
+                    save(size, "bar-more-" + n, *back, (d.right, QPoint(size.width() - d.right.width() - 8, 56)), (m, QPoint(size.width() - m.width() - 8, 110)))
+                    m.close()
+                d.right.shut()
                 d.note.say(1, "STUMF OS", "Screenshot saved", "It's in Pictures and on the clipboard.", 0, False)
                 save(size, "note", *back, (d.note, QPoint(size.width() - 368, 56)))
             if not only or only in "settings":
@@ -140,12 +160,13 @@ def main(out):
                 L[0].b.setText("Stop")
                 L[0].step(45)
                 save(size, "store", (w, QPoint((size.width() - w.width()) // 2, 80)))
-        with made_up(NOBODY):
-            if not only or only in "settings":
-                s = plain.Settings(size)
-                s.show()
-                s.go("sharing")
-                save(size, "settings-sharing-code", (s, QPoint((size.width() - s.width()) // 2, 80)))
+        for n, x in (("no", NOBODY), ("waiting", WAITING), ("paused", PAUSED)):
+            with made_up(x):
+                if not only or only in "settings":
+                    s = plain.Settings(size)
+                    s.show()
+                    s.go("sharing")
+                    save(size, "settings-sharing-" + n, (s, QPoint((size.width() - s.width()) // 2, 80)))
         if only and only not in "first":
             continue
         for name, pc in (("weak", WEAK), ("fine", PC), ("strong", STRONG), ("beast", BEAST)):
@@ -160,10 +181,21 @@ def main(out):
                 f.jump("line")
                 save(size, f"first-{name}-line", (f, QPoint(0, 0)))
                 if name in ("weak", "fine"):
-                    for p in ("whose", "code", "shared"):
+                    for p in ("whose", "word", "shared"):
                         f.jump(p)
                         settle()
                         save(size, f"first-{name}-{p}", (f, QPoint(0, 0)))
+                    f.jump("word")
+                    w = f.findChildren(lend_ui.Word)[-1]
+                    w.f.setText("7kq2m9x" if name == "weak" else "7kq2m9xd4tvb")
+                    w.f.typed(w.f.text())
+                    settle()
+                    save(size, f"first-{name}-word-typed", (f, QPoint(0, 0)))
+                    for n, x in (("waiting", WAITING), ("linked", PAIRED)):
+                        f.shared(x)
+                        f.told(x)
+                        settle()
+                        save(size, f"first-{name}-{n}", (f, QPoint(0, 0)))
                 f.stop()
 
 

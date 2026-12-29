@@ -42,7 +42,7 @@ AFTER = 1.5                                       # seconds an answer has to get
 HOT, COOL = 82, 70                                # degrees: rests from here on, works again below that
 BODY, TEXT, TOKENS, LONGEST = 200_000, 180_000, 1500, 900      # bytes of a request, letters of all messages, words of an answer, seconds of a job
 PLAIN = {"idle": "Nobody is at this PC, so it shares all of its power.", "in use": "You're using this PC, so it shares 30% of its power. The rest is yours.",
-         "battery": "It rests while this PC runs on its battery.", "hot": "It rests until this PC has cooled down.", "memory": "It rests because this PC needs its memory.", "off": "This PC shares nothing."}
+         "battery": "It rests while this PC runs on its battery.", "hot": "It rests until this PC has cooled down.", "paused": "Nothing is shared until then.", "memory": "It rests because this PC needs its memory.", "off": "This PC shares nothing."}
 RESTS = {"battery": "on its battery", "hot": "too warm", "memory": "memory is needed here"}
 WORD = "A link word has 12 letters and numbers, like R8EF-CTWC-GCWS."
 
@@ -773,6 +773,8 @@ class Lend:
                 self._sit(self.link_)
             elif self.desk and ticks() > self.desk["until"]:
                 self._turn()
+            elif self.link_ and not p and not self.desk:          # whatever went wrong on the way there: who has a word waits at the desk
+                self._sit(self.link_)
         if p:
             now = self.look()
             t = time.monotonic()
@@ -813,13 +815,14 @@ def short(d: Dict[str, Any]) -> str:
 
 
 def sentence(d: Dict[str, Any]) -> str:
+    """What short() leaves open, for the page: read after it."""
     if d["waiting"]:
         if str(d.get("pipe")).startswith("offline"):
             return "This PC isn't on the internet yet. It links itself as soon as it is."
-        return "Your STUMF hasn't come yet. Look whether the link word is still the one it shows, and type it again if not." if d["waited"] > LONGER else "Waiting for your STUMF. This can take up to 5 minutes; you can go on."
+        return "Your STUMF hasn't come yet. Look whether the link word is still the one it shows, and type it again if not." if d["waited"] > LONGER else "This can take up to 5 minutes; you can go on."
     if not d["paired"]:
         return d.get("said") or PLAIN["off"]
-    return short(d) + "." if d["why"] == "paused" else PLAIN[d["why"]]
+    return PLAIN[d["why"]]
 
 
 def check(d: Dict[str, Any]) -> str:

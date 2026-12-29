@@ -1,6 +1,6 @@
 # Never as root and never as a person: an account of its own that can't see a home folder, has no network, and may change nothing but its own two folders.
 [Unit]
-Description=Lends this PC's power, openly: Settings, Sharing shows and pauses it
+Description=Shares this PC's power, openly: the arrow in the bar and Settings show it, pause it and stop it
 Wants=stumf-lend-pipe.path stumf-lend-get.path
 StartLimitIntervalSec=0
 [Service]
@@ -8,6 +8,8 @@ Type=exec
 User=stumf-lend
 SupplementaryGroups=render video
 Slice=stumflend.slice
+# as root, and then it's over: the number of this PC's board and the stick's link line, which the account may not read
+ExecStartPre=+-/usr/bin/stumf-os lend prepare
 ExecStart=/usr/bin/stumf-os lend serve
 Restart=on-failure
 RestartSec=2

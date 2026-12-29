@@ -254,14 +254,15 @@ def end_unit(name: str) -> None:
         pass
 
 
-def models() -> Path:
-    """Where the AI's files are: on the drive, or started from a stick in memory, where brain.py puts them then."""
-    return Path(f"/dev/shm/stumf-brain-{os.getuid()}") if is_live() else VAR / "models"
+def models(uid: Optional[int] = None) -> Path:
+    """Where the AI's files are: on the drive, or started from a stick in memory, where brain.py puts them then. Whoever is at the PC may read them (brain.other),
+    so a PC downloads its AI once."""
+    return Path(f"/dev/shm/stumf-brain-{os.getuid() if uid is None else uid}") if is_live() else VAR / "models"
 
 
 def brain_env() -> Dict[str, str]:
-    """What brain.py reads: its files are ours, and it starts its program as a plain child, because the limits are around all of it already."""
-    return {"STUMF_BRAIN_PLAIN": "1", **({} if is_live() else {"STUMF_BRAIN_DIR": str(VAR / "models")})}
+    """What brain.py reads: its files are ours, open for the PC's own chat window too, and it starts its program as a plain child, because the limits are around all of it already."""
+    return {"STUMF_BRAIN_PLAIN": "1", "STUMF_BRAIN_OPEN": "1", **({} if is_live() else {"STUMF_BRAIN_DIR": str(VAR / "models")})}
 
 
 class Pipe:
@@ -403,6 +404,10 @@ class Lend(core.Lend):
                     return
                 threading.Thread(target=self.talk, args=(c,), daemon=True).start()
         threading.Thread(target=listen, daemon=True).start()
+        f = RUN / "stick"
+        if f.exists():                                            # the link line of the stick this PC was started from
+            print(self.command({"do": "link", "line": f.read_text(), "by_hand": False}).get("error") or "The link word of the stick is used.", flush=True)
+            f.unlink(missing_ok=True)
         self.serve()
 
 
@@ -478,9 +483,23 @@ def state() -> Dict[str, Any]:
     return d if d.get("ok") else dict(OFF)
 
 
-def link(text: Any, by_hand: bool = True) -> Dict[str, Any]:
-    """With the link word, or the whole line. This PC links itself then, in the background. -> state() or {"error"}."""
-    return tell(do="link", line=str(text)[:300], by_hand=by_hand, timeout=40)
+def _stick(**d: Any) -> str:
+    """What the stick this PC was started from has to remember, by the admin helper (device.on_stick). -> "" or what didn't work."""
+    if not is_live():
+        return ""
+    from .daemon import ask
+    r = ask("device", timeout=60, **d)
+    return "" if r.get("ok") else str(r.get("error") or "The stick can't be written to.")
+
+
+def link(text: Any, stick: bool = False) -> Dict[str, Any]:
+    """With the link word, or the whole line, typed by somebody at this PC. It links itself then, in the background. `stick`: the next PCs started from this
+    stick do so too, with nothing typed. -> state(), with "note" when the stick couldn't remember it, or {"error"}."""
+    d = tell(do="link", line=str(text)[:300], timeout=40)
+    if d.get("ok") and is_live():
+        word, them = read_line(str(text)[:300])
+        d["note"] = _stick(stopped=False, **({"link": line(word, them)} if stick else {}))
+    return d
 
 
 def pause(how: Any = 1) -> Dict[str, Any]:
@@ -493,8 +512,12 @@ def resume() -> Dict[str, Any]:
 
 
 def stop() -> Dict[str, Any]:
-    """Stop and remove: the pairing, the keys and the AI's file are gone, and it stays that way on this PC until somebody types the link word here."""
-    return tell(do="stop", timeout=60)
+    """Stop and remove: the pairing, the keys and the AI's file are gone, and it stays that way on this PC until somebody types the link word here. "note" says
+    when a stick couldn't remember that."""
+    d = tell(do="stop", timeout=60)
+    if d.get("ok"):
+        d["note"] = _stick(stopped=True)
+    return d
 
 
 # ---- what else runs --------------------------------------------------------------------------------------------------------------------------------
@@ -525,6 +548,8 @@ def busy() -> bool:
 
 def here(once: bool = False) -> int:
     """In the session of whoever is signed in: tells the service, over a line that stays open, for how long nobody touched the PC. A touch is told within half a second."""
+    if not once:
+        threading.Thread(target=_stick, kwargs={"linked": True}, daemon=True).start()
     quiet = Quiet(Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"))
     while (RUN / "paired").exists():
         try:
@@ -585,6 +610,34 @@ def get(brain: str = "stumfos.brain") -> int:
     return 0
 
 
+def prepare() -> int:
+    """As root, right before stumf-lend.service: what its account may not read itself. The number of this PC's board, of which only a fingerprint ever leaves
+    this PC, and the link line of the stick when it has just been started from one."""
+    import pwd
+
+    from .common import RUN as system
+    from .device import _number
+
+    def word(f: str) -> str:
+        try:
+            return Path("/sys/class/dmi/id", f).read_text(errors="replace")
+        except OSError:
+            return ""
+    own = core.board(word("product_uuid"), word("board_serial")) or (_number("board") if is_live() else "")      # on a stick nothing else could be kept
+    link = ""
+    if (system / "link").exists():
+        link = (system / "link").read_text()
+        (system / "link").unlink()
+    a = pwd.getpwnam("stumf-lend")
+    os.setgroups([])
+    os.setgid(a.pw_gid)
+    os.setuid(a.pw_uid)                                           # from here on it can't do more in that account's folder than the account itself
+    core.save(RUN / "board", own.encode(), True)
+    if link:
+        core.save(RUN / "stick", link.encode(), True)
+    return 0
+
+
 def serve() -> int:
     """stumf-lend.service. Its socket comes from systemd, open to everybody at this PC."""
     os.umask(0o022)
@@ -611,6 +664,8 @@ def main(a: List[str] = ()) -> Any:      # type: ignore[assignment]
         return window()
     if do == "worker":
         return worker(more[0], more[1] if len(more) > 1 else "")
+    if do == "prepare":
+        return prepare()
     if do not in ("state", "link", "pause", "resume", "stop"):
         raise Stop("stumf-os lend state, link WORD, pause [HOURS or start], resume or stop")
     show = "--json" in more
@@ -618,7 +673,9 @@ def main(a: List[str] = ()) -> Any:      # type: ignore[assignment]
     d = state() if do == "state" else link(" ".join(more)) if do == "link" else pause(more[0] if more else 1) if do == "pause" else resume() if do == "resume" else stop()
     if d.get("error"):
         raise Stop(d["error"])
-    print(json.dumps(d, indent=1) if show else "Stopped and removed. This PC shares nothing any more." if do == "stop" else d["text"])
+    print(json.dumps(d, indent=1) if show else "Stopped and removed. This PC shares nothing any more." if do == "stop" else f"{d['short']}. {d['text']}")
+    if d.get("note") and not show:
+        print(d["note"])
     return 0
 
 
