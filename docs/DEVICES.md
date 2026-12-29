@@ -8,9 +8,9 @@ and 30% while somebody is.
 ## Rules that decide the rest
 1. **Nothing of the owner's on a guest PC.** No V3 code, no key, no private text, no address of his PCs. A guest job is only public text (a web page, a
    business's public listing). Whoever owns the PC could read it, so it's treated as if they do.
-2. **The person whose PC it is always sees it.** The bar of the guest desktop always shows "Sharing power" with the share right now (0, 30 or 100%), who gets
-   it and a Pause button (an hour, until the next start, for good). No password, no hiding, no switch for the owner to take it away. It's also on the first
-   start's last page and under Settings.
+2. **The person whose PC it is can always see and stop it, and it's never in the way.** Exactly one sign: a small icon in the arrow menu of the bar (Windows' "hidden icons", the same arrow in the guest desktop). Resting on it
+   says "Sharing 30% with NAME"; a press opens Pause for an hour, Pause until the next start, Go on, Stop and remove. No window, no message, nothing else on the screen, but also nothing disguised: its real name in Task Manager,
+   Startup apps and Installed apps, and in the guest desktop's Settings. Stopped by the person at the PC stays stopped: it never links itself again there.
 3. **The owner's PC at home has no door.** It never listens: it dials the guest. The guest's door opens only for that one key.
 4. A PC with the owner's own STUMF on it (`home.own_stumf()`) runs no local AI by itself: his Beelink overheats. Its first line is said, its AI stays the internet's.
 5. Free, open programs only; every download pinned by size and SHA-256. Python: standard library (PySide6 for windows). Everything works offline up to the point it needs the network.
@@ -103,3 +103,18 @@ Who could want what, and what stops it:
   (`tests/test_lend.py`, `tests/test_pipe.py`). A worker that wanted all 4 processors got 99% of them with nobody there and 30.2% with somebody, by the way that needs no cgroup.
 * Tried by GitHub once "Lent power" has run, not before: the real units, account and cgroup limits (`lab/lend_share.sh`), the way over the internet between two computers with only a code, and with every direct way closed (`lab/lend_net.py`).
 * Not tried yet: a real guest PC. A graphics chip under the limit (only a made-up one), SELinux with these units, sleep and waking up, a laptop's battery. The graphics chip's own memory isn't limited, only its time.
+
+## Second round (2026-12-29, 17:10 New York): linked once, any number, any system
+The owner: a PC is linked once and stays linked, any number of them, without doing it again (only admin mode asks again); it goes on when the PC starts another system (Windows); it's background only, with no more than one icon in the
+arrow menu. He sets up every PC himself and tells its owner.
+* **One link word instead of a code per PC.** It's his STUMF's, 12 signs like the codes, good until he makes a new one, for any number of PCs. `hashlib.scrypt(word, salt=b"stumf-link-1", n=2**15, r=8, p=1, dklen=64)`: bytes 0-31 the key of
+  the *desk*, bytes 32-63 the secret S. This takes the place of the code a guest showed.
+* **The desk.** A guest with the word and no pairing listens with the desk's key; STUMF dials the desk (every 10 s for 10 minutes after "Add a PC", else every 5 minutes), does `/pair` as before (signatures with S, now with `"v": 2`), and looks again at once for the next
+  one. Several PCs may wait: each sits 90 s, steps away a random 5 to 45 s, until it's its turn. Then the guest has its own lasting key and never needs the desk again.
+* **The same PC is the same device.** `/pair`'s answer and `/state` carry `"pc"`: the first 16 hex of `hmac_sha256(S, "pc|" + <SMBIOS product UUID, lower case>)` (without one: the board's serial, else a random one that's kept) and `"system"`: "STUMF OS" or "Windows". STUMF keeps one entry per `pc`, with one
+  pairing per system; whichever is running answers.
+* **The link line**: `STUMF link XXXX-XXXX-XXXX <STUMF's public id, 64 hex>`. With the id, the desk opens for that key only. It's kept in `STUMF-OS-link.txt` on the stick (written when he types the word on a PC started from it and leaves "Remember on this stick" on), so every later
+  guest PC from this stick links itself with nothing typed, at every start. An installed guest keeps its pairing on its drive. Whoever finds the word can only offer a PC as a guest, and guests are never trusted.
+* **Windows**: the same thing as a small background helper, put there with one PowerShell line, no administrator, `%LOCALAPPDATA%\STUMF Power`.
+* **Address**: both sides talk through the public relays only (`--relay-only`), so neither PC learns the other's internet address.
+* A pairing made with a one-time code by an early build isn't a case: none was ever given out.
