@@ -11,7 +11,7 @@ sys.path.append("/usr/lib/stumf-os/qt")                       # the screen toolk
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QTextCursor, QTextDocument, QTextFormat, QTextListFormat
-from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QPlainTextEdit, QProgressBar, QPushButton, QSizePolicy, QTextBrowser, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QPlainTextEdit, QProgressBar, QSizePolicy, QTextBrowser, QVBoxLayout, QWidget
 
 from . import brain
 from .common import Stop
