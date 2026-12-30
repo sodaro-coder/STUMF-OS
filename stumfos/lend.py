@@ -659,7 +659,7 @@ def serve() -> int:
         SOCK.unlink(missing_ok=True)
         door = socket.socket(socket.AF_UNIX)
         door.bind(str(SOCK))
-        os.chmod(SOCK, 0o666)
+        os.chmod(SOCK, 0o666)                                    # nosec B103: everybody at this PC may ask it, as at the one from systemd
         door.listen(16)
     signal.signal(signal.SIGTERM, lambda *_a: sys.exit(0))
     Lend().answer(door)

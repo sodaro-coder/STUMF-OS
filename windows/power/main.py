@@ -81,6 +81,7 @@ class Cage(core.Cage):
         self.known: Tuple[Any, ...] = ()
         self.lock = threading.RLock()
         self.asleep = False
+        self.real = False                                         # Windows' own limit let through 45% instead of 30% once, under full load: so Duty counts what was really used, too
         self.set(core.FULL, win.memory()["total"])
 
     def plan(self) -> Dict[str, Any]:
@@ -96,7 +97,7 @@ class Cage(core.Cage):
             room = max(400, ram_mb * (core.PART if percent <= core.PART else 75) // 100)
             fits = sum(win.held(p) for p in self.pids()) <= room
             if percent:
-                self.real = self.job.rate(percent)
+                self.job.rate(percent)
                 # what a card holds is counted as memory of the program too, so there Windows' limit would hit the wrong thing
                 self.job.limits(0 if self.on_card() else room, win.IDLE if percent >= core.FULL else win.NORMAL)
                 self.tend()
