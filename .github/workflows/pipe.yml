@@ -56,8 +56,9 @@ jobs:
         with: {name: stumf-pipe, path: /tmp/pipe}
       - run: |
           chmod 755 /tmp/pipe/stumf-pipe
-          for f in iptables ip6tables; do sudo $f -I OUTPUT -p udp ! --dport 53 -j DROP; done      # as behind a strict office or school network
-          STUMF_PIPE=/tmp/pipe/stumf-pipe python3 -W ignore lab/lend_net.py both | tee /tmp/out; test "${PIPESTATUS[0]}" = 0
+          for f in iptables ip6tables; do sudo $f -I OUTPUT ! -o lo -p udp ! --dport 53 -j DROP; done      # as behind a strict office or school network
+          STUMF_PIPE=/tmp/pipe/stumf-pipe python3 -W ignore lab/lend_net.py both | tee /tmp/out; ok="${PIPESTATUS[0]}"
+          for f in iptables ip6tables; do sudo $f -D OUTPUT 1; done; test "$ok" = 0
   internet:
     name: Between two computers that know only a word (${{ matrix.side }})
     needs: build
