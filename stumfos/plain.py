@@ -657,7 +657,7 @@ def notes(note: Note) -> Any:
     """The desktop's end of the way every Linux program says something. None when another one has it, or without a session bus."""
     try:
         from PySide6.QtCore import ClassInfo, QObject, Slot
-        from PySide6.QtDBus import QDBusConnection
+        from PySide6.QtDBus import QDBusConnection, QDBusMessage
     except ImportError:
         return None
 
@@ -679,6 +679,14 @@ def notes(note: Note) -> Any:
         @Slot(result="QStringList")
         def GetCapabilities(self) -> List[str]:
             return ["body"]
+
+        @Slot(QDBusMessage)
+        def GetServerInformation(self, m: Any) -> None:
+            """notify-send and others ask this first and say nothing without an answer."""
+            r = m.createReply()
+            r.setArguments(["STUMF OS", "STUMF", "1", "1.2"])
+            m.setDelayedReply(True)
+            QDBusConnection.sessionBus().send(r)
 
     n, bus = Notes(), QDBusConnection.sessionBus()
     ok = bus.registerService("org.freedesktop.Notifications") and bus.registerObject("/org/freedesktop/Notifications", n, QDBusConnection.RegisterOption.ExportAllSlots)
