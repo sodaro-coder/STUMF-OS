@@ -94,13 +94,25 @@ def times():
     return a.value / 1e7, (b.value + c.value) / 1e7
 
 
+def used(pid):
+    """Seconds of processor time this program used so far, asked straight from Windows: a look through PowerShell takes seconds while the PC is busy."""
+    k = ctypes.windll.kernel32
+    k.OpenProcess.restype = ctypes.c_void_p
+    h = k.OpenProcess(0x1000, False, int(pid))
+    t = [ctypes.c_ulonglong() for _ in range(4)]
+    ok = h and k.GetProcessTimes(ctypes.c_void_p(h), *(ctypes.byref(x) for x in t))
+    if h:
+        k.CloseHandle(ctypes.c_void_p(h))
+    return (t[2].value + t[3].value) / 1e7 if ok else 0.0
+
+
 def share_of(seconds=12):
     """Percent of all processors its programs really used, by their own clocks and by the whole PC's."""
-    used = lambda: {p[0]: float(p[2].replace(",", ".") or 0) for p in ours()}         # noqa: E731
-    a, i, t = used(), times(), time.monotonic()
+    pids = [p[0] for p in ours()]
+    a, i, t = [used(p) for p in pids], times(), time.monotonic()
     time.sleep(seconds)
-    b, j, s = used(), times(), time.monotonic() - t
-    return round(100 * sum(v - a.get(p, 0) for p, v in b.items()) / s / CORES, 1), round(100 * (1 - (j[0] - i[0]) / (j[1] - i[1])), 1)
+    b, j, s = [used(p) for p in pids], times(), time.monotonic() - t
+    return round(100 * sum(max(0.0, y - x) for x, y in zip(a, b)) / s / CORES, 1), round(100 * (1 - (j[0] - i[0]) / (j[1] - i[1])), 1)
 
 
 class Somebody(threading.Thread):
@@ -180,7 +192,7 @@ def main():
         r = C.ask(dev, [{"role": "user", "content": "What colour is the sky on a clear day? One word."}], 60)
         check("it answers", r.get("ok") and "blue" in r["text"].lower(), r)
         box = []
-        t = threading.Thread(target=lambda: box.append(C.ask(dev, [{"role": "user", "content": "A boat sails for 900 days. Count them all, one line for each: Day 1, Day 2, Day 3 and so on up to Day 900. Leave none out."}], 1500)))
+        t = threading.Thread(target=lambda: box.append(C.ask(dev, [{"role": "user", "content": "A boat sails for 900 days. Write the number of every day."}], 1500, {"type": "array", "items": {"type": "integer"}, "minItems": 600})))      # a shape it can't end early
         t.start()
         time.sleep(6)
         print("share while the real AI writes, nobody there (it uses the real cores only):", share_of(4), ours(), flush=True)
@@ -191,7 +203,7 @@ def main():
         gone = wait(lambda: not [p for p in ours() if p[1] == "llama-server"], 10, .3)
         check("a pause in the middle ends the AI", gone, f"{time.monotonic() - t0:.1f} s")
         t.join(60)
-        check("and says so to its STUMF", box and not box[0]["ok"], box and box[0].get("why"))
+        check("and says so to its STUMF", box and not box[0]["ok"], box and str(box[0])[:300])
         check("while paused it takes nothing", C.ask(dev, [{"role": "user", "content": "x"}], 5).get("why") == "paused")
         tell("resume")
     log = (HOME / "data/log.txt").read_text(encoding="utf-8")
