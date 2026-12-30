@@ -144,8 +144,13 @@ class Linking(PC):
         self.assertEqual(sorted(x.name for x in (self.d / "var").iterdir()), ["key", "number", "paired.json"])      # the word isn't kept once it has done its work
         r = C.ask(dev, q(say="hello"), 50)
         self.assertEqual((r["ok"], r["text"], r["model"]), (True, "hello share=100", "stand-in"))
+        self.assertTrue(set(r) <= {"ok", "text", "tokens", "secs", "model", "used_s"}, r)
+        with mock.patch.object(self.L.cage, "cpu", side_effect=[2.0, 5.5]):
+            self.assertEqual(C.ask(dev, q(say="hello"), 50)["used_s"], 3.5)
+        with mock.patch.object(self.L.cage, "cpu", return_value=0.0):
+            self.assertNotIn("used_s", C.ask(dev, q(say="hello"), 50), "a system that can't count says nothing")
         g = C.state(dev)
-        self.assertEqual((g["share"], g["done"]["jobs"], g["ai"]["state"]), ({"percent": 100, "why": "idle"}, 1, "ready"))
+        self.assertEqual((g["share"], g["done"]["jobs"], g["ai"]["state"]), ({"percent": 100, "why": "idle"}, 3, "ready"))
         self.assertEqual((g["v"], g["pc"], g["system"]), (2, dev["pc"], "STUMF OS"))
         self.assertNotIn("folder", g["ai"])                                  # only what the contract names goes out
         self.assertTrue(C.bye(dev)["ok"])

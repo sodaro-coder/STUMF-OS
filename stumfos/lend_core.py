@@ -687,12 +687,16 @@ class Lend:
                 return 200, job["out"]
             self.sent_away = ""
             threading.Thread(target=self.duty.run, args=(over,), daemon=True).start()
+            had = self.cage.cpu()
             r = self.worker.call("ask", LONGEST, messages=d["messages"], max_tokens=d["max_tokens"], schema=d.get("schema"), share=percent)
             secs = time.monotonic() - t
             self._ai(r)
             a = r.get("answer")
             if isinstance(a, dict) and isinstance(a.get("text"), str):
                 job["out"] = {"ok": True, "text": a["text"], "tokens": int(a.get("tokens") or 0), "secs": round(secs, 2), "model": str(self.ai.get("id") or "")}
+                now_s = self.cage.cpu()
+                if now_s > had:                                  # a system that can't count says nothing, never "0"
+                    job["out"]["used_s"] = round(now_s - had, 2)
                 self.done = {"jobs": self.done["jobs"] + 1, "secs": round(self.done["secs"] + secs)}
                 if self.pair_:
                     try_save(self.f("done"), self.done)
