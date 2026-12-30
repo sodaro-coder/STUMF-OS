@@ -1,0 +1,57 @@
+{
+ "id": "qwen3.5-2b",
+ "points": 13.478400000000002,
+ "ref": {
+  "tok_s": 37.8,
+  "read_s": 122.0,
+  "where": "processor",
+  "at": 1798591278
+ },
+ "own": {
+  "tok_s": 18.4,
+  "read_s": 63.2,
+  "where": "processor",
+  "at": 1798591311
+ },
+ "smart": 81,
+ "kinds": {
+  "facts": [
+   10,
+   10
+  ],
+  "sums": [
+   9,
+   10
+  ],
+  "orders": [
+   9,
+   10
+  ],
+  "data": [
+   6,
+   7
+  ],
+  "reading": [
+   7,
+   7
+  ],
+  "sorting": [
+   7,
+   8
+  ],
+  "code": [
+   3,
+   4
+  ],
+  "honest": [
+   1,
+   6
+  ]
+ },
+ "wrote": 1592,
+ "quiz_s": 173,
+ "ctx": 8192,
+ "peak_mb": 1330,
+ "own_mb": 1313,
+ "needs_mb": 1600
+}
