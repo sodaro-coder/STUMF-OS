@@ -38,6 +38,11 @@ def read_json(f: Any, default: Any = None) -> Any:
         return default
 
 
+def write_text(f: Any, text: str, mode: int = 0o644) -> None:
+    from .lend_core import save
+    save(Path(f), text.encode(), mode == 0o600)
+
+
 def write_json(f: Any, data: Any, mode: int = 0o644) -> None:
     from .lend_core import save
     save(Path(f), data, mode == 0o600)

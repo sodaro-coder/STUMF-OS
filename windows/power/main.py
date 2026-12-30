@@ -340,7 +340,7 @@ class Windows(core.System):
 
 def brain_env(room: Path) -> Dict[str, str]:
     """Where brain.py finds its things. Its own program is a plain child, because the limits are around all of it already."""
-    return {"STUMF_BRAIN_PLAIN": "1", "STUMF_BRAIN_DIR": str(data() / "models"), "STUMF_BRAIN_SERVER": place.ai_program(), "XDG_RUNTIME_DIR": str(room)}
+    return {"STUMF_BRAIN_PLAIN": "1", "STUMF_BRAIN_OPEN": "1", "STUMF_BRAIN_DIR": str(data() / "models"), "STUMF_BRAIN_SERVER": place.ai_program(), "XDG_RUNTIME_DIR": str(room)}
 
 
 def fit() -> Any:
@@ -348,6 +348,7 @@ def fit() -> Any:
     from stumfos import device
     from . import hardware
     device.read, device.mode = hardware.read, lambda: "guest"
+    os.environ["STUMF_BRAIN_OPEN"] = "1"                          # it's always the lent power's own here, there's no other one on the PC
     from stumfos import brain
     return brain
 

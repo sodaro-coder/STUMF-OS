@@ -18,7 +18,6 @@ import hashlib
 import http.client
 import json
 import os
-import pwd
 import re
 import shutil
 import secrets
@@ -39,8 +38,9 @@ from .smallai import _Socket, program
 
 try:
     import fcntl
+    import pwd
 except ImportError:                       # Windows
-    fcntl = None                          # type: ignore[assignment]
+    fcntl = pwd = None                    # type: ignore[assignment]
 
 UNIT = "stumf-brain"
 GOOD = 8.0                        # words (tokens) a second under which it's too slow to be useful
