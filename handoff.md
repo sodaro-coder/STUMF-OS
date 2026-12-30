@@ -57,7 +57,7 @@ This repository stays public for now (his answer, 2026-12-27 20:08 ET): no keys,
   - Measured on GitHub: the five smaller AIs (`stumfos/brain_marks.py`; 27B and 35B are estimates, they don't fit a free computer). Linking over the internet with only the word, between two computers. On a real Windows: 97% with nobody there,
     30% with somebody, pause, update, start again, remove. A review found nine faults, all repaired (the commit "After the review").
   - ORDER OF RELEASE: 1. `devices` into `main`, image and all stories pass. 2. "Lent power" by hand with `pipe-1.0.0`, "Windows power" by hand with `power-1.0.0`. 3. In V3 `core/guests.py` PIPE = address, size and SHA-256 of `stumf-pipe`, then
-    `tools/release.py pair`, check, publish. 4. `tools/stick.ps1`, `KEEP` and the guides name the new file for new installs after `final.yml`.
+    `tools/release.py pair`, check, publish. 4. `tools/stick.ps1`, `KEEP` and the guides name the new file for new installs after `final.yml`. All of it is done.
   - Not proven anywhere: a real guest PC, a real graphics card under the 30%, sleep, battery, Windows 10.
 - **STUMF Power for Windows; "Windows power" (`.github/workflows/windows.yml`) tries it on a real Windows.**
   - `windows/power` (the helper: `main.py`, `win.py` every call to Windows, `tray.py` the icon, `place.py` its parts, updates and registry), `windows/start` (the small program with its name), `windows/stumfos` (stands in for what only Linux
@@ -69,6 +69,7 @@ This repository stays public for now (his answer, 2026-12-27 20:08 ET): no keys,
   - `home.py`: every device has a name of its own; the laptop that was paired before keeps "STUMF OS laptop". The words "isn't on this laptop" in the door's answer are looked for by V3 (`core/laptopcare.py`): leave them.
   - The lab: `lab/lib.sh` marks the first start as seen, `t_live.sh` looks at it and at the end gives the same PC to somebody else. To see the menu's own entry: `lab/vm.py --start-keys` with `down down ret` and the same script.
   - Pictures of every page: `python3 tests/device_pics.py FOLDER` (needs PySide6).
+- **2026-12-29 22:00 ET, v0.1.0-1af9a483 is the pair 2026-12-30.1 and the file for new installs**, SHA256 59f33b585b61b0470f0354258b16997751716dd79c4d11d1d588a0bd5d07e62a (STUMF-OS-59F3.iso). Image test 52650002872, all four install stories 52656785171, other kinds of PC 52656785166, its exact download from a Ventoy stick over Windows and with a STUMF that can't start in `final.yml` run 52663503547. `tools/stick.ps1`, `docs/LAPTOP.md`, `docs/USB.md` and `KEEP` name it. V3 went out with it (`stable` 0aa348ef).
 - **2026-12-28 03:00 ET, `copy`** (a line for STUMF's Terminal, also from the phone): a fresh locked copy of STUMF's records to the owner's private GitHub release, made when his PC's drive had
   locked itself for writing and the nightly copy (which writes a file first) couldn't run. Only reads; refuses a repository that isn't private; checks what arrived. Tried with a drive forced read-only,
   an unreadable file, a refusal, a public repository and no network.

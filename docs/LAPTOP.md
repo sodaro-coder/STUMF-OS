@@ -11,14 +11,14 @@ You need the charger, the Wi-Fi password, and the stick. The PC your STUMF lives
    ```
    irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/stick.ps1 | iex
    ```
-2. Wait for the green **READY** or **GOOD**. The file on the stick is **STUMF-OS-B79D.iso**.
+2. Wait for the green **READY** or **GOOD**. The file on the stick is **STUMF-OS-59F3.iso**.
 3. An older STUMF zip on the stick gets another name, so the laptop has no second STUMF: it shows the one from your PC at home.
 4. Right-click the stick, **Eject**, and wait until Windows says it can come out.
 
 ## 2. Start from the stick
 1. Plug in the charger and the stick.
 2. Hold **Shift** and press **Restart**. Pick **Use a device**, then the USB stick. (Or on an ASUS: press **Esc** again and again right after switching on.)
-3. In Ventoy: **STUMF-OS-B79D.iso**, **Boot in normal mode**, then **Try STUMF OS**. If that stops with an error, start again and pick **Boot in grub2 mode**.
+3. In Ventoy: **STUMF-OS-59F3.iso**, **Boot in normal mode**, then **Try STUMF OS**. If that stops with an error, start again and pick **Boot in grub2 mode**.
 4. Join your Wi-Fi with the sign at the top right. Check the touchpad, the keyboard and the sound now: nothing has been changed yet.
 
 ## 3. Install it
