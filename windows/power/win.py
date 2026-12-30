@@ -11,7 +11,7 @@ from ctypes import wintypes as W
 from typing import Any, Dict, List, Optional, Tuple
 
 NO_WINDOW = 0x08000000                       # CREATE_NO_WINDOW
-IDLE, BELOW = 0x40, 0x4000                   # priority classes
+IDLE, NORMAL = 0x40, 0x20                   # priority classes
 _dlls: Dict[str, Any] = {}
 
 
@@ -241,11 +241,12 @@ class Job:
         return self._set(9, x)
 
     def rate(self, percent: int) -> bool:
-        """This much of all processors together, and that much for sure: other programs can't push it below. 100 is no limit."""
+        """At most this much of all processors together. 100 is no limit. (Windows can also promise a least share, but then it gave 44% instead of 30% while
+        other programs wanted everything: measured. With the hard limit and the usual priority it gets its 30% then too.)"""
         if percent >= 100:
             return self._set(15, _Rate()) or self._set(15, _Rate(1 | 4, 10000 & 0xffff, 0))
         p = max(1, percent) * 100
-        return self._set(15, _Rate(1 | 0x10, p, p)) or self._set(15, _Rate(1 | 4, p, 0))
+        return self._set(15, _Rate(1 | 4, p, 0))
 
     def pids(self) -> List[int]:
         x = self._get(3, _Pids())

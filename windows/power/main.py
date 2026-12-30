@@ -98,7 +98,7 @@ class Cage(core.Cage):
             if percent:
                 self.real = self.job.rate(percent)
                 # what a card holds is counted as memory of the program too, so there Windows' limit would hit the wrong thing
-                self.job.limits(0 if self.on_card() else room, win.IDLE if percent >= core.FULL else win.BELOW)
+                self.job.limits(0 if self.on_card() else room, win.IDLE if percent >= core.FULL else win.NORMAL)
                 self.tend()
             return fits
 
@@ -560,6 +560,7 @@ def tell(d: Dict[str, Any], seconds: float = 30) -> Dict[str, Any]:
 
 def put(line: str) -> int:
     """Everything after the files are here. 5: it needs the link word."""
+    line = "".join(x for x in line if " " <= x <= "~")                # an older PowerShell sends a mark in front that nobody sees
     has = core.load(data() / "paired.json") or core.load(data() / "link.json")
     if line.strip() and not core.read_line(line)[0]:
         print(core.WORD)
