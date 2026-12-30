@@ -508,6 +508,7 @@ class TheShare(PC):
         dev, n, cage = self.pair(), os.cpu_count(), self.L.cage
         w = subprocess.Popen([sys.executable, "-m", "stumfos.lend", "here"], cwd=HERE.parent, env={**os.environ, "STUMFOS_LEND_RUN": str(lend.RUN), "STUMFOS_LEND_SOCK": str(lend.SOCK), "XDG_RUNTIME_DIR": str(run_dir)})
         self.addCleanup(lambda: (w.terminate(), w.wait()))
+        time.sleep(max(0, 340 - lend.ticks()))                               # nobody can be away for 5 minutes on a computer that started 3 minutes ago (GitHub's)
         end = time.time() + 45
         while (s := lend.state())["percent"] != 100 and time.time() < end:
             time.sleep(.1)
