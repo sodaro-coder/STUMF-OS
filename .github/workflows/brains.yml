@@ -10,7 +10,7 @@ on:
         default: ""
   push:
     branches: [devices]
-    paths: ["lab/brains/**", ".github/workflows/brains.yml"]
+    paths: ["lab/brains/**", "stumfos/brain.py", ".github/workflows/brains.yml"]
 permissions:
   contents: read
 concurrency:

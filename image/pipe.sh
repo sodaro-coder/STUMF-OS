@@ -6,13 +6,18 @@ here="$(cd "$(dirname "$0")/.." && pwd)"; out="${1:?where to put the result}"; t
 want="$(cd "$here" && cat pipe/Cargo.toml pipe/Cargo.lock pipe/src/*.rs image/pipe.sh | sha256sum | cut -c1-64)"
 if [ -x "$out/stumf-pipe" ] && [ "$(cat "$out/made-from" 2>/dev/null)" = "$want" ]; then echo "already built"; exit 0; fi
 if ! command -v musl-gcc >/dev/null; then
-  if command -v dnf >/dev/null; then dnf -y -q install cargo rust gcc musl-gcc musl-libc-static musl-devel rust-std-static-$t findutils binutils python3 >/dev/null; else echo "musl-gcc is missing (musl-tools)"; exit 1; fi
+  if command -v dnf >/dev/null; then dnf -y -q install rustup gcc musl-gcc musl-libc-static musl-devel findutils binutils python3 >/dev/null; else echo "musl-gcc is missing (musl-tools)"; exit 1; fi
 fi
+# Fedora has no musl part for its own Rust, so the exact version comes from Rust's own installer, which checks what it fetches
+rust=1.95.0
 work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$work/t}" CARGO_HOME="${CARGO_HOME:-$work/cargo}" CC_x86_64_unknown_linux_musl=musl-gcc CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc SOURCE_DATE_EPOCH=1
 # no folder of the PC it was built on in it, and only instructions every 64-bit processor has (the parts for encryption look at the processor first)
 export CFLAGS="-ffile-prefix-map=$CARGO_HOME=/c -ffile-prefix-map=$here=/s" CARGO_ENCODED_RUSTFLAGS="$(printf -- '--remap-path-prefix=%s=/c\x1f--remap-path-prefix=%s=/s\x1f-Ctarget-cpu=x86-64' "$CARGO_HOME" "$here")"
 cd "$here/pipe"
+if ! command -v cargo >/dev/null; then
+  export RUSTUP_HOME="$work/rustup"; rustup-init -y -q --no-modify-path --profile minimal --default-toolchain "$rust" --target "$t" >/dev/null; export PATH="$CARGO_HOME/bin:$PATH"
+fi
 cargo build --release --locked --target "$t"            # --locked: exactly the parts, with the fingerprints, that were tried
 mkdir -p "$out"; install -m 0755 "$CARGO_TARGET_DIR/$t/release/stumf-pipe" "$out/stumf-pipe"
 if readelf -d "$out/stumf-pipe" | grep NEEDED; then echo "it needs files of the system"; exit 1; fi

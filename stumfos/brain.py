@@ -59,14 +59,13 @@ def _m(id: str, name: str, repo: str, files: Sequence[Tuple[str, int]], kv_kb: i
             "licence_at": f"https://huggingface.co/{home or repo}", "kv_kb": kv_kb, "card_mb": card_mb, "pinned": bool(k["commit"] and all(k["sha256"]))}
 
 
+# Tested and left out: MiniCPM5 2B (63 of 100, and slower than Qwen3.5 2B with 78) and Nanbeige4.3 3B (80, a third of the speed of Qwen3.5 4B with 86).
 # Smallest first. kv_kb: memory for each token of context. card_mb: for an AI made of many experts, of which only a few work on each word:
 # what must be on the graphics card when the experts stay in the PC's memory.
 CATALOG: List[Dict[str, Any]] = [
     _m("minicpm5-1b", "MiniCPM5 1B", "openbmb/MiniCPM5-1B-GGUF", [("MiniCPM5-1B-Q4_K_M.gguf", 688065920)], 24),
     _m("qwen3.5-2b", "Qwen3.5 2B", "unsloth/Qwen3.5-2B-GGUF", [("Qwen3.5-2B-Q4_K_M.gguf", 1280835840)], 12, home="Qwen/Qwen3.5-2B"),
-    _m("minicpm5-2b", "MiniCPM5 2B", "openbmb/MiniCPM5-2B-GGUF", [("MiniCPM5-2B-Q4_K_M.gguf", 1561318368)], 42),
     _m("qwen3.5-4b", "Qwen3.5 4B", "unsloth/Qwen3.5-4B-GGUF", [("Qwen3.5-4B-Q4_K_M.gguf", 2740937888)], 32, home="Qwen/Qwen3.5-4B"),
-    _m("nanbeige4.3-3b", "Nanbeige4.3 3B", "Nanbeige/Nanbeige4.3-3B-GGUF", [("Nanbeige4.3-3B-Q4_K_M.gguf", 2793675360)], 176),
     _m("qwen3.5-9b", "Qwen3.5 9B", "unsloth/Qwen3.5-9B-GGUF", [("Qwen3.5-9B-Q4_K_M.gguf", 5680522464)], 32, home="Qwen/Qwen3.5-9B"),
     _m("minicpm5-15b", "MiniCPM5 15B", "openbmb/MiniCPM5-15B-A2.5B-GGUF", [("MiniCPM5-15B-A2.5B-Q4_K_M.gguf", 9115883936)], 28, card_mb=1200),
     _m("qwen3.8-27b", "Qwen3.8 27B", "unsloth/Qwen3.8-27B-GGUF", [("Qwen3.8-27B-UD-Q4_K_M.gguf", 16564259744)], 64, home="Qwen/Qwen3.8-27B"),
@@ -792,7 +791,8 @@ def flags(m: Dict[str, Any], p: Dict[str, Any], d: Dict[str, Any], percent: int 
 
 def unit(m: Dict[str, Any], p: Dict[str, Any], d: Dict[str, Any], percent: int) -> List[str]:
     """The box it runs in. The file's pages count too, but the system may take those back; what the AI holds itself may not pass the limit."""
-    limits = {"MemoryMax": f"{(room(m, p['ctx']) if p['where'] != 'card' else 2500) + 900}M", "MemorySwapMax": "0", "CPUWeight": "idle", "IOWeight": "10", "Nice": "19", "OOMPolicy": "stop",
+    # (with a limit close to the file's size the kernel throws pages out and reads them in again without end: measured with the 9 GB one on 16 GB)
+    limits = {"MemoryMax": f"{round((room(m, p['ctx']) if p['where'] != 'card' else 2500) * 1.15) + (900 if (d.get('ram_mb') or 0) < 6000 else 1500)}M", "MemorySwapMax": "0", "CPUWeight": "idle", "IOWeight": "10", "Nice": "19", "OOMPolicy": "stop",
               "OOMScoreAdjust": "900", "NoNewPrivileges": "yes", "RestrictAddressFamilies": "AF_UNIX", "LimitCORE": "0", "TimeoutStopSec": "6", "UMask": "0077", "WorkingDirectory": "/",
               "StandardOutput": "null", **({"CPUQuota": _quota(d, percent)} if percent < 100 else {})}
     return ["systemd-run", "--user", "--quiet", "--collect", f"--unit={UNIT}", "--description=This PC's own AI", *(x for k, v in limits.items() for x in ("-p", f"{k}={v}")),
@@ -1095,7 +1095,8 @@ def _pressure() -> float:
 
 
 def short(total: int, available: int, pressure: float) -> bool:
-    return available < _floor(total) or pressure > 12
+    """Other programs need the memory. The kernel also counts it as pressure when the AI's own file is read in, so that number only matters when little is left."""
+    return available < _floor(total) or pressure > 12 and available < 2 * _floor(total)
 
 
 def serve(mem: Callable[[], Dict[str, int]] = memory, pressure: Callable[[], float] = _pressure, tick: float = .3) -> int:

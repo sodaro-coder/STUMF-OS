@@ -96,11 +96,9 @@ def run(id: str, out: Path) -> None:
     brain.stop()
     log = brain.run("journalctl", "--user", "-u", brain.UNIT, "--no-pager", "-o", "cat").stdout
     parts = re.findall(r"(\S+)\s+(model|KV|RS|compute|output)\s+buffer size\s*=\s*([\d.]+) MiB", log)
-    own = sum(float(x) for _, k, x in parts if k != "model")             # only this start wrote so much down
     say("memory parts:", parts[-12:])
-    kv4 = m["kv_kb"] * (p["ctx"] - brain.CTX) / 1024
     R.update(quiz.marks(right), wrote=wrote, quiz_s=round(time.time() - asked), ctx=p["ctx"], peak_mb=int(u["MemoryPeak"]) >> 20 if u.get("MemoryPeak", "").isdigit() else 0, own_mb=int(held[1]) >> 10 if held else 0,
-             needs_mb=round(((m["bytes"] >> 20) + (own or 400) - kv4 + 150) / 50 + .5) * 50)
+             needs_mb=round(((m["bytes"] >> 20) + m["kv_kb"] * brain.CTX // 1024 + 300) / 50 + .49) * 50)
     say(json.dumps(R))
     (out / f"{id}.json").write_text(json.dumps(R, indent=1))
 

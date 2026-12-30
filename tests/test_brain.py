@@ -38,7 +38,7 @@ class Pick(unittest.TestCase):
         return m["id"] if m else None
 
     def test_made_up_pcs(self):
-        for n, want in {"laptop": {"minicpm5-2b", "qwen3.5-2b"}, "8": {"qwen3.5-4b", "nanbeige4.3-3b", "minicpm5-2b"}, "16": {"minicpm5-15b"}, "n5095": {"minicpm5-15b", "minicpm5-2b", "qwen3.5-2b"},
+        for n, want in {"laptop": {"qwen3.5-2b"}, "8": {"qwen3.5-4b"}, "16": {"minicpm5-15b"}, "n5095": {"minicpm5-15b", "qwen3.5-2b", "minicpm5-1b"},
                         "card8": {"qwen3.5-9b", "minicpm5-15b"}, "card12": {"minicpm5-15b"}, "card16": {"minicpm5-15b"}, "card24": {"qwen3.8-27b", "qwen4-35b"}, "ram64": {"qwen4-35b"}, "work128": {"qwen4-35b"},
                         "card48": {"qwen4-35b", "qwen3.8-27b"}}.items():
             self.assertIn(self.id(PCS[n]), want, n)
@@ -395,7 +395,7 @@ class Ready(Home):
 
 class Box(unittest.TestCase):
     def test_its_limits(self):
-        m, d = B.model("minicpm5-2b"), PCS["laptop"]
+        m, d = B.model("qwen3.5-2b"), PCS["laptop"]
         p = B.place(m, d)
         c = " ".join(B.unit(m, p, d, 30))
         for x in ("--unit=stumf-brain ", "CPUQuota=120%", "CPUWeight=idle", "RestrictAddressFamilies=AF_UNIX", "MemorySwapMax=0", "NoNewPrivileges=yes", "WorkingDirectory=/"):
@@ -414,7 +414,8 @@ class Box(unittest.TestCase):
         self.assertFalse(B.short(3700, 900, 0))
         self.assertTrue(B.short(3700, 280, 0))
         self.assertTrue(B.short(16000, 1000, 0))
-        self.assertTrue(B.short(16000, 9000, 30))
+        self.assertTrue(B.short(16000, 2000, 30))
+        self.assertFalse(B.short(16000, 9000, 90), "its own file being read in is no shortage")
 
     def test_no_thoughts_in_the_answer(self):
         self.assertEqual(B._clean("<think>\nhm\n</think>\n\nYes."), "Yes.")
