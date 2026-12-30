@@ -722,6 +722,32 @@ class Rest(PC):
         self.assertFalse(re.search(r"^from \.(?!common import Stop)|^import (fcntl|pwd|grp|resource)", Path(K.__file__).read_text(), re.M))      # and Windows lend_core.py
 
 
+
+class Slow(unittest.TestCase):
+    def test_one_letter_at_a_time_doesnt_hold_the_other_pc(self):
+        """A PC that answers forever, a letter every tenth of a second: each piece comes in time, the whole never does."""
+        import socket
+        s = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(s.close)
+
+        def drip():
+            c, _ = s.accept()
+            with c:
+                c.recv(4096)
+                try:
+                    c.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100000\r\n\r\n")
+                    while True:
+                        c.sendall(b" ")
+                        time.sleep(.1)
+                except OSError:
+                    pass
+        threading.Thread(target=drip, daemon=True).start()
+        way = mock.Mock(open=lambda: s.getsockname()[1])
+        t = time.monotonic()
+        self.assertEqual(C._talk(way, "x", "GET", "/state", None, "", 1.0), (0, {}))
+        self.assertLess(time.monotonic() - t, 3)
+
+
 if __name__ == "__main__":
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     unittest.main()

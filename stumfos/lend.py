@@ -474,13 +474,24 @@ def tell(timeout: float = 20, **d: Any) -> Dict[str, Any]:
         return {"ok": False, "error": "The part that shares this PC's power isn't answering."}
 
 
+LAST: Dict[str, Any] = {}                 # what it said last to this program
 OFF = {"on": False, "paired": False, "waiting": False, "who": "", "percent": 0, "why": "off", "until": 0, "pause": "", "said": "", "short": "Not sharing", "text": PLAIN["off"]}
 
 
 def state() -> Dict[str, Any]:
     """How it stands: lend_core.Lend.mine(). Asking costs nothing while nothing is shared."""
-    d = tell(do="state", timeout=5) if RUN.is_dir() or (VAR / "paired.json").exists() else {}       # its folder is there for as long as it runs
-    return d if d.get("ok") else dict(OFF)
+    try:
+        mine = RUN.is_dir() or (VAR / "paired.json").exists()         # its folder is there for as long as it runs
+    except OSError:
+        mine = True
+    d = tell(do="state", timeout=5) if mine else {}
+    if d.get("ok"):
+        LAST.clear()
+        LAST.update(d)
+        return d
+    if mine and (LAST.get("paired") or LAST.get("waiting")):          # it's only slow: the icon, with its Pause and Stop, stays for as long as something may be shared
+        return {**LAST, "short": "Sharing: it isn't answering right now", "text": "The part that shares this PC's power isn't answering right now. Stop and remove works all the same."}
+    return dict(OFF)
 
 
 def _stick(**d: Any) -> str:

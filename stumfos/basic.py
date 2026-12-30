@@ -3,11 +3,12 @@ the apps, what went wrong, and one button that takes the last STUMF update back.
 from __future__ import annotations
 
 import sys
+from typing import Any
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication, QGridLayout, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
-from . import apps, daemon, device, v3
+from . import apps, daemon, device, power, v3
 from .common import INSTALL, RUN, read_json, run
 
 CSS = """* { font-family: "Noto Sans"; font-size: 18px; color: #e6f6fb; } QWidget#d { background: #03080c; }
@@ -68,7 +69,13 @@ def main() -> int:
         d = daemon.ask("load", timeout=300)
         why.setText("STUMF is loaded. His desktop opens in a moment." if d.get("ok") else str(d.get("error") or "It didn't work."))
 
+    sure: list = []
+
     def plain() -> None:
+        if not sure:                                          # it signs this PC out of STUMF, so one slip of the finger isn't enough
+            sure.append(1)
+            why.setText("This PC would forget its STUMF and only be a plain Linux that shares its power. Press Someone else's PC once more if you want that.")
+            return
         why.setText("This PC becomes a plain Linux that shares its power\u2026")
         app.processEvents()
         r = run("stumf-os", "device", "guest", timeout=120)         # the desktop starts again with it
@@ -81,6 +88,15 @@ def main() -> int:
         first = (*first, ("Someone else's PC", plain))
     if guest:
         first = (("Try the desktop again", again),)
+        shared = power.now()
+        if power.icon(shared):                                # its own desktop has an icon for this; here it's a line and two buttons
+            share = QLabel(shared["short"] + ".")
+            v.addWidget(share)
+
+            def told(what: Any) -> None:
+                no = what()
+                share.setText(no or power.now()["short"] + ".")
+            first = (*first, ("Pause sharing", lambda: told(lambda: power.pause("start"))), ("Stop sharing and remove it", lambda: told(power.stop)))
     for t, f in (*first, ("Terminal", lambda: run("stumf-os", "open", "terminal")),
                  ("Restart", lambda: run("systemctl", "reboot")), ("Shut down", lambda: run("systemctl", "poweroff"))):
         b = QPushButton(t)

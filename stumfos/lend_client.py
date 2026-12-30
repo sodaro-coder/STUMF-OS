@@ -185,7 +185,16 @@ def _talk(way: Way, there: str, method: str, path: str, body: Any, token: str, t
         c.sock.sendall(there.encode() + b"\n")
         c.request(method, path, json.dumps(body).encode() if body is not None else None, {**({"Content-Type": "application/json"} if body is not None else {}), **({"Authorization": f"Bearer {token}"} if token else {})})
         r = c.getresponse()
-        d = json.loads(r.read(ANSWER) or b"{}")
+        end, got = time.monotonic() + timeout, b""              # the time limit above is for each piece: a PC that sends one letter every few seconds would hold us for good
+        while len(got) < ANSWER:
+            c.sock.settimeout(max(.05, end - time.monotonic())) if c.sock else None
+            piece = r.read1(min(65536, ANSWER - len(got)))
+            if not piece:
+                break
+            got += piece
+            if time.monotonic() > end:
+                return 0, {}
+        d = json.loads(got or b"{}")
         return r.status, d if isinstance(d, dict) else {}
     except (OSError, http.client.HTTPException):
         return 0, {}

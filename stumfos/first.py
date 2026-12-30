@@ -11,6 +11,7 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from . import device, kit, power
@@ -68,6 +69,11 @@ class First(QWidget):
         self.page, self.n, self.fade = "line", len(self.facts), [0.0, 0.0]
         self.limit = time.monotonic() + HOLD
         self.setAccessibleName(device.LINES[self.tier])
+        if os.environ.get("XDG_RUNTIME_DIR"):                 # also when it can't be written down for good: never twice before the next start
+            try:
+                Path(os.environ["XDG_RUNTIME_DIR"], "stumf-first-said").touch()
+            except OSError:
+                pass
         later(lambda: device.keep(said=time.strftime("%Y-%m-%d %H:%M"), tier=self.tier), lambda x: print(x, file=sys.stderr) if isinstance(x, Exception) else None, self)
         self.show_(self.next_button("Go on"))
         self.update()

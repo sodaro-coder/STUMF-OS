@@ -8,7 +8,7 @@ t() { if eval "$2"; then echo "PASS $1"; else echo "FAIL $1"; bad=$((bad+1)); fi
 [ -e /usr/lib/stumf-os/deployment.json ] || {          # not STUMF OS itself: its files for this part, as the image has them
   install -d /usr/lib/stumf-os; cp -r "$here/stumfos" /usr/lib/stumf-os/; install -D -m 0755 "$pipe" /usr/lib/stumf-os/bin/stumf-pipe; install -m 0755 "$o/usr/bin/stumf-os" /usr/bin/stumf-os
   cp "$o"/usr/lib/systemd/system/{stumf-lend*,stumflend.slice} /etc/systemd/system/
-  grep stumf-lend "$o/usr/lib/sysusers.d/stumf-os.conf" >/etc/sysusers.d/stumf-lend.conf; systemd-sysusers; }
+  install -d /etc/sysusers.d; grep stumf-lend "$o/usr/lib/sysusers.d/stumf-os.conf" >/etc/sysusers.d/stumf-lend.conf; systemd-sysusers; }
 mkdir -p /etc/systemd/system/stumf-lend.service.d
 cp "$here/tests/stand_brain.py" /usr/lib/stumf-os/stumfos/brain.py; chmod -R a+rX /usr/lib/stumf-os
 printf '[Service]\nEnvironment=STUMF_LEND_TEST_HAS=1\n' >/etc/systemd/system/stumf-lend.service.d/test.conf

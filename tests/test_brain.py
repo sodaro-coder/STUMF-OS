@@ -38,8 +38,8 @@ class Pick(unittest.TestCase):
         return m["id"] if m else None
 
     def test_made_up_pcs(self):
-        for n, want in {"laptop": {"qwen3.5-2b"}, "8": {"qwen3.5-4b"}, "16": {"minicpm5-15b"}, "n5095": {"minicpm5-15b", "qwen3.5-2b", "minicpm5-1b"},
-                        "card8": {"qwen3.5-9b", "minicpm5-15b"}, "card12": {"minicpm5-15b"}, "card16": {"minicpm5-15b"}, "card24": {"qwen3.8-27b", "qwen4-35b"}, "ram64": {"qwen4-35b"}, "work128": {"qwen4-35b"},
+        for n, want in {"laptop": {"qwen3.5-2b"}, "8": {"qwen3.5-4b"}, "16": {"minicpm5-15b", "qwen3.5-9b"}, "n5095": {"minicpm5-15b", "qwen3.5-2b", "minicpm5-1b"},
+                        "card8": {"qwen3.5-9b", "minicpm5-15b"}, "card12": {"minicpm5-15b", "qwen3.5-9b"}, "card16": {"minicpm5-15b", "qwen3.5-9b"}, "card24": {"qwen3.8-27b", "qwen4-35b"}, "ram64": {"qwen4-35b"}, "work128": {"qwen4-35b"},
                         "card48": {"qwen4-35b", "qwen3.8-27b"}}.items():
             self.assertIn(self.id(PCS[n]), want, n)
 

@@ -208,8 +208,12 @@ def why_none(d: Dict[str, Any], skip: Sequence[str] = ()) -> str:
 
 
 # ---- where things are ------------------------------------------------------------------------------------------------------------------
+def _uid() -> int:
+    return os.getuid() if hasattr(os, "getuid") else 0
+
+
 def run_dir() -> Path:
-    p = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/stumf-{os.getuid()}") / "stumf-brain"
+    p = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/tmp/stumf-{_uid()}") / "stumf-brain"
     p.mkdir(parents=True, exist_ok=True, mode=0o700)
     return p
 
@@ -219,7 +223,7 @@ def folder() -> Path:
     if os.environ.get("STUMF_BRAIN_DIR"):
         return Path(os.environ["STUMF_BRAIN_DIR"])
     if _live():
-        return Path(f"/dev/shm/stumf-brain-{os.getuid()}")
+        return Path(f"/dev/shm/stumf-brain-{_uid()}")
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "stumf-brain"
 
 
