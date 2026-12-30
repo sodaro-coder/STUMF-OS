@@ -52,11 +52,17 @@ This repository stays public for now (his answer, 2026-12-27 20:08 ET): no keys,
 
 ## Where it stands
 
-- **2026-12-30, STUMF Power for Windows, branch `dev-e`: tried on Linux, with a made-up Windows and in Wine. No real Windows has run it yet: that's what "Windows power" (`.github/workflows/windows.yml`) is for.**
+- **2026-12-30, any device (`docs/DEVICES.md` is the design as built), branch `devices`, everything together.**
+  - What it is: the first words by hardware, admin or guest, lent power with one link word, the same in Windows, an AI of its own on every PC. STUMF V3's half is its branch `devices` (page Devices, `core/guests.py`, `core/devices.py`).
+  - Measured on GitHub: the five smaller AIs (`stumfos/brain_marks.py`; 27B and 35B are estimates, they don't fit a free computer). Linking over the internet with only the word, between two computers. On a real Windows: 97% with nobody there,
+    30% with somebody, pause, update, start again, remove. A review found nine faults, all repaired (the commit "After the review").
+  - ORDER OF RELEASE: 1. `devices` into `main`, image and all stories pass. 2. "Lent power" by hand with `pipe-1.0.0`, "Windows power" by hand with `power-1.0.0`. 3. In V3 `core/guests.py` PIPE = address, size and SHA-256 of `stumf-pipe`, then
+    `tools/release.py pair`, check, publish. 4. `tools/stick.ps1`, `KEEP` and the guides name the new file for new installs after `final.yml`.
+  - Not proven anywhere: a real guest PC, a real graphics card under the 30%, sleep, battery, Windows 10.
+- **STUMF Power for Windows; "Windows power" (`.github/workflows/windows.yml`) tries it on a real Windows.**
   - `windows/power` (the helper: `main.py`, `win.py` every call to Windows, `tray.py` the icon, `place.py` its parts, updates and registry), `windows/start` (the small program with its name), `windows/stumfos` (stands in for what only Linux
     has), `tools/power.ps1` (on, again, `-Remove`), `lab/windows_power.py` (the whole way on a real Windows). `windows/build.py` puts it together from `stumfos/` as it is: a new import in `lend_core.py`, `brain.py` or `device.py` has to exist there too, and `tests/test_windows_power.py` says so.
-  - NEXT: the workflow's first run fills in llama.cpp's file (artifact `windows-pins`, its `pins.json` becomes `windows/pins.json`). Publishing waits for that and for "PC AI test", which pins the AIs in `stumfos/brain_marks.py`. Then by hand on `main` with `power-1.0.0`.
-- **2026-12-29, any device (docs/DEVICES.md), part A, branch `dev-a`: unit tests and a window manager without a screen only, no image was built yet.**
+- **The first start, the modes and the guest desktop.**
   - `stumfos/device.py`: the hardware in numbers, its tier and line, and what the PC is for (home, admin, guest) in `/var/lib/stumf-os/device.json` (a stick: `/run/stumf-os/`). The admin helper's job `device` writes it. `stumf-os device`.
   - `stumfos/first.py`, `stumf-first.service`: the first start, once per installation, and once on every PC that already has STUMF OS. The desktop only comes after it in time (`After=`), never depends on it.
   - `stumfos/plain.py` (`plain_pages.py`, `store.py`, `kit.py`, `windows.py`, `power.py`): the desktop of somebody else's PC. `session/desktop` picks it. It answers on the same socket as V3's desktop, so every key works.
