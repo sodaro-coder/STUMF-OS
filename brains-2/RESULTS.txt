@@ -1,0 +1,10 @@
+| AI | smart | facts | sums | orders | data | reading | sorting | code | honest | writes a second | reads a second | against the small one | peak memory | needs |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| MiniCPM5 1B | **51** | 6/10 | 5/10 | 3/10 | 3/7 | 4/7 | 3/8 | 2/4 | 5/6 | 28.0 | 151.1 | 1.00 | 700 MB | 1100 MB |
+| Qwen3.5 2B | **77** | 10/10 | 9/10 | 9/10 | 4/7 | 6/7 | 7/8 | 3/4 | 2/6 | 28.4 | 193.3 | 0.46 | 1330 MB | 1600 MB |
+| Qwen3.5 4B | **88** | 10/10 | 10/10 | 10/10 | 5/7 | 5/7 | 7/8 | 3/4 | 6/6 | 13.3 | 73.6 | 0.23 | 2343 MB | 3050 MB |
+| Qwen3.5 9B | **95** | 10/10 | 10/10 | 10/10 | 5/7 | 6/7 | 8/8 | 4/4 | 6/6 | 6.3 | 22.8 | 0.13 | 4095 MB | 5850 MB |
+| MiniCPM5 15B | **89** | 10/10 | 9/10 | 9/10 | 7/7 | 4/7 | 8/8 | 3/4 | 6/6 | 10.0 | 30.0 | 0.38 | 12151 MB | 9150 MB |
+| Qwen3.8 27B | 87 (estimate: too big for this computer) | | | | | | | | | | | | |
+| Qwen4 35B | 88 (estimate: too big for this computer) | | | | | | | | | | | | |
+with and without graphics, and on an old processor: success
