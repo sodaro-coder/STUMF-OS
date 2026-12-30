@@ -20,6 +20,6 @@ MARKS: Dict[str, Dict[str, Any]] = {
     "qwen3.5-4b": {"commit": "e87f176479d0855a907a41277aca2f8ee7a09523", "sha256": ["00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"], "smart": 86, "active_mb": 2415, "needs_mb": 3050, "tested": True},
     "qwen3.5-9b": {"commit": "3885219b6810b007914f3a7950a8d1b469d598a5", "sha256": ["03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"], "smart": 90, "active_mb": 4271, "needs_mb": 5850, "tested": True},
     "minicpm5-15b": {"commit": "", "sha256": [""], "smart": 92, "active_mb": 1450, "needs_mb": 9150, "tested": False},
-    "qwen3.8-27b": {"commit": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9", "sha256": ["1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529"], "smart": 94, "active_mb": 15100, "needs_mb": 16500, "tested": False},
-    "qwen4-35b": {"commit": "3491e7cd686ae33d406931faf76db98fc6cb9c06", "sha256": ["3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c", "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634", "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7"], "smart": 95, "active_mb": 2000, "needs_mb": 32000, "tested": False},
+    "qwen3.8-27b": {"commit": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9", "sha256": ["1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529"], "smart": 97, "active_mb": 15100, "needs_mb": 16500, "tested": False},
+    "qwen4-35b": {"commit": "3491e7cd686ae33d406931faf76db98fc6cb9c06", "sha256": ["3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c", "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634", "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7"], "smart": 98, "active_mb": 2000, "needs_mb": 32000, "tested": False},
 }
