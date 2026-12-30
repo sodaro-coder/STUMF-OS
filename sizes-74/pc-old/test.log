@@ -1,0 +1,175 @@
+PASS the login service is up
+PASS the desktop session started
+PASS the first start is on the screen
+@@shot first-reading
+PASS it said its line and wrote down that it did
+@@shot first-line
+I can barely breathe here.
+Mode: nobody has said yet
+@@shot first-question
+@@keys esc
+@@keys esc
+PASS and the desktop comes after it
+PASS no failed services
+PASS the admin helper answers
+PASS more than half of the memory may hold new files
+PASS a closed laptop sleeps only on its battery
+PASS SELinux is enforcing
+PASS the network service runs
+PASS the internet is reachable
+PASS tailscale's service runs and isn't signed in
+PASS the sound service answers
+PASS every way out for sound can be picked and tested
+PASS a new speaker can be heard: 60%
+PASS the firewall is on
+PASS its rules can be read by the owner and only changed with the password
+PASS nothing answers the home network by surprise
+PASS locked keys can be opened here
+PASS the small AI's program starts on this processor
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+Failed to show notification: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable
+PASS the screen can be recorded
+PASS the night light runs
+PASS apps can be found on Flathub
+@@shot live-desktop
+PASS a desktop is on the screen
+PASS the plain desktop says why STUMF isn't loaded
+PASS STUMF is loaded when his zip comes later
+PASS the PC's own clock is only read
+PASS his logs can be read
+PASS the browser opens a page
+PASS a terminal opens as a window
+@@shot live-terminal
+the stick is /dev/sda | Ventoy: False | on the PC: []
+PASS the stick is known, so nothing is ever installed on it
+PASS nothing is installed without a name, a password and the typed word
+
+Checking the stick itself first.
+The PC started from the stick in the old BIOS way. Pick the line with UEFI on the PC's start menu, then try again. Nothing was changed.
+Who goes first at the drive: whoever asks -> what's on the screen
+Big copies: in big steps -> in small steps
+Squeezing unused memory: early -> earlier
+Remembering files: normal -> normal
+Processor mode: balanced -> balanced   (This PC doesn't have it.)
+Reading ahead: 8192 -> a lot
+Memory in big pieces: when a program asks -> when a program asks
+Drive's cable: always awake -> always awake
+Sending on a weak line: the usual way -> steady
+MAX is on.
+Reading ahead: a lot -> 8192
+Who goes first at the drive: what's on the screen -> whoever asks
+Remembering files: normal -> normal
+Drive's cable: always awake -> always awake
+Memory in big pieces: when a program asks -> when a program asks
+Sending on a weak line: steady -> the usual way
+Squeezing unused memory: earlier -> early
+Big copies: in small steps -> in big steps
+Normal is on.
+PASS PC Doctor's MAX changes the PC's settings
+PASS and Normal puts every one of them back
+PASS the system's programs are told to wear STUMF's colors
+@@shot editor
+PASS it opens as a window: editor
+light: 0 %
+PASS and is dark: editor
+@@shot pictures
+PASS it opens as a window: pictures
+light: 0 %
+PASS and is dark: pictures
+@@shot files
+PASS it opens as a window: files
+light: 0 %
+PASS and is dark: files
+@@shot browser
+@@shot player
+mpv as it comes: 124 [vo/gpu/opengl] Suspected software renderer or indirect context. Exiting... (Quit) 
+mpv --no-config: 134 timeout: the monitored command dumped core Aborted 
+mpv --vo=wlshm: 124 Exiting... (Quit) 
+mpv --no-config --vo=gpu: 134 timeout: the monitored command dumped core Aborted 
+        Signal: 6 (ABRT)
+                #0  0x00007f937c80fc2c __pthread_kill_implementation (libc.so.6 + 0x74c2c)
+                #1  0x00007f937c7b4e4e raise (libc.so.6 + 0x19e4e)
+                #2  0x00007f937c79c7ab abort (libc.so.6 + 0x17ab)
+                #3  0x00007f937c79d7fc __libc_message_impl.cold (libc.so.6 + 0x27fc)
+                #4  0x00007f937c7acd05 __assert_fail (libc.so.6 + 0x11d05)
+                #5  0x000055e37a1ab1e5 vo_x11_init.cold (mpv + 0x141e5)
+                #6  0x000055e37a318fbc mpegl_init.lto_priv.0 (mpv + 0x181fbc)
+grep: write error: Broken pipe
+PASS STUMF restarts a service without asking
+PASS STUMF changes a settings file as administrator
+PASS words come and go through pipes and files
+PASS but the passwords aren't there for him
+PASS or write to a drive, even through a shell
+PASS or give himself more rights
+PASS or change his own rules
+PASS or switch Fedora's protection off
+PASS or mount anything
+PASS or see the startup menu, Tailscale's key or anyone's session
+PASS and mkfs.ext4 /dev/sda1 asks for the password
+PASS and passwd root asks for the password
+PASS and firewall-cmd --panic-on asks for the password
+PASS and systemctl stop stumf-osd asks for the password
+PASS and grub2-mkconfig asks for the password
+PASS and useradd evil asks for the password
+PASS and stumf-os space confirm asks for the password
+PASS the installer opens as a window
+@@shot installer
+PASS DrabScan reads a folder and finds a file in it
+PASS DrabScan opens as a window
+@@shot drabscan
+PASS Tailscale gives this laptop its sign-in, on the owner's button
+PASS the way to his STUMF opens as a window
+@@shot connect
+PASS Tailscale keeps its keys in memory on the stick
+This PC is a plain Linux now. Nothing of STUMF is left on it.
+PASS somebody else's PC has its own desktop
+@@shot guest-desktop
+PASS it knows whose it is, and STUMF would call it by a name of its own
+PASS nothing of STUMF's program or sign-in is on it
+PASS it didn't fall back to the plainest desktop
+PASS the Windows key opens its programs
+@@shot guest-apps
+@@keys esc
+PASS Settings opens as a window, with the key for it
+@@shot guest-settings
+PASS so do its files
+@@shot guest-files
+PASS programs can say something
+@@shot guest-note
+PASS the way to somebody's own STUMF isn't in its list of programs
+Bootup is not yet finished (org.freedesktop.systemd1.Manager.FinishTimestampMonotonic=0).
+Please try again later.
+Hint: Use 'systemctl list-jobs' to see active jobs
+               total        used        free      shared  buff/cache   available
+Mem:            1950         688          77          78        1432        1262
+Swap:            974         178         796
+failed: 
+No journal files were found.
+-- No entries --
+                                              #7  0x00007fb76c2f1b62 start_thread (libc.so.6 + 0x72b62)
+                                              #8  0x00007fb76c3754ec __clone3 (libc.so.6 + 0xf64ec)
+                                              
+                                              Stack trace of thread 2972:
+                                              #0  0x00007fb76c2fa282 __syscall_cancel_arch (libc.so.6 + 0x7b282)
+                                              #1  0x00007fb76c2ee46c __internal_syscall_cancel (libc.so.6 + 0x6f46c)
+                                              #2  0x00007fb76c2ee7b7 __GI___futex_abstimed_wait_cancelable64 (libc.so.6 + 0x6f7b7)
+                                              #3  0x00007fb76c2f100c pthread_cond_wait@@GLIBC_2.3.2 (libc.so.6 + 0x7200c)
+                                              #4  0x00007fb730f2548d cnd_wait (libgallium-26.3.2.so + 0x60348d)
+                                              #5  0x00007fb73124ff33 thread_function (libgallium-26.3.2.so + 0x92df33)
+                                              #6  0x00007fb730f253cc impl_thrd_routine (libgallium-26.3.2.so + 0x6033cc)
+                                              #7  0x00007fb76c2f1b62 start_thread (libc.so.6 + 0x72b62)
+                                              #8  0x00007fb76c3754ec __clone3 (libc.so.6 + 0xf64ec)
+                                              
+                                              Stack trace of thread 2973:
+                                              #0  0x00007fb76c2fa282 __syscall_cancel_arch (libc.so.6 + 0x7b282)
+                                              #1  0x00007fb76c2ee46c __internal_syscall_cancel (libc.so.6 + 0x6f46c)
+                                              #2  0x00007fb76c2ee7b7 __GI___futex_abstimed_wait_cancelable64 (libc.so.6 + 0x6f7b7)
+                                              #3  0x00007fb76c2f100c pthread_cond_wait@@GLIBC_2.3.2 (libc.so.6 + 0x7200c)
+                                              #4  0x00007fb730f2548d cnd_wait (libgallium-26.3.2.so + 0x60348d)
+                                              #5  0x00007fb731247bac lp_cs_tpool_worker (libgallium-26.3.2.so + 0x925bac)
+                                              #6  0x00007fb730f253cc impl_thrd_routine (libgallium-26.3.2.so + 0x6033cc)
+                                              #7  0x00007fb76c2f1b62 start_thread (libc.so.6 + 0x72b62)
+                                              #8  0x00007fb76c3754ec __clone3 (libc.so.6 + 0xf64ec)
+                                              ELF object binary architecture: AMD x86-64
+74 checks, 0 failed
+@@done ok
