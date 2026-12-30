@@ -1,0 +1,26 @@
+[
+ {
+  "start": "b1-install-beside-windows",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 245,
+  "passed": 4,
+  "failed": []
+ },
+ {
+  "start": "b2-stumfos-starts",
+  "ok": true,
+  "ended": "ok",
+  "seconds": 40,
+  "passed": 3,
+  "failed": []
+ },
+ {
+  "start": "b3-windows-starts",
+  "ok": true,
+  "ended": "WINDOWS-STARTED",
+  "seconds": 9,
+  "passed": 1,
+  "failed": []
+ }
+]
