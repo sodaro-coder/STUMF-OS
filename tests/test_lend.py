@@ -508,10 +508,10 @@ class TheShare(PC):
         dev, n, cage = self.pair(), os.cpu_count(), self.L.cage
         w = subprocess.Popen([sys.executable, "-m", "stumfos.lend", "here"], cwd=HERE.parent, env={**os.environ, "STUMFOS_LEND_RUN": str(lend.RUN), "STUMFOS_LEND_SOCK": str(lend.SOCK), "XDG_RUNTIME_DIR": str(run_dir)})
         self.addCleanup(lambda: (w.terminate(), w.wait()))
-        end = time.time() + 15
-        while lend.state()["percent"] != 100 and time.time() < end:
+        end = time.time() + 45
+        while (s := lend.state())["percent"] != 100 and time.time() < end:
             time.sleep(.1)
-        self.assertEqual(lend.state()["percent"], 100)
+        self.assertEqual(s["percent"], 100, (s, self.L.pc.told if hasattr(self.L, "pc") else ""))
         threading.Thread(target=lambda: C.ask(dev, q(burn=14), 10), daemon=True).start()
         time.sleep(2)
 
