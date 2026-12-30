@@ -180,7 +180,7 @@ def main():
         r = C.ask(dev, [{"role": "user", "content": "What colour is the sky on a clear day? One word."}], 60)
         check("it answers", r.get("ok") and "blue" in r["text"].lower(), r)
         box = []
-        t = threading.Thread(target=lambda: box.append(C.ask(dev, [{"role": "user", "content": "Write a very long story about a boat, with every day of its journey."}], 1500)))
+        t = threading.Thread(target=lambda: box.append(C.ask(dev, [{"role": "user", "content": "A boat sails for 900 days. Count them all, one line for each: Day 1, Day 2, Day 3 and so on up to Day 900. Leave none out."}], 1500)))
         t.start()
         time.sleep(6)
         print("share while the real AI writes, nobody there (it uses the real cores only):", share_of(4), ours(), flush=True)
