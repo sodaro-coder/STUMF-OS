@@ -120,3 +120,15 @@ Who could want what, and what stops it:
 
 ## Windows
 The same thing as a small background helper, put there with one PowerShell line, no administrator, `%LOCALAPPDATA%\STUMF Power`: `lend_core.py` with a System of its own, the same words, one icon behind the taskbar's arrow. It takes the link line, and answers as the same `pc` with `"system": "Windows"`.
+As built (`windows/`; for whoever has it on their PC: `docs/WINDOWS_POWER.md`):
+* **The line for his STUMF to show**, ready to paste into PowerShell on the other PC, with `lend_client.line(word, pipe, folder)` between the quotes:
+  `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/sodaro-coder/STUMF-OS/main/tools/power.ps1))) 'STUMF link XXXX-XXXX-XXXX <id>'`
+* **One name.** `STUMF Power.exe` is 300 KB that loads python.org's own signed library from the folder beside it, so Task Manager, Startup apps and Installed apps say what it is and not "Python".
+* **Share:** a job object. 100% is no limit at the lowest priority; 30% is at most *and* at least 30% of all processors (`MIN_MAX_RATE`), in Windows' efficiency mode. A graphics card has no such limit in Windows: its program stands still in between.
+  Where Windows gives no limit for the processor either, the same standing still does it. Memory: what its programs hold themselves is limited, the AI's file isn't counted, because Windows takes those pages back.
+* **Somebody is there:** the last touch, a full screen, anything heard in the last 30 seconds, or another person signed in at the PC. **Too hot:** only where the PC's firmware tells Windows; else the PC slows itself down.
+* **Until the next start** is until the next sign-in too: the mark lies in a part of the registry that Windows itself forgets at sign-out, because "Shut down" often only sleeps underneath.
+* **The same PC:** the number is read from the firmware's own table and turned the way Linux does it. Windows' own tools show it differently on PCs with firmware from before 2006.
+* **The door** is the same one on 127.0.0.1. stumf-pipe opens no port at all with `--relay-only`, so Windows' firewall has nothing to ask about. The AI's program listens on 127.0.0.1 and wants a password that's made at each start.
+* **Updates:** once a day, while nobody is there: `power.json` under the release `power`. Only files from the three known places, with the right size and sum, and only after the new version has shown that it runs here.
+  What this rests on is this repository on GitHub; nothing is signed besides.

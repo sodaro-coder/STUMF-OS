@@ -38,6 +38,7 @@ Nothing was published to `stable` in this round. The GitHub tests below were lef
 | `image/` | what the system is made of: `packages.txt`, `overlay/` (files put on top of Fedora), `build.sh` (Fedora container -> tree), `pack.sh` (tree -> USB stick files, also what the installer uses) |
 | `stumfos/` | STUMF OS's own code, standard library only: startup menu and versions (`boot.py`), updates (`osupdate.py`, `v3.py`, `contract.py`, `manager.py`), undo points, admin helper (`daemon.py`, `policy.py`), checks, live stick, rescue |
 | `installer/` | puts it beside an existing Fedora on btrfs, and takes it off again |
+| `windows/` | STUMF Power, the lent power for PCs with Windows (`docs/WINDOWS_POWER.md`) |
 | `lab/` | the test machine: starts sticks and disks in QEMU with UEFI, runs a script inside, takes pictures |
 | `tests/` | quick tests with no virtual machine: `python3 -m unittest discover -s tests` |
 
@@ -51,6 +52,10 @@ This repository stays public for now (his answer, 2026-12-27 20:08 ET): no keys,
 
 ## Where it stands
 
+- **2026-12-30, STUMF Power for Windows, branch `dev-e`: tried on Linux, with a made-up Windows and in Wine. No real Windows has run it yet: that's what "Windows power" (`.github/workflows/windows.yml`) is for.**
+  - `windows/power` (the helper: `main.py`, `win.py` every call to Windows, `tray.py` the icon, `place.py` its parts, updates and registry), `windows/start` (the small program with its name), `windows/stumfos` (stands in for what only Linux
+    has), `tools/power.ps1` (on, again, `-Remove`), `lab/windows_power.py` (the whole way on a real Windows). `windows/build.py` puts it together from `stumfos/` as it is: a new import in `lend_core.py`, `brain.py` or `device.py` has to exist there too, and `tests/test_windows_power.py` says so.
+  - NEXT: the workflow's first run fills in llama.cpp's file (artifact `windows-pins`, its `pins.json` becomes `windows/pins.json`). Publishing waits for that and for "PC AI test", which pins the AIs in `stumfos/brain_marks.py`. Then by hand on `main` with `power-1.0.0`.
 - **2026-12-29, any device (docs/DEVICES.md), part A, branch `dev-a`: unit tests and a window manager without a screen only, no image was built yet.**
   - `stumfos/device.py`: the hardware in numbers, its tier and line, and what the PC is for (home, admin, guest) in `/var/lib/stumf-os/device.json` (a stick: `/run/stumf-os/`). The admin helper's job `device` writes it. `stumf-os device`.
   - `stumfos/first.py`, `stumf-first.service`: the first start, once per installation, and once on every PC that already has STUMF OS. The desktop only comes after it in time (`After=`), never depends on it.
